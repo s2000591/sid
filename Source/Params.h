@@ -81,6 +81,11 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         f (px + "drive", nm + "drive", 0.0f, 1.0f, 0.2f, 0.0f, 1.0f, pct);
         f (px + "char", nm + "character", 0.0f, 1.0f, 0.5f, 0.0f, 1.0f, pct);
     }
+    f ("dirt_grit", "Grit", 0.0f, 1.0f, 0.35f, 0.0f, 1.0f, pct);
+    f ("dirt_hum", "Hum", 0.0f, 1.0f, 0.2f, 0.0f, 1.0f, pct);
+    f ("dirt_noise", "Hiss", 0.0f, 1.0f, 0.25f, 0.0f, 1.0f, pct);
+    f ("dirt_tone", "Tone", 2000.0f, 20000.0f, 11000.0f, 0.0f, 8000.0f, [] (float v, int) { return v >= 19999 ? String ("open") : String (v / 1000.0f, 1) + " kHz"; });
+    f ("dirt_crush", "Crush", 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, pct);
     c ("dly_time", "Echo time", delayTimeNames(), 2);
     f ("dly_fb", "Echo feedback", 0.0f, 0.95f, 0.35f, 0.0f, 1.0f, pct);
     f ("dly_mix", "Echo mix", 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, pct);

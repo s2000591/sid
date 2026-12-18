@@ -102,7 +102,7 @@ private:
     std::unique_ptr<InstrPanel> panels[3];
     juce::TextButton tabs[3];
     int current = 0;
-    juce::GroupComponent gChip, gPostA, gPostB, gEcho, gOut, gPlay;
+    juce::GroupComponent gChip, gPostA, gPostB, gEcho, gOut, gPlay, gDirt;
     juce::ComboBox presetBox, themeBox;
     juce::Label themeLabel, status;
     juce::TooltipWindow tooltips { this, 500 };

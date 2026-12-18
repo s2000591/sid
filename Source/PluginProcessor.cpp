@@ -25,6 +25,7 @@ void SidProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     engine.prepare (sampleRate);
     for (int k = 0; k < 2; ++k) { post[k].prepare (sampleRate, 0x51d0u + (uint32_t) k); postType[k] = -2; }
     echo.prepare (sampleRate, 2.5);
+    dirt.prepare (sampleRate);
     echo.setFilters (120.0, 6000.0);
     safety.prepare (sampleRate);
     mono.assign ((size_t) juce::jmax (512, samplesPerBlock), 0.0f);
@@ -101,6 +102,16 @@ void SidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
         else if (m.isAllNotesOff() || m.isAllSoundOff()) engine.allNotesOff();
     }
     if (done < n) engine.process (mono.data() + done, n - done, bpm);
+
+    // DIRT: C64:n äänipolku piirin jälkeen
+    {
+        const float gr = rd.v ("dirt_grit"), hu = rd.v ("dirt_hum"), no = rd.v ("dirt_noise"), to = rd.v ("dirt_tone"), cr = rd.v ("dirt_crush");
+        if (gr > 0 || hu > 0 || no > 0 || to < 19999.0f || cr > 0)
+        {
+            dirt.set (gr, hu, no, to, cr);
+            for (int i = 0; i < n; ++i) mono[(size_t) i] = dirt.process (mono[(size_t) i]);
+        }
+    }
 
     // jälkisuotimet A ja B kirjastosta
     for (int k = 0; k < 2; ++k)

@@ -5,6 +5,7 @@
 #include "Params.h"
 #include "Delays.h"
 #include "SafetyChain.h"
+#include "Dirt.h"
 
 class SidProcessor : public juce::AudioProcessor, private juce::ValueTree::Listener
 {
@@ -62,6 +63,7 @@ private:
     kh::Suodin post[2];
     int postType[2] { -2, -2 };
     kfx::Perusviive echo;
+    sd::Dirt dirt;
     kh::SafetyChain safety;
     std::vector<float> mono;
     double fs = 48000;

@@ -486,7 +486,9 @@ SidEditor::SidEditor (SidProcessor& p) : AudioProcessorEditor (p), proc (p)
         setArea (tabs[i], i);
         addAndMakeVisible (tabs[i]);
     }
-    for (auto* gr : { &gChip, &gPostA, &gPostB, &gEcho, &gOut, &gPlay }) addAndMakeVisible (*gr);
+    for (auto* gr : { &gChip, &gPostA, &gPostB, &gEcho, &gOut, &gPlay, &gDirt }) addAndMakeVisible (*gr);
+    gDirt.setText ("DIRT (C64 AUDIO PATH)");
+    setArea (gDirt, 2);
     gPlay.setText ("PLAY"); gChip.setText ("CHIP FILTER"); gPostA.setText ("FILTER A (POST)"); gPostB.setText ("FILTER B (POST)");
     gEcho.setText ("ECHO"); gOut.setText ("OUTPUT");
     setArea (gPlay, 0); setArea (gChip, 1); setArea (gPostA, 2); setArea (gPostB, 3); setArea (gEcho, 4); setArea (gOut, 5);
@@ -519,6 +521,12 @@ SidEditor::SidEditor (SidProcessor& p) : AudioProcessorEditor (p), proc (p)
         knob ((px + "drive").toRawUTF8(), "Drive", "Drive.");
         knob ((px + "char").toRawUTF8(), "Char", "Character: used by SEM (LP-notch-HP), Z-plane (morph), Villapaita (acid) and Avaruusradio (babble).");
     }
+    knob ("dirt_grit", "Grit", "The C64's output stage: asymmetric transistor drive. The chip itself is emulated exactly, "
+                               "this is what the board around it did.");
+    knob ("dirt_hum", "Hum", "50 Hz mains hum and buzz from the power supply, as on real C64 recordings.");
+    knob ("dirt_noise", "Hiss", "Background noise of the audio path.");
+    knob ("dirt_tone", "Tone", "Treble limit: TV speaker / RF modulator. Fully right = open.");
+    knob ("dirt_crush", "Crush", "Bit and sample rate crusher: not a C64 thing, but a lo-fi YouTube-rip feel.");
     choice ("dly_time", "Time", "Echo time: note values follow the host tempo, frames are C64 frames.");
     knob ("dly_fb", "Feedback", "Echo feedback.");
     knob ("dly_mix", "Mix", "Echo mix. 0 = off.");
@@ -546,7 +554,7 @@ SidEditor::SidEditor (SidProcessor& p) : AudioProcessorEditor (p), proc (p)
     addAndMakeVisible (status);
 
     selectInstr (0);
-    setSize (1240, 730);
+    setSize (1240, 836);
     applyTheme();
     startTimerHz (20);
 }
@@ -727,10 +735,14 @@ void SidEditor::resized()
         }
     }
     right.removeFromTop (4);
+    a = right.removeFromTop (110);
+    gDirt.setBounds (a);
+    knobRow (a.reduced (14, 0).withTrimmedTop (22), { "dirt_grit", "dirt_hum", "dirt_noise", "dirt_tone", "dirt_crush" }, 20);
+    right.removeFromTop (4);
     for (int k = 0; k < 2; ++k)
     {
         const String px = k == 0 ? "fa_" : "fb_";
-        a = right.removeFromTop (122);
+        a = right.removeFromTop (112);
         (k == 0 ? gPostA : gPostB).setBounds (a);
         auto in = a.reduced (14, 0).withTrimmedTop (22);
         if (auto* c = choiceOf ((px + "type").toRawUTF8())) placeChoice (*c, in.removeFromLeft (130).withTrimmedTop (8).withHeight (42));
