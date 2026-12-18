@@ -34,35 +34,42 @@ void SidProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 
 void SidProcessor::valueTreePropertyChanged (juce::ValueTree& t, const juce::Identifier& id)
 {
-    if (t == apvts.state && (id.toString().endsWith ("_table") || id.toString().endsWith ("_chord"))) reparseTexts();
+    const auto n = id.toString();
+    if (t == apvts.state && (n.endsWith ("_table") || n.endsWith ("_chord") || n.endsWith ("_ftable"))) reparseTexts();
 }
+
+static const char* kTextSuffix[] = { "_table", "_chord", "_ftable" };
 
 void SidProcessor::reparseTexts()
 {
     std::array<sd::Table, 3> tb;
     std::array<sd::Chord, 3> ch;
+    std::array<sd::FilterTable, 3> ft;
     for (int i = 0; i < 3; ++i)
     {
-        tb[(size_t) i] = sd::parseTable (getText (i, true).toStdString());
-        ch[(size_t) i] = sd::parseChord (getText (i, false).toStdString());
-        errors[(size_t) i * 2] = tb[(size_t) i].ok ? juce::String() : juce::String (tb[(size_t) i].error);
-        errors[(size_t) i * 2 + 1] = ch[(size_t) i].ok ? juce::String() : juce::String ("use numbers like 0 4 7, or J47");
+        tb[(size_t) i] = sd::parseTable (getTextK (i, 0).toStdString());
+        ch[(size_t) i] = sd::parseChord (getTextK (i, 1).toStdString());
+        ft[(size_t) i] = sd::parseFilterTable (getTextK (i, 2).toStdString());
+        errors[(size_t) i * 3] = tb[(size_t) i].ok ? juce::String() : juce::String (tb[(size_t) i].error);
+        errors[(size_t) i * 3 + 1] = ch[(size_t) i].ok ? juce::String() : juce::String ("use numbers like 0 4 7, or J47");
+        errors[(size_t) i * 3 + 2] = ft[(size_t) i].ok ? juce::String() : juce::String (ft[(size_t) i].error);
     }
     const juce::SpinLock::ScopedLockType l (textLock);
     pendingTable = tb;
     pendingChord = ch;
+    pendingFilter = ft;
     textsDirty = true;
 }
 
-void SidProcessor::setText (int i, bool table, const juce::String& text)
+void SidProcessor::setTextK (int i, int kind, const juce::String& text)
 {
-    apvts.state.setProperty ("i" + juce::String (i + 1) + (table ? "_table" : "_chord"), text, nullptr);
+    apvts.state.setProperty ("i" + juce::String (i + 1) + kTextSuffix[juce::jlimit (0, 2, kind)], text, nullptr);
 }
-juce::String SidProcessor::getText (int i, bool table) const
+juce::String SidProcessor::getTextK (int i, int kind) const
 {
-    return apvts.state.getProperty ("i" + juce::String (i + 1) + (table ? "_table" : "_chord"), table ? "" : "0 4 7").toString();
+    return apvts.state.getProperty ("i" + juce::String (i + 1) + kTextSuffix[juce::jlimit (0, 2, kind)], kind == 1 ? "0 4 7" : "").toString();
 }
-juce::String SidProcessor::textError (int i, bool table) const { return errors[(size_t) i * 2 + (table ? 0 : 1)]; }
+juce::String SidProcessor::textErrorK (int i, int kind) const { return errors[(size_t) i * 3 + (size_t) juce::jlimit (0, 2, kind)]; }
 
 void SidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
@@ -75,7 +82,7 @@ void SidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
         const juce::SpinLock::ScopedTryLockType l (textLock);
         if (l.isLocked())
         {
-            for (int i = 0; i < 3; ++i) { instr[(size_t) i].table = pendingTable[(size_t) i]; instr[(size_t) i].chord = pendingChord[(size_t) i]; }
+            for (int i = 0; i < 3; ++i) { instr[(size_t) i].table = pendingTable[(size_t) i]; instr[(size_t) i].chord = pendingChord[(size_t) i]; instr[(size_t) i].ftable = pendingFilter[(size_t) i]; }
             textsDirty = false;
         }
     }

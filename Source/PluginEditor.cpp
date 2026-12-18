@@ -223,7 +223,7 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
 {
     for (auto* gr : { &gWave, &gEnv, &gPulse, &gPitch, &gArp, &gVib, &gTable }) addAndMakeVisible (*gr);
     gWave.setText ("WAVEFORM"); gEnv.setText ("ENVELOPE (ADSR 0-15)"); gPulse.setText ("PULSE WIDTH");
-    gPitch.setText ("PITCH"); gArp.setText ("ARPEGGIO"); gVib.setText ("VIBRATO & FILTER ENV"); gTable.setText ("WAVE TABLE (50 Hz)");
+    gPitch.setText ("PITCH"); gArp.setText ("ARPEGGIO"); gVib.setText ("VIBRATO & FILTER ENV"); gTable.setText ("WAVE & FILTER TABLES (50 Hz)");
     setArea (gWave, 0); setArea (gEnv, 1); setArea (gPulse, 2); setArea (gPitch, 3); setArea (gArp, 4); setArea (gVib, 5); setArea (gTable, 0);
 
     toggle ("tri", "TRI", "Triangle wave. Several waves at once = the SID's combined (AND) waveforms.");
@@ -318,7 +318,46 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
     tableError.setFont (ui::mono (11.5f, true));
     addAndMakeVisible (tableError);
 
+    // suodintaulukko
+    ftableLabel.setText ("FILTER TABLE", dontSendNotification);
+    ftableLabel.setFont (ui::mono (11.5f, true));
+    addAndMakeVisible (ftableLabel);
+    ftableEdit.setFont (ui::mono (15.0f, true));
+    ftableEdit.setTooltip ("Moves the chip filter while the note plays, at the table speed (voice needs FILTER on). Starts from the "
+                           "Cutoff knob. Steps: L B H = low/band/high pass (combine: LB), =n sets cutoff (0-2047), +n / -n moves it "
+                           "every tick (use xN for a sweep), Rn = resonance 0-15, | = loop start.\n"
+                           "Examples: sweep down =1800 -40x30 | wah |+30x12 -30x12 | zap =2047 -200x8 =300");
+    ftableEdit.onTextChange = [this] { proc.setTextK (idx, 2, ftableEdit.getText()); };
+    addAndMakeVisible (ftableEdit);
+    ftableHelp.setText (String::fromUTF8 ("L B H = filter mode \xc2\xb7 =n set cutoff 0-2047 \xc2\xb7 +n/-n move per tick \xc2\xb7 xN repeat \xc2\xb7 Rn reso \xc2\xb7 | loop"),
+                        dontSendNotification);
+    ftableHelp.setFont (ui::mono (11.0f));
+    addAndMakeVisible (ftableHelp);
+    ftableError.setFont (ui::mono (11.5f, true));
+    addAndMakeVisible (ftableError);
+    {
+        struct Ex { const char* name; const char* t; const char* tip; };
+        static const Ex fx[] = {
+            { "SWEEP DOWN", "L=1900 -90x6 -25x20 |=380", "Fast drop, then a slower one: classic bass and lead pluck." },
+            { "WAH", "LB=400 |+40x18 -40x18", "Up and down forever: a wah / LFO, like Laxity's ever-moving filter." },
+            { "ZAP", "L=2000 -180x6 =700 |-4x50 +4x50", "Laser zap at the start, then a slow wobble." },
+            { "OPEN UP", "L=150 +30x40 |=1350", "Starts closed and opens: swells and pads." },
+            { "HP RISE", "H=200 +12x60 |BH+6x40 -6x40", "High pass rising, thin and hollow." },
+            { "CLEAR", "", "No filter table: the Cutoff knob and Filter env only." } };
+        for (auto& e : fx)
+        {
+            auto b = std::make_unique<TextButton> (e.name);
+            b->setTooltip (String (e.tip) + (e.t[0] ? "\n" + String (e.t) : String()));
+            const String t = e.t;
+            b->onClick = [this, t] { ftableEdit.setText (t, true); };
+            b->getProperties().set ("area", 1);
+            addAndMakeVisible (*b);
+            fexamples.push_back (std::move (b));
+        }
+    }
+
     for (auto* c : std::initializer_list<Component*> { &chordEdit, &tableEdit }) c->getProperties().set ("area", 4);
+    ftableEdit.getProperties().set ("area", 1);
     refreshTexts();
 }
 
@@ -358,7 +397,11 @@ InstrPanel::Choice& InstrPanel::choice (const char* name, const String& label, c
 
 void InstrPanel::refreshTexts()
 {
-    const auto t = proc.getText (idx, true), c = proc.getText (idx, false);
+    const auto t = proc.getText (idx, true), c = proc.getText (idx, false), ftx = proc.getTextK (idx, 2);
+    if (! ftableEdit.hasKeyboardFocus (true) && ftableEdit.getText() != ftx) ftableEdit.setText (ftx, false);
+    const auto fe = proc.textErrorK (idx, 2);
+    ftableError.setText (fe.isEmpty() ? String() : "! " + fe, dontSendNotification);
+    ftableError.setColour (Label::textColourId, Colour (0xffff6060));
     if (! tableEdit.hasKeyboardFocus (true) && tableEdit.getText() != t) tableEdit.setText (t, false);
     if (! chordEdit.hasKeyboardFocus (true) && chordEdit.getText() != c) chordEdit.setText (c, false);
     const auto te = proc.textError (idx, true), ce = proc.textError (idx, false);
@@ -470,10 +513,22 @@ void InstrPanel::resized()
         in.removeFromTop (4);
         tableHelp.setBounds (in.removeFromTop (16));
         tableError.setBounds (in.removeFromTop (18));
-        in.removeFromTop (4);
+        in.removeFromTop (2);
         auto exRow = in.removeFromTop (28);
         const int ew = (exRow.getWidth() - 7 * 6) / 8;
         for (size_t k = 0; k < examples.size(); ++k) examples[k]->setBounds (exRow.getX() + (int) k * (ew + 6), exRow.getY(), ew, 26);
+        in.removeFromTop (10);
+        auto frow = in.removeFromTop (30);
+        ftableLabel.setBounds (frow.removeFromLeft (104));
+        ftableEdit.setBounds (frow);
+        in.removeFromTop (3);
+        auto fh = in.removeFromTop (16);
+        ftableError.setBounds (fh.removeFromRight (300));
+        ftableHelp.setBounds (fh);
+        in.removeFromTop (3);
+        auto fxRow = in.removeFromTop (28);
+        const int fw = (fxRow.getWidth() - 5 * 6) / 6;
+        for (size_t k = 0; k < fexamples.size(); ++k) fexamples[k]->setBounds (fxRow.getX() + (int) k * (fw + 6), fxRow.getY(), fw, 26);
     }
 }
 
@@ -787,7 +842,7 @@ void SidEditor::timerCallback()
         presetBox.setSelectedItemIndex (lastProgram, dontSendNotification);
     }
     std::array<String, 6> texts;
-    for (int i = 0; i < 3; ++i) { texts[(size_t) i * 2] = proc.getText (i, true) + proc.textError (i, true); texts[(size_t) i * 2 + 1] = proc.getText (i, false) + proc.textError (i, false); }
+    for (int i = 0; i < 3; ++i) { texts[(size_t) i * 2] = proc.getText (i, true) + proc.textError (i, true) + proc.getTextK (i, 2) + proc.textErrorK (i, 2); texts[(size_t) i * 2 + 1] = proc.getText (i, false) + proc.textError (i, false); }
     if (texts != lastTexts) { lastTexts = texts; for (auto& pn : panels) pn->refreshTexts(); }
     updateTabNames();
 

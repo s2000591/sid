@@ -66,9 +66,9 @@ private:
     std::vector<std::unique_ptr<Choice>> choices;
     std::map<juce::String, juce::Component*> byName;
     juce::GroupComponent gWave, gEnv, gPulse, gPitch, gArp, gVib, gTable;
-    juce::TextEditor chordEdit, tableEdit;
-    juce::Label chordLabel, tableHelp, tableError, chordError;
-    std::vector<std::unique_ptr<juce::TextButton>> examples;
+    juce::TextEditor chordEdit, tableEdit, ftableEdit;
+    juce::Label chordLabel, tableHelp, tableError, chordError, ftableLabel, ftableHelp, ftableError;
+    std::vector<std::unique_ptr<juce::TextButton>> examples, fexamples;
 };
 
 class SidEditor : public juce::AudioProcessorEditor, private juce::Timer

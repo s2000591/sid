@@ -10,6 +10,12 @@
 //   | merkitsee silmukan alun: taulukon lopusta palataan siihen. Ilman |-merkkiä viimeinen askel jää voimaan.
 //   Esimerkit: kick "N=84 P=48 P=40 P=36 P=33 P=31", pluck "N+24 *", oktaavi-arp "|*+0 *+12"
 //
+// SUODINTAULUKKO: askeleet välilyönnein, sama tahti kuin aaltotaulukolla. Askel = [tila][cutoff][xN] tai Rn.
+//   tila: L B H (alipäästö, kaistanpäästö, ylipäästö, yhdistelmät käyvät: LB), puuttuu = ei muutosta
+//   cutoff: =n asettaa (0–2047), +n / -n muuttaa joka tikillä (xN:llä pyyhkäisy), puuttuu = ei muutosta
+//   Rn: resonanssi 0–15.  | = silmukan alku.  Taulukko alkaa nupin Cutoff-arvosta.
+//   Esimerkit: pyyhkäisy alas "=1800 -40x30", wah "|+30x12 -30x12", zap "=2047 -200x8 =300"
+//
 // SOINTU (Chord-arpeggio): intervallit puolisävelinä välilyönnein, esim. "0 4 7" tai "0 3 7 10 12".
 //   Trackerien lyhenteet käyvät myös: Impulse Trackerin "J47" (duuri) ja "J37" (molli), Renoisen "0A47",
 //   ProTrackerin "047" (heksana, kuten tracker: "0C7" = 0 12 7).
@@ -73,7 +79,7 @@ inline Table parseTable (const std::string& text)
             else if (c == 'Y') { s.wave |= wSync; anyWave = true; }
             else if (c == '*') { anyWave = true; s.useInstrWave = true; ++k; continue; }
             else if (c == '0') { anyWave = true; s.wave = 0; s.useInstrWave = false; ++k; continue; }
-            else if (c == '-') { s.gateOff = true; ++k; continue; }
+            else if (c == '-' && ! (k + 1 < tok.size() && std::isdigit ((unsigned char) tok[k + 1]))) { s.gateOff = true; ++k; continue; }   // "-" yksin = gate pois, "-12" = sävel
             else break;
             s.useInstrWave = false;
             ++k;
@@ -104,6 +110,84 @@ inline Table parseTable (const std::string& text)
             k = d;
         }
         if (k != tok.size()) { fail ("can't read '" + tok + "'"); continue; }
+        t.steps[(size_t) t.count++] = s;
+    }
+    if (t.loop >= t.count) t.loop = -1;
+    return t;
+}
+
+struct FilterStep
+{
+    int mode = -1;        // -1 = ei muutosta, muuten bitit 1 LP, 2 BP, 4 HP
+    bool setCut = false;
+    int cut = 0;          // asetus (=n) tai muutos tikillä (+n/-n)
+    int reso = -1;        // -1 = ei muutosta
+    int repeat = 1;
+};
+
+struct FilterTable
+{
+    static constexpr int maxSteps = 64;
+    std::array<FilterStep, maxSteps> steps {};
+    int count = 0, loop = -1;
+    bool ok = true;
+    std::string error;
+};
+
+inline FilterTable parseFilterTable (const std::string& text)
+{
+    FilterTable t;
+    size_t i = 0;
+    const size_t n = text.size();
+    auto fail = [&t] (const std::string& e) { t.ok = false; if (t.error.empty()) t.error = e; };
+    auto num = [] (const std::string& s, size_t& k, int& out) -> bool
+    {
+        size_t d = k;
+        while (d < s.size() && std::isdigit ((unsigned char) s[d])) ++d;
+        if (d == k) return false;
+        out = std::stoi (s.substr (k, d - k)); k = d; return true;
+    };
+    while (i < n)
+    {
+        while (i < n && (std::isspace ((unsigned char) text[i]) || text[i] == ',')) ++i;
+        if (i >= n) break;
+        if (text[i] == '|') { t.loop = t.count; ++i; continue; }
+        const size_t start = i;
+        while (i < n && ! std::isspace ((unsigned char) text[i]) && text[i] != ',' && text[i] != '|') ++i;
+        const std::string tok = text.substr (start, i - start);
+        if (t.count >= FilterTable::maxSteps) { fail ("too many steps (max 64)"); break; }
+        FilterStep s;
+        size_t k = 0;
+        bool bad = false;
+        if (k < tok.size() && (tok[k] == 'R' || tok[k] == 'r'))
+        {
+            ++k; int v;
+            if (! num (tok, k, v)) bad = true; else s.reso = std::clamp (v, 0, 15);
+        }
+        else
+        {
+            int m = 0;
+            while (k < tok.size())
+            {
+                const char c = (char) std::toupper ((unsigned char) tok[k]);
+                if (c == 'L') m |= 1; else if (c == 'B') m |= 2; else if (c == 'H') m |= 4; else break;
+                ++k;
+            }
+            if (m) s.mode = m;
+            if (k < tok.size() && (tok[k] == '=' || tok[k] == '+' || tok[k] == '-'))
+            {
+                const char sign = tok[k++]; int v;
+                if (! num (tok, k, v)) bad = true;
+                else if (sign == '=') { s.setCut = true; s.cut = std::clamp (v, 0, 2047); }
+                else s.cut = std::clamp (sign == '-' ? -v : v, -2047, 2047);
+            }
+        }
+        if (! bad && k < tok.size() && (tok[k] == 'x' || tok[k] == 'X'))
+        {
+            ++k; int v;
+            if (! num (tok, k, v)) bad = true; else s.repeat = std::clamp (v, 1, 255);
+        }
+        if (bad || k != tok.size()) { fail ("can't read '" + tok + "'"); continue; }
         t.steps[(size_t) t.count++] = s;
     }
     if (t.loop >= t.count) t.loop = -1;

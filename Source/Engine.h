@@ -59,6 +59,7 @@ struct Instr
     double fEnv = 0;            // suotimen cutoffin lisäys nuotin alussa (-1..1 koko alueesta)
     double fEnvMs = 200;        // ...ja sen paluuaika
     Table table;
+    FilterTable ftable;
     Chord chord;
 };
 
@@ -180,6 +181,9 @@ private:
         reSIDfp::residfp sid;
         std::array<int, 25> reg {}, written {};
         double fsweep = 0, fsweepDecay = 0;
+        // suodintaulukko: viimeksi soitetun suodatetun soittimen taulukko ohjaa piirin suodinta
+        int ftInstr = -1, ftPos = 0, ftTick = 0, ftRep = 0, ftMode = -1, ftReso = -1;
+        double ftCut = 0;
         std::vector<short> buf;
     };
     struct NoteList
@@ -316,6 +320,12 @@ private:
         v.pw = in.pw * 4095.0; v.pwDir = 1;
         auto& c = *chips[(size_t) v.chip];
         if (in.filter && in.fEnv != 0) { c.fsweep = in.fEnv * 2047.0; c.fsweepDecay = in.fEnvMs; }
+        if (in.filter && in.ftable.count > 0)
+        {
+            c.ftInstr = v.instr; c.ftPos = 0; c.ftTick = 0; c.ftRep = 0; c.ftMode = -1; c.ftReso = -1;
+            c.ftCut = glob.cutoff * 2047.0;
+            applyFilterStep (c, in.ftable.steps[0], true);
+        }
         const int base = v.idx * 7;
         if (in.hardRestart)
         {
@@ -447,10 +457,28 @@ private:
             // vapautunut ääni hiljenee verhokäyrän mukaan; pidetään auki release-ajan + taulukon ajan
             if (v.releasing && v.frames > 0 && ++v.relFrames > (int) (frameRate * 12.0)) { v.active = false; v.releasing = false; }
         }
-        // suotimen pyyhkäisy
+        // suotimen pyyhkäisy ja suodintaulukko
         for (auto& cp : chips)
         {
             auto& c = *cp;
+            if (c.ftInstr >= 0)
+            {
+                const auto& in = instr[(size_t) c.ftInstr];
+                const auto& ft = in.ftable;
+                if (ft.count == 0) c.ftInstr = -1;
+                else if (++c.ftTick >= std::max (1, in.tableSpeed))
+                {
+                    c.ftTick = 0;
+                    if (++c.ftRep >= ft.steps[(size_t) c.ftPos].repeat)
+                    {
+                        c.ftRep = 0;
+                        if (c.ftPos + 1 < ft.count) { ++c.ftPos; applyFilterStep (c, ft.steps[(size_t) c.ftPos], true); }
+                        else if (ft.loop >= 0) { c.ftPos = ft.loop; applyFilterStep (c, ft.steps[(size_t) c.ftPos], true); }
+                        else applyFilterStep (c, ft.steps[(size_t) c.ftPos], false);
+                    }
+                    else applyFilterStep (c, ft.steps[(size_t) c.ftPos], false);
+                }
+            }
             if (c.fsweep != 0)
             {
                 const double k = std::exp (-1000.0 / (frameRate * std::max (5.0, c.fsweepDecay)) * 2.3);
@@ -487,11 +515,14 @@ private:
                 if (in.filter) route |= 1 << k;
                 writeVoice (c, v, in);
             }
-            const int cut = std::clamp ((int) std::lround (glob.cutoff * 2047.0 + c.fsweep), 0, 2047);
+            const double baseCut = c.ftInstr >= 0 ? c.ftCut : glob.cutoff * 2047.0;
+            const int cut = std::clamp ((int) std::lround (baseCut + c.fsweep), 0, 2047);
+            const int reso = c.ftInstr >= 0 && c.ftReso >= 0 ? c.ftReso : std::clamp (glob.reso, 0, 15);
+            const int mode = c.ftInstr >= 0 && c.ftMode >= 0 ? c.ftMode : (glob.lp ? 1 : 0) | (glob.bp ? 2 : 0) | (glob.hp ? 4 : 0);
             wr (c, 0x15, cut & 7);
             wr (c, 0x16, cut >> 3);
-            wr (c, 0x17, (std::clamp (glob.reso, 0, 15) << 4) | route);
-            wr (c, 0x18, (glob.lp ? 0x10 : 0) | (glob.bp ? 0x20 : 0) | (glob.hp ? 0x40 : 0) | std::clamp (glob.vol, 0, 15));
+            wr (c, 0x17, (reso << 4) | route);
+            wr (c, 0x18, (mode << 4) | std::clamp (glob.vol, 0, 15));
         }
         for (auto& cp : chips)
         {
@@ -499,6 +530,18 @@ private:
             cp->sid.setFilter8580Curve (glob.curve);
         }
     }
+    // suodintaulukon askel: uusi askel (enter) asettaa tilan/resonanssin/cutoffin, muutos tehdään joka tikillä
+    static void applyFilterStep (Chip& c, const FilterStep& s, bool enter)
+    {
+        if (enter)
+        {
+            if (s.mode >= 0) c.ftMode = s.mode;
+            if (s.reso >= 0) c.ftReso = s.reso;
+            if (s.setCut) c.ftCut = s.cut;
+        }
+        if (! s.setCut && s.cut != 0) c.ftCut = std::clamp (c.ftCut + s.cut, 0.0, 2047.0);
+    }
+
     void writeVoice (Chip& c, Voice& v, const Instr& in)
     {
         const int base = v.idx * 7;

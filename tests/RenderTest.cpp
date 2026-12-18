@@ -93,6 +93,20 @@ int main (int argc, char** argv)
     const File dir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getCurrentWorkingDirectory().getChildFile ("render");
     dir.createDirectory();
 
+    // 0) jäsentimet: jokaisen esiasetuksen taulukot ja soinnut kelpaavat
+    {
+        const auto t = sd::parseTable ("P-12 |* T-4 - N=90x3");
+        check (t.ok && t.count == 5 && t.steps[0].pitch == -12 && ! t.steps[0].gateOff && t.steps[3].gateOff && t.steps[4].repeat == 3,
+               "wave table: minus = pitch, lone minus = gate off");
+        for (const auto& pr : sd::presets())
+            for (int i = 0; i < 3; ++i)
+            {
+                check (sd::parseTable (pr.table[i]).ok, String (pr.name) + ": wave table '" + pr.table[i] + "'");
+                check (sd::parseFilterTable (pr.ftable[i]).ok, String (pr.name) + ": filter table '" + pr.ftable[i] + "'");
+                check (sd::parseChord (pr.chord[i]).ok, String (pr.name) + ": chord '" + pr.chord[i] + "'");
+            }
+    }
+
     // 1) kaikki esiasetukset: lyhyt sointu + nuotti, ei NaN, ei hiljaisuutta, ei leikkausta
     std::printf ("presets:\n");
     for (int i = 0; i < (int) sd::presets().size(); ++i)
@@ -220,6 +234,30 @@ int main (int argc, char** argv)
         int pos = 0;
         for (auto& pb : parts) { for (int c = 0; c < 2; ++c) out.copyFrom (c, pos, pb, c, 0, pb.getNumSamples()); pos += pb.getNumSamples(); }
         stats (out, "composer_styles"); writeWav (out, dir.getChildFile ("composer_styles.wav"));
+    }
+    {
+        // suodintaulukko: jäsennys ja kuunneltava demo
+        const auto ft = sd::parseFilterTable ("LB=400 |+40x18 -40x18 R12");
+        check (ft.ok && ft.count == 4 && ft.loop == 1 && ft.steps[0].mode == 3 && ft.steps[0].setCut && ft.steps[1].repeat == 18
+               && ft.steps[3].reso == 12, "filter table parse");
+        check (! sd::parseFilterTable ("=12x").ok && ! sd::parseFilterTable ("Q5").ok, "filter table errors");
+        const char* names[] = { "Filter Table Bass", "Wah Lead (filter table)", "Zap Arp (filter table)" };
+        std::vector<AudioBuffer<float>> parts;
+        int total = 0;
+        for (int k = 0; k < 3; ++k)
+        {
+            SidProcessor p; p.setCurrentProgram (presetIndex (names[k]));
+            std::vector<Ev> ev;
+            if (k == 0) { const int bl[] = { 45, 45, 57, 45, 48, 50, 45, 43 }; for (int i = 0; i < 8; ++i) note (ev, i * 0.25, 0.2, 1, bl[i]); }
+            else if (k == 1) { note (ev, 0.0, 1.4, 1, 69); note (ev, 1.5, 0.5, 1, 72); }
+            else { chord (ev, 0.0, 1.0, 1, { 57, 60, 64 }); chord (ev, 1.0, 1.0, 1, { 53, 57, 60 }); }
+            parts.push_back (render (p, ev, 2.6));
+            total += parts.back().getNumSamples();
+        }
+        AudioBuffer<float> out (2, total);
+        int pos = 0;
+        for (auto& pb : parts) { for (int c = 0; c < 2; ++c) out.copyFrom (c, pos, pb, c, 0, pb.getNumSamples()); pos += pb.getNumSamples(); }
+        stats (out, "filter_tables"); writeWav (out, dir.getChildFile ("filter_tables.wav"));
     }
     {
         // rummut: kolme esiasetusta omina instansseinaan, summattuna

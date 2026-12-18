@@ -34,6 +34,16 @@ The table runs 50 times a second (Table speed slows it down). Each step is wave 
 Examples: kick `N=84 P=50 P=45 P=41 P=38 P=36`, the classic lead attack `N+24 |*`, table arpeggio `|*+0 *+4 *+7`.
 The buttons under the table insert these.
 
+## Filter table
+
+Moves the chip's filter while a note plays (the voice needs FILTER on), at the same speed as the wave table.
+It starts from the Cutoff knob. Steps: `L B H` = low/band/high pass (combine them: `LB`), `=n` sets the cutoff (0–2047),
+`+n` / `-n` moves it every tick (`xN` makes a sweep), `Rn` = resonance 0–15, `|` = loop start.
+
+Examples: sweep down `L=1900 -90x6 -25x20 |=380`, wah `LB=400 |+40x18 -40x18`, zap `L=2000 -180x6 =700`.
+Half of the classic composers analysed (Tel, Hülsbeck, Follin, Rowlands, Ouwehand, Laxity) move the cutoff almost
+constantly: see `docs/sid-analyysi.md`.
+
 ## After the chip
 
 Two filters from the Attic Workshop library (Moog, MS-20, SEM, 303-style and more) in series, a ping-pong echo and an output limiter.

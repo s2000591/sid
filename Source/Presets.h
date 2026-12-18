@@ -13,6 +13,7 @@ struct Preset
     std::vector<std::pair<const char*, float>> values;   // ei initializer_list: sen taulukko ei elä staattisessa vektorissa
     const char* table[3];
     const char* chord[3];
+    const char* ftable[3] = { "", "", "" };   // suodintaulukot (valinnainen)
 };
 
 // i1_… = soitin 1 (ARP-tilassa pääkanava ja arpeggio), i2_… = soitin 2 (basso), i3_… = soitin 3 (lead)
@@ -141,7 +142,7 @@ inline const std::vector<Preset>& presets()
           { { "mode", 1 }, { "cutoff", 0.3f }, { "reso", 15 }, { "i1_pul", 1 }, { "i1_filt", 1 }, { "i1_a", 0 }, { "i1_d", 8 },
             { "i1_s", 8 }, { "i1_r", 8 }, { "i1_pw", 0.35f }, { "i1_pwsweep", 60 }, { "i1_pwmode", 1 }, { "i1_arp", 1 },
             { "i1_arpspeed", 2 }, { "i1_fenv", 0.4f }, { "i1_fenvtime", 250 } },
-          { "", "", "" }, { "", "", "" } },
+          { "", "", "" }, { "", "", "" }, { "=1500 -30x20 |=700", "", "" } },
         { "Rowlands Filter Lead (style)",
           { { "mode", 1 }, { "cutoff", 0.35f }, { "reso", 12 }, { "i1_pul", 1 }, { "i1_filt", 1 }, { "i1_a", 0 }, { "i1_d", 8 },
             { "i1_s", 9 }, { "i1_r", 9 }, { "i1_pw", 0.3f }, { "i1_pwsweep", 80 }, { "i1_pwmode", 1 }, { "i1_arp", 0 },
@@ -151,7 +152,24 @@ inline const std::vector<Preset>& presets()
           { { "mode", 1 }, { "model", 1 }, { "cutoff", 0.4f }, { "reso", 15 }, { "i1_pul", 1 }, { "i1_filt", 1 }, { "i1_hrtest", 1 },
             { "i1_a", 0 }, { "i1_d", 9 }, { "i1_s", 6 }, { "i1_r", 9 }, { "i1_pw", 0.4f }, { "i1_pwsweep", 32 }, { "i1_pwmode", 1 },
             { "i1_arp", 0 }, { "i1_vibdepth", 0.32f }, { "i1_vibrate", 3.6f }, { "i1_fenv", 0.5f }, { "i1_fenvtime", 300 } },
-          { "N+0 |*", "", "" }, { "", "", "" } },
+          { "N+0 |*", "", "" }, { "", "", "" }, { "=1100 |+24x14 -24x14", "", "" } },
+        // --- Suodintaulukko (0.3.0): datassa puolet säveltäjistä liikuttaa cutoffia jatkuvasti
+        { "Filter Table Bass",
+          { { "mode", 1 }, { "reso", 13 }, { "i1_pul", 1 }, { "i1_saw", 1 }, { "i1_filt", 1 }, { "i1_a", 0 }, { "i1_d", 8 }, { "i1_s", 6 },
+            { "i1_r", 4 }, { "i1_pw", 0.3f }, { "i1_arp", 0 }, { "i1_oct", -1 }, { "i1_legato", 0 } },
+          { "P-12 |*", "", "" }, { "", "", "" }, { "L=1900 -90x6 -25x20 |=380", "", "" } },
+        { "Wah Lead (filter table)",
+          { { "mode", 1 }, { "reso", 14 }, { "i1_pul", 1 }, { "i1_filt", 1 }, { "i1_a", 1 }, { "i1_d", 9 }, { "i1_s", 10 }, { "i1_r", 8 },
+            { "i1_pw", 0.35f }, { "i1_pwsweep", 24 }, { "i1_pwmode", 1 }, { "i1_arp", 0 }, { "i1_vibdepth", 0.25f }, { "i1_vibdelay", 300 } },
+          { "", "", "" }, { "", "", "" }, { "LB=400 |+40x18 -40x18", "", "" } },
+        { "Zap Arp (filter table)",
+          { { "mode", 1 }, { "reso", 15 }, { "i1_pul", 1 }, { "i1_filt", 1 }, { "i1_a", 0 }, { "i1_d", 6 }, { "i1_s", 10 }, { "i1_r", 5 },
+            { "i1_pw", 0.4f }, { "i1_pwsweep", 30 }, { "i1_pwmode", 1 }, { "i1_arp", 1 }, { "i1_arpspeed", 0 } },
+          { "", "", "" }, { "", "", "" }, { "L=2000 -180x6 =700 |-4x50 +4x50", "", "" } },
+        { "Hollow HP Sweep",
+          { { "mode", 0 }, { "chips", 2 }, { "reso", 12 }, { "i1_saw", 1 }, { "i1_pul", 0 }, { "i1_filt", 1 }, { "i1_a", 6 }, { "i1_d", 10 },
+            { "i1_s", 11 }, { "i1_r", 10 }, { "i1_arp", 0 }, { "i1_vibdepth", 0.15f }, { "i1_vibdelay", 500 }, { "dly_mix", 0.25f } },
+          { "", "", "" }, { "", "", "" }, { "H=200 +12x60 |BH+6x40 -6x40", "", "" } },
         { "Tel Scoop Lead",
           { { "mode", 1 }, { "cutoff", 0.766f }, { "reso", 3 }, { "flp", 1 }, { "fbp", 1 },
             { "i1_pul", 1 }, { "i1_filt", 1 }, { "i1_a", 0 }, { "i1_d", 8 }, { "i1_s", 8 }, { "i1_r", 9 }, { "i1_pw", 0.4f },
@@ -189,6 +207,7 @@ inline void applyPreset (juce::AudioProcessorValueTreeState& s, int index)
     {
         s.state.setProperty ("i" + juce::String (i + 1) + "_table", juce::String (pr.table[i]), nullptr);
         s.state.setProperty ("i" + juce::String (i + 1) + "_chord", juce::String (pr.chord[i][0] ? pr.chord[i] : "0 4 7"), nullptr);
+        s.state.setProperty ("i" + juce::String (i + 1) + "_ftable", juce::String (pr.ftable[i]), nullptr);
     }
 }
 } // namespace sd

@@ -37,9 +37,13 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     // tekstikentät (viestisäie): taulukko ja sointu, jäsennysvirhe käyttöliittymälle
-    void setText (int instr, bool table, const juce::String& text);
-    juce::String getText (int instr, bool table) const;
-    juce::String textError (int instr, bool table) const;
+    // kind: 0 = aaltotaulukko, 1 = sointu, 2 = suodintaulukko (vanha bool-rajapinta: true = 0, false = 1)
+    void setText (int instr, bool table, const juce::String& text) { setTextK (instr, table ? 0 : 1, text); }
+    juce::String getText (int instr, bool table) const { return getTextK (instr, table ? 0 : 1); }
+    juce::String textError (int instr, bool table) const { return textErrorK (instr, table ? 0 : 1); }
+    void setTextK (int instr, int kind, const juce::String& text);
+    juce::String getTextK (int instr, int kind) const;
+    juce::String textErrorK (int instr, int kind) const;
 
     juce::AudioProcessorValueTreeState apvts;
 
@@ -58,8 +62,9 @@ private:
     juce::SpinLock textLock;
     std::array<sd::Table, 3> pendingTable;
     std::array<sd::Chord, 3> pendingChord;
+    std::array<sd::FilterTable, 3> pendingFilter;
     std::atomic<bool> textsDirty { true };
-    std::array<juce::String, 6> errors;
+    std::array<juce::String, 9> errors;
     kh::Suodin post[2];
     int postType[2] { -2, -2 };
     kfx::Perusviive echo;
