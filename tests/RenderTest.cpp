@@ -179,6 +179,27 @@ int main (int argc, char** argv)
         for (auto [n, beats] : lead) { note (ev, t, beats * 0.5 - 0.03, 3, n); t += beats * 0.5; }
         auto out = render (p, ev, 8 * bar + 1.0); stats (out, "trio_c64_tune"); writeWav (out, dir.getChildFile ("trio_c64_tune.wav"));
     }
+    for (const char* style : { "R-Type style (Huelsbeck)", "Turbo Outrun style (Tel)" })
+    {
+        // sama pieni kappale purettujen tyylien esiasetuksilla
+        SidProcessor p; p.setCurrentProgram (presetIndex (style));
+        std::vector<Ev> ev;
+        const double e8 = bar / 8.0;
+        for (int b = 0; b < 4; ++b)
+        {
+            const double t0 = b * bar;
+            for (int k = 0; k < 4; ++k) note (ev, t0 + k * bar / 4, bar / 4 - 0.03, 1, prog[b][0] + 12);
+            const int root = prog[b][0] - 12;
+            const int bass[8] = { root, root, root + 12, root, root + 7, root, root + 12, root + 10 };
+            for (int k = 0; k < 8; ++k) note (ev, t0 + k * e8, e8 * 0.7, 2, bass[k]);
+        }
+        const std::pair<int, double> lead[] = { { 76, 1.5 }, { 74, 0.5 }, { 72, 1 }, { 69, 1 }, { 72, 2 }, { 71, 2 }, { 72, 1 }, { 74, 1 }, { 76, 4 } };
+        double t = 0;
+        for (auto [n, beats] : lead) { note (ev, t, beats * 0.5 - 0.03, 3, n); t += beats * 0.5; }
+        auto out = render (p, ev, 4 * bar + 1.0);
+        const String nm = String (style).upToFirstOccurrenceOf (" ", false, false).toLowerCase().replace ("-", "") + "_style_tune";
+        stats (out, nm); writeWav (out, dir.getChildFile (nm + ".wav"));
+    }
     {
         // rummut: kolme esiasetusta omina instansseinaan, summattuna
         const char* names[] = { "Kick (table)", "Snare (table)", "Hi-hat (table)" };
