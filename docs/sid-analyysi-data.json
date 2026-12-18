@@ -1,0 +1,4258 @@
+{
+ "Cooksey_Mark__Airwolf.sid": {
+  "notes": 3,
+  "adsr": {
+   "(0, 10, 0, 0)": 2,
+   "(0, 9, 0, 0)": 1
+  },
+  "attack_first": {
+   "P": 2,
+   "T": 1
+  },
+  "attack_seq": {
+   "P-10 P-10 P-10": 1,
+   "P7 P7 P7": 1,
+   "T0 T0 T0": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 2,
+  "pwm_notes": 0,
+  "pwm_rate": null,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 8979,
+   "T": 4503
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 4494,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 20298,
+  "name": "Airwolf",
+  "author": "Mark Cooksey",
+  "year": "1985 Elite"
+ },
+ "Cooksey_Mark__Ghosts_n_Goblins.sid": {
+  "notes": 499,
+  "adsr": {
+   "(0, 9, 6, 8)": 224,
+   "(0, 8, 10, 5)": 84,
+   "(0, 8, 8, 10)": 65,
+   "(0, 8, 12, 8)": 29,
+   "(0, 8, 2, 9)": 24,
+   "(0, 9, 10, 5)": 18,
+   "(0, 9, 4, 10)": 13,
+   "(0, 9, 4, 9)": 10,
+   "(0, 9, 2, 9)": 10,
+   "(0, 9, 12, 9)": 8,
+   "(0, 9, 8, 9)": 8,
+   "(0, 8, 10, 0)": 6
+  },
+  "attack_first": {
+   "P": 423,
+   "N": 54,
+   "T": 16,
+   "P>N": 6
+  },
+  "attack_seq": {
+   "P0 P0 P0": 364,
+   "P= P= N1": 48,
+   "N0 N= N0": 36,
+   "T-24 T-24 T-24": 16,
+   "N1 N1 P1": 12,
+   "P= N0 P-16": 6,
+   "N= N= P=": 6
+  },
+  "arp_notes": 54,
+  "arp_step": {
+   "1": 36,
+   "2": 18
+  },
+  "arp_sets": {
+   "(0, 28)": 36,
+   "(0, 1, 2, 3)": 12,
+   "(0, 5, 9, 12)": 6
+  },
+  "pulse_notes": 447,
+  "pwm_notes": 370,
+  "pwm_rate": 16.0,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 5462,
+   "T": 1920,
+   "N": 744
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 6,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 146799,
+  "name": "Ghosts'n Goblins",
+  "author": "Mark Cooksey",
+  "year": "1986 Elite"
+ },
+ "Cooksey_Mark__Paperboy.sid": {
+  "notes": 2917,
+  "adsr": {
+   "(0, 8, 4, 7)": 1677,
+   "(0, 8, 12, 8)": 538,
+   "(0, 1, 8, 9)": 495,
+   "(0, 9, 4, 9)": 207
+  },
+  "attack_first": {
+   "P": 2710,
+   "N": 207
+  },
+  "attack_seq": {
+   "P0 P0 P0": 2709,
+   "N0 N= N0": 104,
+   "N= N= N=": 103,
+   "P= P= P=": 1
+  },
+  "arp_notes": 207,
+  "arp_step": {
+   "1": 104,
+   "2": 103
+  },
+  "arp_sets": {
+   "(0, 28)": 104,
+   "(0, 31, 59)": 40,
+   "(0, 26, 54)": 39,
+   "(0, 35, 63)": 10,
+   "(0, 30, 58)": 10,
+   "(0, 36, 64)": 4
+  },
+  "pulse_notes": 2813,
+  "pwm_notes": 817,
+  "pwm_rate": 40,
+  "vib_notes": 21,
+  "vib_depth": 0.69,
+  "vib_rate": 4.52,
+  "slide_notes": 3,
+  "waves": {
+   "P": 19010,
+   "N": 2896
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 4,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 150.37,
+  "writes": 471191,
+  "name": "Paperboy",
+  "author": "Mark Cooksey",
+  "year": "1986 Elite"
+ },
+ "Daglish_Ben__Deflektor.sid": {
+  "notes": 908,
+  "adsr": {
+   "(0, 5, 6, 9)": 316,
+   "(0, 7, 0, 10)": 213,
+   "(0, 10, 0, 10)": 149,
+   "(0, 9, 0, 10)": 128,
+   "(0, 6, 0, 10)": 102
+  },
+  "attack_first": {
+   "P": 465,
+   "N>P": 316,
+   "N": 102,
+   "T>N": 25
+  },
+  "attack_seq": {
+   "P0 P0 P0": 354,
+   "N-3 P0 P5": 128,
+   "N0 N0 T0": 77,
+   "N-5 P0 P4": 54,
+   "N-3 P0 P4": 48,
+   "N-4 P0 P3": 43,
+   "N0 N0 N0": 25,
+   "T0 N22 T0": 21,
+   "N0 P3 P7": 14,
+   "N0 P3 P8": 14,
+   "N0 P5 P9": 6,
+   "T-22 N0 T-22": 4
+  },
+  "arp_notes": 39,
+  "arp_step": {
+   "1": 39
+  },
+  "arp_sets": {
+   "(0, 22)": 25,
+   "(0, 4, 7)": 8,
+   "(0, 5, 9)": 6
+  },
+  "pulse_notes": 781,
+  "pwm_notes": 664,
+  "pwm_rate": 63.0,
+  "vib_notes": 7,
+  "vib_depth": 0.29,
+  "vib_rate": 2.61,
+  "slide_notes": 0,
+  "waves": {
+   "P": 5267,
+   "N": 2276,
+   "T": 819,
+   "S": 646
+  },
+  "ring": 387,
+  "sync": 77,
+  "test_hr": 0,
+  "adsr0_hr": 2,
+  "lengths": 8.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 83482,
+  "name": "Deflektor",
+  "author": "Ben Daglish",
+  "year": "1987 Gremlin Graphics"
+ },
+ "Daglish_Ben__Gauntlet.sid": {
+  "notes": 146,
+  "adsr": {
+   "(1, 8, 2, 12)": 99,
+   "(3, 5, 4, 3)": 46,
+   "(1, 15, 4, 3)": 1
+  },
+  "attack_first": {
+   "P": 145,
+   "T": 1
+  },
+  "attack_seq": {
+   "P0 P0 P0": 140,
+   "T3 T3 T3": 1
+  },
+  "arp_notes": 1,
+  "arp_step": {
+   "2": 1
+  },
+  "arp_sets": {
+   "(0, 1, 2, 3)": 1
+  },
+  "pulse_notes": 145,
+  "pwm_notes": 140,
+  "pwm_rate": 20.0,
+  "vib_notes": 12,
+  "vib_depth": 0.12,
+  "vib_rate": 10.44,
+  "slide_notes": 0,
+  "waves": {
+   "P": 5680,
+   "T": 55
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 2,
+  "lengths": 5.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 22500,
+  "name": "Gauntlet",
+  "author": "Ben Daglish",
+  "year": "1986 Gremlin Graphics/US Gold"
+ },
+ "Daglish_Ben__Kettle.sid": {
+  "notes": 1120,
+  "adsr": {
+   "(1, 9, 2, 12)": 544,
+   "(0, 4, 2, 12)": 196,
+   "(2, 8, 2, 12)": 119,
+   "(3, 5, 0, 13)": 90,
+   "(1, 8, 2, 12)": 70,
+   "(1, 15, 2, 12)": 54,
+   "(1, 10, 2, 12)": 47
+  },
+  "attack_first": {
+   "P": 940,
+   "T": 180
+  },
+  "attack_seq": {
+   "P0 P0 P0": 444,
+   "P0 P0 P1": 169,
+   "T-12 T-10 T0": 76,
+   "P12 P12 P0": 70,
+   "T-12 T-8 T0": 59,
+   "T-12 T-9 T0": 20,
+   "P0 P1 P1": 19,
+   "P-1 P-1 P-1": 16,
+   "P-1 P-1 P0": 13,
+   "T-17 T-17 N0": 12,
+   "P1 P2 P2": 6,
+   "T-11 T-7 T0": 4
+  },
+  "arp_notes": 111,
+  "arp_step": {
+   "2": 60,
+   "1": 49,
+   "3": 2
+  },
+  "arp_sets": {
+   "(0, 12)": 48,
+   "(0, 2, 4, 6, 7)": 42,
+   "(0, 2, 5, 6)": 8,
+   "(0, 3, 5, 7)": 4,
+   "(0, 2, 3)": 4,
+   "(0, 1, 2, 3)": 4,
+   "(0, 1, 2, 3, 4)": 1
+  },
+  "pulse_notes": 940,
+  "pwm_notes": 741,
+  "pwm_rate": 80.0,
+  "vib_notes": 139,
+  "vib_depth": 0.32,
+  "vib_rate": 6.27,
+  "slide_notes": 0,
+  "waves": {
+   "P": 9745,
+   "T": 2632,
+   "N": 36
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 7.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 112775,
+  "name": "Kettle",
+  "author": "Ben Daglish",
+  "year": "1986 Alligata"
+ },
+ "Daglish_Ben__Krakout.sid": {
+  "notes": 1141,
+  "adsr": {
+   "(1, 8, 5, 10)": 626,
+   "(1, 9, 5, 10)": 129,
+   "(0, 6, 0, 14)": 120,
+   "(1, 11, 5, 5)": 99,
+   "(0, 3, 1, 2)": 96,
+   "(0, 8, 1, 2)": 40,
+   "(1, 9, 5, 5)": 28,
+   "(1, 9, 2, 12)": 3
+  },
+  "attack_first": {
+   "P": 869,
+   "T": 272
+  },
+  "attack_seq": {
+   "P0 P0 P0": 721,
+   "T4 T3 T1": 103,
+   "T0 T0 N0": 60,
+   "P-4 P0 P0": 38,
+   "P0 P1 P0": 36,
+   "P-4 P-3 P-2": 36,
+   "T= T= N0": 20,
+   "T-12 T-12 N0": 20,
+   "T1 T1 N=": 20,
+   "P-4 P-3 P-1": 12,
+   "T= T= T2": 11,
+   "P1 P2 P1": 8
+  },
+  "arp_notes": 40,
+  "arp_step": {
+   "1": 40
+  },
+  "arp_sets": {
+   "(0, 1, 37)": 20,
+   "(0, 12)": 20
+  },
+  "pulse_notes": 869,
+  "pwm_notes": 866,
+  "pwm_rate": 50.0,
+  "vib_notes": 700,
+  "vib_depth": 0.29,
+  "vib_rate": 12.53,
+  "slide_notes": 0,
+  "waves": {
+   "P": 8701,
+   "T": 3448,
+   "N": 240
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 9,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 112775,
+  "name": "Krakout",
+  "author": "Ben Daglish",
+  "year": "1987 Gremlin Graphics"
+ },
+ "Daglish_Ben__Last_Ninja.sid": {
+  "notes": 281,
+  "adsr": {
+   "(0, 6, 3, 10)": 175,
+   "(1, 6, 2, 10)": 97,
+   "(1, 9, 3, 10)": 9
+  },
+  "attack_first": {
+   "P": 92,
+   "TP": 92,
+   "T": 80,
+   "S": 17
+  },
+  "attack_seq": {
+   "TP0 TP0 TP0": 92,
+   "P0 P0 P0": 58,
+   "T-4 T0 T5": 20,
+   "T-4 T0 T3": 20,
+   "T-5 T0 T-7": 20,
+   "T-5 T0 T-9": 20,
+   "S-12 S0 S-5": 17,
+   "P-9 P-9 P-9": 6,
+   "P3 P3 P3": 3,
+   "P-2 P-2 P-2": 3,
+   "P-3 P-2 P-2": 2,
+   "P-2 P-1 P-1": 2
+  },
+  "arp_notes": 97,
+  "arp_step": {
+   "1": 97
+  },
+  "arp_sets": {
+   "(0, 1, 2, 5, 10)": 20,
+   "(0, 1, 2, 5, 8)": 20,
+   "(0, 1, 2, 3, 7)": 20,
+   "(0, 3, 4, 5, 9)": 20,
+   "(0, 7, 12)": 10,
+   "(0, 1, 8, 13)": 4,
+   "(0, 1, 2, 8, 13)": 3
+  },
+  "pulse_notes": 184,
+  "pwm_notes": 166,
+  "pwm_rate": 10.0,
+  "vib_notes": 12,
+  "vib_depth": 0.19,
+  "vib_rate": 4.15,
+  "slide_notes": 0,
+  "waves": {
+   "P": 5205,
+   "T": 1935,
+   "S": 519,
+   "TP": 368
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 15,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 112775,
+  "name": "The Last Ninja",
+  "author": "Ben Daglish & Anthony Lees",
+  "year": "1987 System 3"
+ },
+ "Daglish_Ben__Trap.sid": {
+  "notes": 98,
+  "adsr": {
+   "(1, 10, 1, 15)": 75,
+   "(12, 12, 5, 15)": 17,
+   "(15, 15, 5, 15)": 6
+  },
+  "attack_first": {
+   "P": 98
+  },
+  "attack_seq": {
+   "P0 P2 P4": 75,
+   "P0 P0 P0": 22
+  },
+  "arp_notes": 75,
+  "arp_step": {
+   "1": 75
+  },
+  "arp_sets": {
+   "(0, 3, 6, 8, 10)": 75
+  },
+  "pulse_notes": 98,
+  "pwm_notes": 23,
+  "pwm_rate": 43.0,
+  "vib_notes": 21,
+  "vib_depth": 0.11,
+  "vib_rate": 3.13,
+  "slide_notes": 0,
+  "waves": {
+   "P": 9228
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 1,
+  "lengths": 84.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.867,
+  "filter_voices": 0.867,
+  "cutoff_moves": 0.0,
+  "reso": 8,
+  "fmodes": {
+   "LP": 3910
+  },
+  "cutoff_med": 480.0,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 112879,
+  "name": "Trap",
+  "author": "Ben Daglish",
+  "year": "1986 Alligata"
+ },
+ "Dunn_Jonathan__Ocean_Loader_4.sid": {
+  "notes": 1120,
+  "adsr": {
+   "(0, 0, 15, 9)": 451,
+   "(0, 0, 6, 10)": 384,
+   "(0, 0, 14, 7)": 164,
+   "(0, 0, 10, 14)": 83,
+   "(0, 0, 8, 9)": 36,
+   "(0, 0, 10, 13)": 2
+  },
+  "attack_first": {
+   "TP": 451,
+   "N": 384,
+   "P": 85,
+   "T>P": 82,
+   "T>N": 82,
+   "T": 36
+  },
+  "attack_seq": {},
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 618,
+  "pwm_notes": 0,
+  "pwm_rate": null,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "TP": 902,
+   "N": 850,
+   "P": 337,
+   "T": 236
+  },
+  "ring": 0,
+  "sync": 83,
+  "test_hr": 0,
+  "adsr0_hr": 6,
+  "lengths": 2.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 60752,
+  "name": "Ocean Loader 4",
+  "author": "Jonathan Dunn",
+  "year": "1988 Ocean"
+ },
+ "Dunn_Jonathan__Platoon.sid": {
+  "notes": 1191,
+  "adsr": {
+   "(0, 2, 5, 9)": 564,
+   "(0, 8, 10, 9)": 354,
+   "(0, 8, 12, 9)": 78,
+   "(0, 8, 10, 8)": 70,
+   "(0, 8, 6, 9)": 48,
+   "(0, 8, 8, 10)": 48,
+   "(0, 8, 11, 13)": 20,
+   "(10, 11, 0, 8)": 9
+  },
+  "attack_first": {
+   "P": 1053,
+   "N": 70,
+   "T": 48,
+   "S": 20
+  },
+  "attack_seq": {
+   "P0 P0 P0": 693,
+   "S0 S0 S0": 20,
+   "P-1 P-1 P-1": 6
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 1053,
+  "pwm_notes": 699,
+  "pwm_rate": 256.0,
+  "vib_notes": 9,
+  "vib_depth": 0.17,
+  "vib_rate": 6.16,
+  "slide_notes": 0,
+  "waves": {
+   "P": 4572,
+   "S": 192,
+   "N": 140,
+   "T": 96
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 4,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 60102,
+  "name": "Platoon",
+  "author": "Jonathan Dunn",
+  "year": "1988 Ocean"
+ },
+ "Follin_Tim__Bionic_Commando.sid": {
+  "notes": 1832,
+  "adsr": {
+   "(0, 6, 0, 15)": 744,
+   "(0, 7, 0, 15)": 544,
+   "(0, 8, 0, 15)": 544
+  },
+  "attack_first": {
+   "T": 714,
+   "N>T": 558,
+   "N": 528
+  },
+  "attack_seq": {
+   "N0 N0 N0": 418,
+   "N= T0 T0": 212,
+   "T0 T0 T0": 186,
+   "T17 T1 T1": 138,
+   "N22 T0 T0": 128,
+   "T13 T1 T1": 113,
+   "N= T0 T7": 66,
+   "N10 T0 T0": 64,
+   "N1 T0 T0": 64,
+   "T21 T1 T0": 44,
+   "N4 N0 N0": 38,
+   "T22 T2 T1": 31
+  },
+  "arp_notes": 49,
+  "arp_step": {
+   "3": 34,
+   "2": 15
+  },
+  "arp_sets": {
+   "(0, 1, 2, 3)": 25,
+   "(0, 1, 2, 6, 7, 8)": 14,
+   "(0, 1, 7, 8)": 9,
+   "(0, 1, 2, 3, 4)": 1
+  },
+  "pulse_notes": 0,
+  "pwm_notes": 0,
+  "pwm_rate": null,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 13,
+  "waves": {
+   "T": 7082,
+   "N": 4478
+  },
+  "ring": 492,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 5.0,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1,
+  "cutoff_moves": 0.041,
+  "reso": 15,
+  "fmodes": {
+   "BP+HP": 4511
+  },
+  "cutoff_med": 896,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 60193,
+  "name": "Bionic Commando",
+  "author": "Tim Follin",
+  "year": "1988 GO!/Capcom"
+ },
+ "Follin_Tim__L_E_D_Storm.sid": {
+  "notes": 1457,
+  "adsr": {
+   "(0, 0, 10, 15)": 244,
+   "(0, 15, 0, 15)": 236,
+   "(4, 0, 15, 0)": 187,
+   "(0, 3, 0, 15)": 168,
+   "(0, 4, 0, 15)": 164,
+   "(0, 0, 15, 0)": 88,
+   "(5, 0, 15, 4)": 63,
+   "(0, 0, 7, 0)": 62,
+   "(0, 0, 12, 0)": 62,
+   "(3, 0, 15, 0)": 52,
+   "(3, 3, 0, 15)": 46,
+   "(0, 8, 0, 15)": 29
+  },
+  "attack_first": {
+   "N>T": 504,
+   "P": 425,
+   "N": 223,
+   "T": 164,
+   "N>P": 71,
+   "0": 59,
+   "N>0": 11
+  },
+  "attack_seq": {
+   "P0 P-1 P0": 275,
+   "N0 N0 N0": 191,
+   "T0 T0 T0": 164,
+   "N17 T1 T1": 84,
+   "N= T12 T8": 78,
+   "P0 P0 P0": 74,
+   "N= P0 P0": 62,
+   "N13 T0 T0": 41,
+   "00 0-1 00": 38,
+   "N-11 T0 T0": 36,
+   "N= N0 N0": 32,
+   "N1 T0 T0": 31
+  },
+  "arp_notes": 30,
+  "arp_step": {
+   "3": 30
+  },
+  "arp_sets": {
+   "(0, 1, 2, 3)": 30
+  },
+  "pulse_notes": 496,
+  "pwm_notes": 430,
+  "pwm_rate": 60.0,
+  "vib_notes": 6,
+  "vib_depth": 0.4,
+  "vib_rate": 6.27,
+  "slide_notes": 11,
+  "waves": {
+   "P": 4959,
+   "T": 4084,
+   "N": 1887,
+   "0": 825
+  },
+  "ring": 20,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 5,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1.277,
+  "cutoff_moves": 0.571,
+  "reso": 15,
+  "fmodes": {
+   "LP": 2879,
+   "BP": 1248,
+   "HP": 384
+  },
+  "cutoff_med": 1482,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 39577,
+  "name": "L.E.D. Storm",
+  "author": "Tim Follin",
+  "year": "1989 GO!/Capcom"
+ },
+ "Galway_Martin__Arkanoid.sid": {
+  "notes": 432,
+  "adsr": {
+   "(0, 1, 15, 7)": 403,
+   "(10, 4, 15, 9)": 24,
+   "(1, 4, 12, 8)": 2,
+   "(1, 4, 14, 8)": 2,
+   "(1, 4, 12, 4)": 1
+  },
+  "attack_first": {
+   "P": 408,
+   "T": 24
+  },
+  "attack_seq": {
+   "T0 T0 T0": 24,
+   "P-7 P-7 P-7": 1,
+   "P-2 P-2 P-2": 1,
+   "P= P= P-24": 1,
+   "P0 P0 P0": 1,
+   "P-3 P-3 P-3": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 408,
+  "pwm_notes": 5,
+  "pwm_rate": 10,
+  "vib_notes": 24,
+  "vib_depth": 0.14,
+  "vib_rate": 4.18,
+  "slide_notes": 0,
+  "waves": {
+   "P": 8819,
+   "T": 1052
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 5,
+  "lengths": 3.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.489,
+  "filter_voices": 0.489,
+  "cutoff_moves": 0.31,
+  "reso": 15,
+  "fmodes": {
+   "LP": 2207
+  },
+  "cutoff_med": 400,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 43284,
+  "name": "Arkanoid",
+  "author": "Martin Galway",
+  "year": "1987 Imagine"
+ },
+ "Galway_Martin__Green_Beret.sid": {
+  "notes": 306,
+  "adsr": {
+   "(1, 6, 7, 7)": 194,
+   "(0, 8, 12, 10)": 50,
+   "(15, 15, 0, 12)": 30,
+   "(15, 15, 14, 14)": 20,
+   "(12, 12, 12, 10)": 12
+  },
+  "attack_first": {
+   "P": 209,
+   "S": 97
+  },
+  "attack_seq": {
+   "P0 P0 P0": 207,
+   "S0 S0 S0": 97,
+   "P-1 P-1 P-1": 1,
+   "P-2 P-1 P-1": 1
+  },
+  "arp_notes": 1,
+  "arp_step": {
+   "3": 1
+  },
+  "arp_sets": {
+   "(0, 1, 2, 3)": 1
+  },
+  "pulse_notes": 209,
+  "pwm_notes": 112,
+  "pwm_rate": 5.0,
+  "vib_notes": 75,
+  "vib_depth": 0.29,
+  "vib_rate": 2.69,
+  "slide_notes": 0,
+  "waves": {
+   "P": 4490,
+   "S": 582
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 2,
+  "lengths": 6.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 43184,
+  "name": "Green Beret",
+  "author": "Martin Galway",
+  "year": "1986 Imagine/Konami"
+ },
+ "Galway_Martin__Ocean_Loader_2.sid": {
+  "notes": 1124,
+  "adsr": {
+   "(0, 2, 12, 9)": 537,
+   "(0, 1, 10, 9)": 471,
+   "(8, 3, 10, 11)": 16,
+   "(1, 0, 12, 9)": 16,
+   "(2, 0, 11, 9)": 16,
+   "(3, 0, 10, 9)": 16,
+   "(4, 0, 9, 9)": 16,
+   "(3, 1, 8, 9)": 16,
+   "(2, 1, 7, 9)": 16,
+   "(8, 3, 10, 8)": 3,
+   "(11, 3, 10, 11)": 1
+  },
+  "attack_first": {
+   "S": 811,
+   "P": 313
+  },
+  "attack_seq": {
+   "P0 P0 P0": 12,
+   "P2 P2 P2": 2,
+   "P-8 P-8 P-8": 1,
+   "P5 P5 P5": 1,
+   "P-4 P-4 P-4": 1,
+   "P-10 P-10 P-10": 1,
+   "P-5 P-5 P-5": 1,
+   "P18 P18 P19": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 313,
+  "pwm_notes": 20,
+  "pwm_rate": 70.0,
+  "vib_notes": 2,
+  "vib_depth": 0.72,
+  "vib_rate": 3.13,
+  "slide_notes": 0,
+  "waves": {
+   "S": 1622,
+   "P": 1519
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 2,
+  "lengths": 2.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 27880,
+  "name": "Ocean Loader 2",
+  "author": "Martin Galway",
+  "year": "1985 Ocean"
+ },
+ "Galway_Martin__Rambo_First_Blood_Part_II.sid": {
+  "notes": 872,
+  "adsr": {
+   "(0, 0, 9, 9)": 492,
+   "(0, 0, 12, 9)": 225,
+   "(0, 0, 10, 0)": 139,
+   "(8, 3, 12, 11)": 11,
+   "(3, 8, 12, 12)": 2,
+   "(3, 8, 10, 9)": 2,
+   "(13, 13, 12, 12)": 1
+  },
+  "attack_first": {
+   "S": 644,
+   "P": 228
+  },
+  "attack_seq": {
+   "S0 S0 S0": 381,
+   "P0 P0 P0": 219,
+   "S-5 S7 S4": 33,
+   "S-4 S8 S3": 32,
+   "S-2 S10 S5": 32,
+   "S-3 S9 S5": 32,
+   "S0 S12 S7": 21,
+   "S0 S12 S9": 12,
+   "S0 S12 S8": 12,
+   "S-3 S9 S4": 6,
+   "S-7 S5 S0": 4,
+   "P2 P2 P2": 2
+  },
+  "arp_notes": 45,
+  "arp_step": {
+   "1": 45
+  },
+  "arp_sets": {
+   "(0, 5, 9, 12)": 8,
+   "(0, 4, 7, 12)": 8,
+   "(0, 2, 7, 12)": 8,
+   "(0, 3, 8, 12)": 8,
+   "(0, 4, 5, 7, 9, 12)": 4,
+   "(0, 2, 4, 7, 12)": 4,
+   "(0, 1, 3, 8, 12, 13)": 4,
+   "(0, 3, 7, 12)": 1
+  },
+  "pulse_notes": 228,
+  "pwm_notes": 228,
+  "pwm_rate": 200.0,
+  "vib_notes": 5,
+  "vib_depth": 0.13,
+  "vib_rate": 3.5,
+  "slide_notes": 0,
+  "waves": {
+   "P": 3513,
+   "S": 3207
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 4.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 36223,
+  "name": "Rambo: First Blood Part II",
+  "author": "Martin Galway",
+  "year": "1985 Ocean"
+ },
+ "Galway_Martin__Wizball.sid": {
+  "notes": 10,
+  "adsr": {
+   "(11, 6, 15, 15)": 4,
+   "(0, 6, 15, 10)": 3,
+   "(15, 14, 11, 15)": 3
+  },
+  "attack_first": {
+   "P": 10
+  },
+  "attack_seq": {
+   "P0 P0 P0": 4,
+   "P-5 P-5 P-5": 1,
+   "P-6 P-6 P-6": 1,
+   "P12 P12 P12": 1,
+   "P-7 P-2 P-2": 1,
+   "P-12 P-12 P-12": 1,
+   "P-7 P-7 P-7": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 10,
+  "pwm_notes": 10,
+  "pwm_rate": 8.0,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 36236
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 1082.0,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1,
+  "cutoff_moves": 1.0,
+  "reso": 15,
+  "fmodes": {
+   "ALL": 18044
+  },
+  "cutoff_med": 268.0,
+  "model": "6581",
+  "rate": 200.5,
+  "writes": 189772,
+  "name": "Wizball",
+  "author": "Martin Galway",
+  "year": "1987 Ocean"
+ },
+ "Gray_Fred__Mutants.sid": {
+  "notes": 0,
+  "adsr": {},
+  "attack_first": {},
+  "attack_seq": {},
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 0,
+  "pwm_notes": 0,
+  "pwm_rate": null,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {},
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": null,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 18044,
+  "name": "Mutants",
+  "author": "Fred Gray",
+  "year": "1987 Ocean"
+ },
+ "Gray_Matt__Hunters_Moon.sid": {
+  "notes": 2,
+  "adsr": {
+   "(0, 0, 2, 0)": 1,
+   "(0, 12, 0, 0)": 1
+  },
+  "attack_first": {
+   "P": 2
+  },
+  "attack_seq": {
+   "P-7 P-7 P0": 1,
+   "P0 P0 P0": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 2,
+  "pwm_notes": 2,
+  "pwm_rate": 58.5,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 8192
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 2,
+  "lengths": 4096.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 46883,
+  "name": "Hunter's Moon",
+  "author": "Matt Gray & Martin Walker",
+  "year": "1987 Thalamus"
+ },
+ "Gray_Matt__Tusker.sid": {
+  "notes": 17,
+  "adsr": {
+   "(0, 0, 9, 6)": 14,
+   "(14, 14, 0, 0)": 2,
+   "(0, 0, 1, 0)": 1
+  },
+  "attack_first": {
+   "T>N": 14,
+   "T": 2,
+   "P": 1
+  },
+  "attack_seq": {
+   "P0 P0 P0": 1,
+   "T0 T12 T0": 1,
+   "T0 T0 T0": 1
+  },
+  "arp_notes": 1,
+  "arp_step": {
+   "1": 1
+  },
+  "arp_sets": {
+   "(0, 12)": 1
+  },
+  "pulse_notes": 15,
+  "pwm_notes": 1,
+  "pwm_rate": 21.0,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "T": 9035,
+   "P": 3471,
+   "N": 15
+  },
+  "ring": 0,
+  "sync": 1,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 3,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 22669,
+  "name": "Tusker",
+  "author": "Matt Gray",
+  "year": "1989 System 3"
+ },
+ "Hubbard_Rob__Auf_Wiedersehen_Monty.sid": {
+  "notes": 820,
+  "adsr": {
+   "(0, 9, 11, 9)": 307,
+   "(0, 8, 15, 8)": 126,
+   "(0, 11, 0, 0)": 112,
+   "(0, 6, 2, 7)": 88,
+   "(0, 10, 15, 9)": 58,
+   "(0, 0, 7, 9)": 53,
+   "(0, 0, 9, 9)": 50,
+   "(0, 0, 8, 10)": 14,
+   "(0, 9, 7, 8)": 11,
+   "(0, 10, 13, 15)": 1
+  },
+  "attack_first": {
+   "P>N": 307,
+   "T>N": 225,
+   "P": 175,
+   "T": 113
+  },
+  "attack_seq": {
+   "T0 T0 T0": 113,
+   "P0 P0 P0": 108,
+   "P0 N= P0": 68,
+   "P0 N= N=": 58
+  },
+  "arp_notes": 108,
+  "arp_step": {
+   "3": 108
+  },
+  "arp_sets": {
+   "(0, 41)": 16,
+   "(0, 51)": 15,
+   "(0, 47)": 12,
+   "(0, 55)": 12,
+   "(0, 45)": 11,
+   "(0, 57)": 9,
+   "(0, 52)": 8,
+   "(0, 42)": 7,
+   "(0, 53)": 6,
+   "(0, 60)": 4,
+   "(0, 50)": 4,
+   "(0, 43)": 4
+  },
+  "pulse_notes": 541,
+  "pwm_notes": 234,
+  "pwm_rate": 48.0,
+  "vib_notes": 141,
+  "vib_depth": 0.24,
+  "vib_rate": 11.14,
+  "slide_notes": 0,
+  "waves": {
+   "P": 4616,
+   "T": 3170,
+   "N": 706
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 20,
+  "adsr0_hr": 22,
+  "lengths": 3.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.656,
+  "filter_voices": 0.656,
+  "cutoff_moves": 0.55,
+  "reso": 15,
+  "fmodes": {
+   "-": 2960
+  },
+  "cutoff_med": 896.0,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 60337,
+  "name": "Auf Wiedersehen Monty",
+  "author": "Rob Hubbard & Ben Daglish",
+  "year": "1987 Gremlin Graphics"
+ },
+ "Hubbard_Rob__Crazy_Comets.sid": {
+  "notes": 1061,
+  "adsr": {
+   "(0, 8, 0, 6)": 424,
+   "(0, 11, 0, 0)": 250,
+   "(1, 10, 6, 9)": 117,
+   "(0, 8, 0, 7)": 70,
+   "(0, 10, 0, 9)": 62,
+   "(0, 15, 15, 15)": 39,
+   "(2, 6, 6, 0)": 34,
+   "(0, 9, 8, 0)": 25,
+   "(0, 7, 0, 0)": 20,
+   "(0, 6, 13, 0)": 17,
+   "(0, 15, 0, 0)": 3
+  },
+  "attack_first": {
+   "P": 346,
+   "T": 42
+  },
+  "attack_seq": {
+   "P0 P0 P0": 110,
+   "T0 T0 T0": 17,
+   "T-1 T-1 T-1": 8,
+   "T-1 T0 T0": 8,
+   "T0 T1 T0": 6,
+   "T= T0 T5": 2,
+   "T0 T22 T=": 1,
+   "P2 P2 P2": 1,
+   "P-2 P-2 P-2": 1
+  },
+  "arp_notes": 2,
+  "arp_step": {
+   "1": 2
+  },
+  "arp_sets": {
+   "(0, 17, 26, 31)": 2
+  },
+  "pulse_notes": 416,
+  "pwm_notes": 104,
+  "pwm_rate": 8.0,
+  "vib_notes": 18,
+  "vib_depth": 0.38,
+  "vib_rate": 5.85,
+  "slide_notes": 2,
+  "waves": {
+   "P": 3622,
+   "T": 2224,
+   "N": 179
+  },
+  "ring": 3,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 1057,
+  "lengths": 1,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 35081,
+  "name": "Crazy Comets",
+  "author": "Rob Hubbard",
+  "year": "1985 Martech"
+ },
+ "Hubbard_Rob__Gerry_the_Germ.sid": {
+  "notes": 1353,
+  "adsr": {
+   "(0, 10, 9, 15)": 470,
+   "(0, 3, 0, 9)": 240,
+   "(0, 9, 0, 0)": 235,
+   "(0, 10, 0, 9)": 102,
+   "(0, 9, 8, 6)": 90,
+   "(2, 3, 0, 9)": 68,
+   "(0, 5, 3, 9)": 62,
+   "(0, 9, 0, 10)": 43,
+   "(0, 9, 0, 15)": 42,
+   "(0, 13, 5, 15)": 1
+  },
+  "attack_first": {
+   "P": 560,
+   "T": 1
+  },
+  "attack_seq": {
+   "P0 P0 P0": 178,
+   "T-2 T2 T-2": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 1208,
+  "pwm_notes": 178,
+  "pwm_rate": 8.0,
+  "vib_notes": 2,
+  "vib_depth": 0.19,
+  "vib_rate": 5.97,
+  "slide_notes": 0,
+  "waves": {
+   "P": 3780,
+   "T": 138,
+   "N": 102
+  },
+  "ring": 43,
+  "sync": 42,
+  "test_hr": 0,
+  "adsr0_hr": 1352,
+  "lengths": 1,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 45405,
+  "name": "Gerry the Germ",
+  "author": "Rob Hubbard",
+  "year": "1986 Firebird"
+ },
+ "Hubbard_Rob__International_Karate.sid": {
+  "notes": 579,
+  "adsr": {
+   "(0, 9, 0, 10)": 179,
+   "(0, 11, 11, 0)": 137,
+   "(0, 10, 0, 10)": 66,
+   "(0, 10, 0, 8)": 61,
+   "(5, 8, 0, 0)": 54,
+   "(0, 15, 0, 11)": 31,
+   "(0, 15, 10, 13)": 30,
+   "(6, 13, 9, 15)": 21
+  },
+  "attack_first": {
+   "P": 212,
+   "T": 30
+  },
+  "attack_seq": {
+   "P0 P0 P0": 157,
+   "P5 P5 P0": 32,
+   "P0 P0 P-5": 11,
+   "P3 P3 P3": 6,
+   "T0 T-1 T0": 6,
+   "T0 T1 T0": 6,
+   "T0 T0 T-1": 5,
+   "T0 T0 T1": 4,
+   "P7 P7 P7": 3,
+   "P2 P2 P2": 3,
+   "T0 T0 T0": 3,
+   "T0 T1 T1": 2
+  },
+  "arp_notes": 53,
+  "arp_step": {
+   "1": 53
+  },
+  "arp_sets": {
+   "(0, 5)": 53
+  },
+  "pulse_notes": 339,
+  "pwm_notes": 212,
+  "pwm_rate": 32.0,
+  "vib_notes": 16,
+  "vib_depth": 0.29,
+  "vib_rate": 4.66,
+  "slide_notes": 0,
+  "waves": {
+   "P": 5081,
+   "T": 293,
+   "S": 179,
+   "N": 31
+  },
+  "ring": 30,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 579,
+  "lengths": 1,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 43882,
+  "name": "International Karate",
+  "author": "Rob Hubbard",
+  "year": "1986 System 3"
+ },
+ "Hubbard_Rob__Knucklebusters.sid": {
+  "notes": 733,
+  "adsr": {
+   "(0, 15, 0, 9)": 271,
+   "(0, 0, 15, 8)": 211,
+   "(0, 15, 0, 10)": 121,
+   "(0, 10, 10, 13)": 89,
+   "(0, 10, 10, 10)": 15,
+   "(4, 8, 12, 9)": 12,
+   "(2, 10, 7, 11)": 8,
+   "(0, 12, 0, 10)": 4,
+   "(13, 12, 10, 13)": 2
+  },
+  "attack_first": {
+   "T": 392,
+   "P>N": 211,
+   "P>T": 89,
+   "P": 33,
+   "P>S": 8
+  },
+  "attack_seq": {
+   "P0 N= P0": 210,
+   "P0 P0 P0": 28,
+   "P0 T17 T17": 17,
+   "P0 T= T=": 16,
+   "P0 T19 T19": 12,
+   "P0 T24 T24": 10,
+   "P0 T14 T14": 8,
+   "P0 T12 T12": 8,
+   "P0 S0 S0": 8,
+   "P0 T16 T16": 6,
+   "P0 T23 T23": 5,
+   "P0 T11 T11": 4
+  },
+  "arp_notes": 4,
+  "arp_step": {
+   "1": 4
+  },
+  "arp_sets": {
+   "(0, 7, 10)": 4
+  },
+  "pulse_notes": 341,
+  "pwm_notes": 340,
+  "pwm_rate": 16.0,
+  "vib_notes": 79,
+  "vib_depth": 0.48,
+  "vib_rate": 5.78,
+  "slide_notes": 0,
+  "waves": {
+   "P": 6476,
+   "T": 964,
+   "N": 342,
+   "S": 40
+  },
+  "ring": 0,
+  "sync": 37,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 3,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1.0,
+  "cutoff_moves": 0.892,
+  "reso": 15,
+  "fmodes": {
+   "LP": 4509
+  },
+  "cutoff_med": 1280,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 72879,
+  "name": "Knucklebusters",
+  "author": "Rob Hubbard",
+  "year": "1986 Melbourne House"
+ },
+ "Hubbard_Rob__Master_of_Magic.sid": {
+  "notes": 772,
+  "adsr": {
+   "(0, 11, 0, 0)": 314,
+   "(0, 15, 0, 15)": 141,
+   "(7, 9, 12, 0)": 87,
+   "(0, 10, 0, 9)": 55,
+   "(0, 9, 3, 0)": 46,
+   "(0, 10, 10, 0)": 46,
+   "(0, 5, 0, 10)": 40,
+   "(7, 8, 5, 0)": 29,
+   "(5, 9, 6, 12)": 13,
+   "(4, 9, 6, 12)": 1
+  },
+  "attack_first": {
+   "P": 358,
+   "T": 178
+  },
+  "attack_seq": {
+   "P0 P0 P0": 308,
+   "T-12 T0 T0": 132,
+   "T0 T0 T0": 46,
+   "P-12 P0 P0": 40
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 358,
+  "pwm_notes": 206,
+  "pwm_rate": 16.0,
+  "vib_notes": 113,
+  "vib_depth": 0.19,
+  "vib_rate": 6.84,
+  "slide_notes": 0,
+  "waves": {
+   "P": 6220,
+   "T": 2313,
+   "N": 39
+  },
+  "ring": 56,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 772,
+  "lengths": 14.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 36581,
+  "name": "The Master of Magic",
+  "author": "Rob Hubbard",
+  "year": "1985 MAD/Mastertronic"
+ },
+ "Hubbard_Rob__Sanxion.sid": {
+  "notes": 1446,
+  "adsr": {
+   "(0, 15, 15, 9)": 585,
+   "(0, 11, 0, 3)": 224,
+   "(2, 9, 8, 0)": 160,
+   "(1, 9, 0, 9)": 142,
+   "(0, 5, 0, 7)": 128,
+   "(0, 8, 0, 8)": 104,
+   "(0, 9, 0, 9)": 64,
+   "(0, 10, 0, 0)": 32,
+   "(2, 12, 12, 9)": 5,
+   "(13, 12, 8, 13)": 1,
+   "(13, 12, 10, 13)": 1
+  },
+  "attack_first": {
+   "P>N": 585,
+   "T": 424,
+   "P": 163,
+   "P>T": 146,
+   "N": 128
+  },
+  "attack_seq": {
+   "T0 T0 T0": 32,
+   "P0 N= P0": 29,
+   "P0 T19 T19": 16,
+   "P0 T21 T21": 12,
+   "P0 P0 P0": 11,
+   "T0 T0 N11": 10,
+   "P0 T14 T14": 8,
+   "N0 N0 N0": 7,
+   "P0 T17 T17": 6,
+   "P0 T24 T24": 6,
+   "P0 T9 T9": 6,
+   "P0 T22 T22": 5
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 894,
+  "pwm_notes": 116,
+  "pwm_rate": 128.0,
+  "vib_notes": 3,
+  "vib_depth": 0.36,
+  "vib_rate": 7.83,
+  "slide_notes": 0,
+  "waves": {
+   "P": 3095,
+   "T": 1708,
+   "N": 1264
+  },
+  "ring": 278,
+  "sync": 264,
+  "test_hr": 0,
+  "adsr0_hr": 5,
+  "lengths": 3.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.699,
+  "filter_voices": 0.699,
+  "cutoff_moves": 0.302,
+  "reso": 15,
+  "fmodes": {
+   "LP": 3151
+  },
+  "cutoff_med": 1120,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 62817,
+  "name": "Sanxion",
+  "author": "Rob Hubbard",
+  "year": "1986 Thalamus"
+ },
+ "Hubbard_Rob__Thing_on_a_Spring.sid": {
+  "notes": 1363,
+  "adsr": {
+   "(0, 9, 3, 9)": 442,
+   "(0, 2, 0, 9)": 192,
+   "(4, 9, 3, 9)": 97,
+   "(4, 7, 2, 9)": 97,
+   "(1, 7, 6, 5)": 90,
+   "(0, 2, 0, 0)": 84,
+   "(4, 9, 8, 7)": 82,
+   "(0, 6, 7, 11)": 80,
+   "(5, 6, 8, 7)": 65,
+   "(0, 3, 0, 10)": 36,
+   "(0, 8, 0, 8)": 34,
+   "(0, 8, 0, 10)": 34
+  },
+  "attack_first": {
+   "P": 967
+  },
+  "attack_seq": {
+   "P0 P0 P0": 957,
+   "P= P= P-24": 4,
+   "P= P= P-21": 2,
+   "P-16 P-15 P-13": 2,
+   "P-4 P-4 P-4": 1,
+   "P-24 P-24 P-21": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 1037,
+  "pwm_notes": 263,
+  "pwm_rate": 64.0,
+  "vib_notes": 28,
+  "vib_depth": 0.19,
+  "vib_rate": 5.78,
+  "slide_notes": 1,
+  "waves": {
+   "P": 7304,
+   "N": 246,
+   "T": 80
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 1363,
+  "lengths": 4,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 33352,
+  "name": "Thing on a Spring",
+  "author": "Rob Hubbard",
+  "year": "1985 Gremlin Graphics"
+ },
+ "Hubbard_Rob__Zoids.sid": {
+  "notes": 537,
+  "adsr": {
+   "(0, 7, 0, 10)": 137,
+   "(0, 12, 12, 13)": 125,
+   "(5, 9, 10, 15)": 83,
+   "(0, 11, 0, 12)": 70,
+   "(0, 9, 0, 10)": 47,
+   "(0, 10, 0, 10)": 37,
+   "(0, 12, 10, 15)": 26,
+   "(0, 10, 0, 12)": 12
+  },
+  "attack_first": {
+   "P": 109
+  },
+  "attack_seq": {
+   "P0 P0 P0": 67,
+   "P0 P12 P12": 20,
+   "P-12 P-12 P-12": 6
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 408,
+  "pwm_notes": 93,
+  "pwm_rate": 224.0,
+  "vib_notes": 21,
+  "vib_depth": 0.19,
+  "vib_rate": 5.97,
+  "slide_notes": 8,
+  "waves": {
+   "P": 3212,
+   "N": 117,
+   "T": 12
+  },
+  "ring": 12,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 533,
+  "lengths": 1,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 56166,
+  "name": "Zoids",
+  "author": "Rob Hubbard",
+  "year": "1986 Martech"
+ },
+ "Huelsbeck_Chris__Katakis.sid": {
+  "notes": 1205,
+  "adsr": {
+   "(0, 0, 10, 0)": 485,
+   "(0, 10, 9, 9)": 330,
+   "(0, 5, 5, 10)": 132,
+   "(0, 0, 10, 8)": 78,
+   "(0, 8, 0, 8)": 58,
+   "(0, 5, 4, 11)": 38,
+   "(0, 6, 0, 8)": 37,
+   "(0, 4, 0, 8)": 36,
+   "(0, 9, 9, 13)": 8,
+   "(0, 5, 0, 8)": 3
+  },
+  "attack_first": {
+   "0": 350,
+   "T": 190,
+   "P": 134,
+   "TP": 38,
+   "P>N": 8
+  },
+  "attack_seq": {
+   "00 00 00": 272,
+   "P-16 P-4 P-16": 108,
+   "T0 T0 T0": 58,
+   "0-7 0-7 N=": 54,
+   "P-12 P-4 P-16": 26,
+   "0-8 0-8 N=": 24
+  },
+  "arp_notes": 50,
+  "arp_step": {
+   "2": 28,
+   "3": 22
+  },
+  "arp_sets": {
+   "(0, 12, 16)": 50
+  },
+  "pulse_notes": 588,
+  "pwm_notes": 388,
+  "pwm_rate": 16.0,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 2037,
+   "N": 1841,
+   "0": 972,
+   "T": 570,
+   "TP": 114
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 1205,
+  "adsr0_hr": 2,
+  "lengths": 3,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1,
+  "cutoff_moves": 0.591,
+  "reso": 15,
+  "fmodes": {
+   "LP": 4511
+  },
+  "cutoff_med": 368,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 95611,
+  "name": "Katakis",
+  "author": "Chris H\u00fclsbeck",
+  "year": "1988 Rainbow Arts"
+ },
+ "Huelsbeck_Chris__Shades.sid": {
+  "notes": 525,
+  "adsr": {
+   "(0, 9, 0, 10)": 407,
+   "(0, 15, 0, 9)": 77,
+   "(0, 9, 0, 13)": 28,
+   "(0, 13, 0, 13)": 13
+  },
+  "attack_first": {
+   "P": 519,
+   "N": 6
+  },
+  "attack_seq": {
+   "N0 N0 N0": 6
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 525,
+  "pwm_notes": 6,
+  "pwm_rate": 16.0,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 6,
+  "waves": {
+   "P": 1575,
+   "N": 144
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 2,
+  "lengths": 3,
+  "gateoff_hr": 0,
+  "filter_frames": 0.915,
+  "filter_voices": 0.915,
+  "cutoff_moves": 0.312,
+  "reso": 15,
+  "fmodes": {
+   "LP": 4126
+  },
+  "cutoff_med": 560.0,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 48467,
+  "name": "Shades",
+  "author": "Chris H\u00fclsbeck",
+  "year": "1986 64'er/Markt & Technik"
+ },
+ "Laxity__Alibi.sid": {
+  "notes": 1031,
+  "adsr": {
+   "(0, 7, 6, 10)": 407,
+   "(0, 5, 5, 12)": 219,
+   "(0, 8, 14, 7)": 192,
+   "(0, 0, 10, 10)": 101,
+   "(0, 8, 7, 9)": 63,
+   "(0, 0, 11, 9)": 49
+  },
+  "attack_first": {
+   "0>N": 881,
+   "0>P": 150
+  },
+  "attack_seq": {},
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 405,
+  "pwm_notes": 115,
+  "pwm_rate": 32.0,
+  "vib_notes": 11,
+  "vib_depth": 0.32,
+  "vib_rate": 3.58,
+  "slide_notes": 0,
+  "waves": {
+   "P": 2789,
+   "0": 1031,
+   "N": 881,
+   "T": 219
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 1031,
+  "adsr0_hr": 3,
+  "lengths": 3,
+  "gateoff_hr": 0,
+  "filter_frames": 0.999,
+  "filter_voices": 0.999,
+  "cutoff_moves": 0.999,
+  "reso": 15,
+  "fmodes": {
+   "ALL": 4505
+  },
+  "cutoff_med": 1104,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 108241,
+  "name": "The Alibi",
+  "author": "Thomas E. Petersen (Laxity)",
+  "year": "1990 Maniacs of Noise"
+ },
+ "Ouwehand_Reyn__Last_Ninja_3.sid": {
+  "notes": 459,
+  "adsr": {
+   "(0, 0, 11, 10)": 190,
+   "(0, 0, 13, 12)": 109,
+   "(0, 0, 7, 9)": 48,
+   "(0, 0, 10, 11)": 39,
+   "(14, 5, 4, 14)": 23,
+   "(0, 0, 7, 8)": 20,
+   "(12, 10, 10, 10)": 19,
+   "(12, 10, 10, 12)": 10,
+   "(13, 11, 7, 15)": 1
+  },
+  "attack_first": {
+   "P": 302,
+   "P>N": 109,
+   "N": 48
+  },
+  "attack_seq": {
+   "P0 P0 P0": 49,
+   "N0 N0 N0": 48,
+   "P-7 P-7 P-7": 23,
+   "P-1 P-1 P-1": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 411,
+  "pwm_notes": 73,
+  "pwm_rate": 163,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 2227,
+   "N": 493
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 197,
+  "lengths": 3,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1,
+  "cutoff_moves": 1.0,
+  "reso": 15,
+  "fmodes": {
+   "LP": 4511
+  },
+  "cutoff_med": 720,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 83353,
+  "name": "Last Ninja 3",
+  "author": "Reyn Ouwehand",
+  "year": "1991 System 3"
+ },
+ "Rowlands_Steve__Mayhem_in_Monsterland.sid": {
+  "notes": 1095,
+  "adsr": {
+   "(0, 10, 0, 10)": 375,
+   "(0, 14, 6, 10)": 277,
+   "(0, 6, 6, 10)": 192,
+   "(0, 8, 5, 9)": 130,
+   "(0, 9, 0, 10)": 120,
+   "(10, 12, 0, 10)": 1
+  },
+  "attack_first": {
+   "T>P": 687,
+   "P>N": 277,
+   "P": 130,
+   "T": 1
+  },
+  "attack_seq": {
+   "T0 P0 P0": 687,
+   "P0 P0 P0": 102,
+   "P= N-3 P=": 12,
+   "P-20 N4 T0": 12,
+   "P-24 N2 P-24": 12,
+   "P-15 N9 T0": 12,
+   "P-24 N0 T0": 8,
+   "P= N-5 P=": 4,
+   "P-22 N2 T0": 4,
+   "P= N-7 P=": 4,
+   "T-10 T-13 T-22": 1
+  },
+  "arp_notes": 64,
+  "arp_step": {
+   "3": 64
+  },
+  "arp_sets": {
+   "(0, 4, 7, 10)": 16,
+   "(0, 2, 3, 5)": 16,
+   "(0, 3, 5, 7)": 8,
+   "(0, 2, 3, 4)": 8,
+   "(0, 2, 4, 6)": 8,
+   "(0, 1, 2, 3)": 8
+  },
+  "pulse_notes": 1094,
+  "pwm_notes": 845,
+  "pwm_rate": 80.0,
+  "vib_notes": 8,
+  "vib_depth": 0.04,
+  "vib_rate": 9.4,
+  "slide_notes": 0,
+  "waves": {
+   "P": 6088,
+   "T": 5284,
+   "N": 277
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 11,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 112775,
+  "name": "Mayhem in Monsterland",
+  "author": "Steve Rowlands",
+  "year": "1993 Apex Computer Productions"
+ },
+ "Tel_Jeroen__Cybernoid_II.sid": {
+  "notes": 929,
+  "adsr": {
+   "(0, 8, 8, 9)": 379,
+   "(0, 0, 8, 8)": 248,
+   "(0, 0, 10, 8)": 121,
+   "(0, 0, 10, 9)": 72,
+   "(0, 0, 12, 8)": 59,
+   "(0, 0, 11, 8)": 50
+  },
+  "attack_first": {
+   "P>N": 379,
+   "T>N": 321,
+   "S>P": 179,
+   "P": 42,
+   "TP": 8
+  },
+  "attack_seq": {
+   "P0 N= P0": 124,
+   "P0 P0 P0": 38,
+   "S-9 P0 P-4": 22,
+   "S-7 P0 P-3": 20,
+   "S-8 P0 P-5": 8,
+   "P-12 N= P-9": 7,
+   "S-8 P0 P-3": 5,
+   "S-7 P0 P-4": 4,
+   "TP1 TP1 TP1": 4,
+   "TP2 TP2 TP2": 2,
+   "TP3 TP3 TP3": 2,
+   "P-1 P-1 P0": 2
+  },
+  "arp_notes": 59,
+  "arp_step": {
+   "1": 45,
+   "2": 14
+  },
+  "arp_sets": {
+   "(0, 5, 9)": 22,
+   "(0, 4, 7)": 20,
+   "(0, 3, 8)": 8,
+   "(0, 5, 8)": 5,
+   "(0, 3, 7)": 4
+  },
+  "pulse_notes": 801,
+  "pwm_notes": 232,
+  "pwm_rate": 96.0,
+  "vib_notes": 6,
+  "vib_depth": 0.63,
+  "vib_rate": 3.71,
+  "slide_notes": 2,
+  "waves": {
+   "P": 4789,
+   "S": 2491,
+   "N": 700,
+   "T": 449,
+   "TP": 168
+  },
+  "ring": 136,
+  "sync": 128,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 3,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1,
+  "cutoff_moves": 0.884,
+  "reso": 10.233,
+  "fmodes": {
+   "LP+BP": 2880,
+   "LP": 1630,
+   "-": 1
+  },
+  "cutoff_med": 1040,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 80199,
+  "name": "Cybernoid II",
+  "author": "Jeroen Tel",
+  "year": "1988 Hewson"
+ },
+ "Tel_Jeroen__Myth.sid": {
+  "notes": 1032,
+  "adsr": {
+   "(0, 0, 10, 8)": 375,
+   "(0, 0, 4, 8)": 352,
+   "(0, 6, 8, 8)": 144,
+   "(0, 0, 12, 15)": 76,
+   "(0, 8, 12, 8)": 32,
+   "(0, 0, 9, 8)": 30,
+   "(0, 0, 5, 8)": 13,
+   "(0, 0, 6, 9)": 6,
+   "(0, 0, 8, 9)": 2,
+   "(0, 0, 7, 9)": 2
+  },
+  "attack_first": {
+   "P": 509,
+   "0>N": 240,
+   "0>P": 185,
+   "T>N": 64,
+   "S": 34
+  },
+  "attack_seq": {
+   "00 P0 P0": 85,
+   "S0 S0 S0": 28,
+   "P-3 P-3 P-3": 7,
+   "0-1 P0 P0": 6,
+   "P-5 P-5 P-5": 4,
+   "S-1 S0 S0": 3,
+   "P-4 P-4 P-4": 2,
+   "0-1 P0 P-1": 2,
+   "0-1 P-1 P-1": 2,
+   "S-1 S-1 S-1": 1
+  },
+  "arp_notes": 13,
+  "arp_step": {
+   "3": 13
+  },
+  "arp_sets": {
+   "(0, 3, 7)": 7,
+   "(0, 5, 8)": 4,
+   "(0, 4, 7)": 2
+  },
+  "pulse_notes": 694,
+  "pwm_notes": 108,
+  "pwm_rate": 32.0,
+  "vib_notes": 10,
+  "vib_depth": 0.61,
+  "vib_rate": 2.78,
+  "slide_notes": 0,
+  "waves": {
+   "P": 4727,
+   "S": 834,
+   "0": 427,
+   "N": 304,
+   "T": 128
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 3.0,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1,
+  "cutoff_moves": 0.718,
+  "reso": 15,
+  "fmodes": {
+   "LP+BP": 4511
+  },
+  "cutoff_med": 432,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 106990,
+  "name": "Myth",
+  "author": "Jeroen Tel",
+  "year": "1989 System 3"
+ },
+ "Tel_Jeroen__Supremacy.sid": {
+  "notes": 541,
+  "adsr": {
+   "(4, 8, 12, 10)": 148,
+   "(6, 8, 12, 10)": 146,
+   "(0, 8, 12, 9)": 85,
+   "(0, 0, 8, 8)": 51,
+   "(0, 8, 10, 8)": 29,
+   "(0, 8, 8, 8)": 23,
+   "(0, 0, 6, 10)": 16,
+   "(0, 10, 10, 9)": 13,
+   "(0, 13, 14, 9)": 12,
+   "(0, 0, 6, 9)": 6,
+   "(0, 0, 6, 8)": 5,
+   "(0, 10, 11, 9)": 3
+  },
+  "attack_first": {
+   "P": 148,
+   "T": 148,
+   "P>T": 86,
+   "T>P": 85,
+   "T>N": 43,
+   "P>N": 28,
+   "S>T": 3
+  },
+  "attack_seq": {
+   "P0 P0 P0": 62,
+   "T0 T0 T0": 62,
+   "P-2 P-2 P0": 4,
+   "T-2 T-2 T0": 4,
+   "P-2 P-2 P-1": 2,
+   "P-1 P-1 P0": 2,
+   "T-2 T-2 T-1": 2,
+   "T-1 T-1 T0": 2
+  },
+  "arp_notes": 20,
+  "arp_step": {
+   "2": 20
+  },
+  "arp_sets": {
+   "(0, 5, 8)": 6,
+   "(0, 4, 7)": 5,
+   "(0, 4, 9)": 3,
+   "(0, 3, 7)": 3,
+   "(0, 6, 9)": 1,
+   "(0, 3, 8)": 1,
+   "(0, 2, 3, 7)": 1
+  },
+  "pulse_notes": 390,
+  "pwm_notes": 163,
+  "pwm_rate": 16,
+  "vib_notes": 32,
+  "vib_depth": 0.29,
+  "vib_rate": 4.18,
+  "slide_notes": 8,
+  "waves": {
+   "P": 5678,
+   "T": 2114,
+   "N": 71,
+   "S": 6
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 8,
+  "lengths": 3,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 99242,
+  "name": "Supremacy",
+  "author": "Jeroen Tel",
+  "year": "1991 Virgin"
+ },
+ "Whittaker_David__Glider_Rider.sid": {
+  "notes": 0,
+  "adsr": {},
+  "attack_first": {},
+  "attack_seq": {},
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 0,
+  "pwm_notes": 0,
+  "pwm_rate": null,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {},
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": null,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 100231,
+  "name": "Glider Rider",
+  "author": "David Whittaker",
+  "year": "1986 Quicksilva"
+ },
+ "Whittaker_David__Speedball.sid": {
+  "notes": 0,
+  "adsr": {},
+  "attack_first": {},
+  "attack_seq": {},
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 0,
+  "pwm_notes": 0,
+  "pwm_rate": null,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {},
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": null,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 100893,
+  "name": "Speedball",
+  "author": "David Whittaker",
+  "year": "1989 Image Works"
+ },
+ "Dunn_Jonathan__RoboCop.sid": {
+  "notes": 489,
+  "adsr": {
+   "(0, 0, 11, 9)": 282,
+   "(0, 0, 11, 10)": 117,
+   "(0, 0, 9, 9)": 45,
+   "(0, 0, 14, 8)": 30,
+   "(13, 14, 9, 13)": 15
+  },
+  "attack_first": {
+   "S": 339,
+   "N": 116,
+   "0>N": 30,
+   "P": 3
+  },
+  "attack_seq": {
+   "S-5 S0 S3": 140,
+   "S-4 S0 S3": 100,
+   "S0 S0 S0": 46,
+   "S-2 S0 S3": 42,
+   "P0 P0 P0": 3,
+   "S-3 S-3 S-3": 2,
+   "S-1 S-1 S-1": 2,
+   "S-9 S-9 S-8": 2,
+   "S-12 S-12 S-11": 2,
+   "S-10 S-10 S-10": 2,
+   "S-7 S-7 S-7": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 90,
+  "pwm_notes": 60,
+  "pwm_rate": 40.0,
+  "vib_notes": 16,
+  "vib_depth": 0.28,
+  "vib_rate": 4.01,
+  "slide_notes": 0,
+  "waves": {
+   "P": 3317,
+   "S": 1872,
+   "N": 263,
+   "0": 30
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 6,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1,
+  "cutoff_moves": 1.0,
+  "reso": 15,
+  "fmodes": {
+   "LP": 4511
+  },
+  "cutoff_med": 1208,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 61044,
+  "name": "RoboCop",
+  "author": "Jonathan Dunn",
+  "year": "1988 Ocean"
+ },
+ "Follin_Tim__Ghouls_n_Ghosts.sid": {
+  "notes": 774,
+  "adsr": {
+   "(0, 5, 0, 15)": 400,
+   "(0, 0, 7, 15)": 128,
+   "(0, 11, 0, 15)": 68,
+   "(0, 2, 0, 15)": 64,
+   "(0, 0, 0, 15)": 38,
+   "(0, 12, 0, 15)": 27,
+   "(0, 0, 10, 10)": 19,
+   "(0, 1, 0, 15)": 6,
+   "(0, 0, 2, 15)": 2,
+   "(0, 0, 3, 15)": 2,
+   "(0, 0, 15, 12)": 2,
+   "(13, 0, 4, 15)": 1
+  },
+  "attack_first": {
+   "N>T": 400,
+   "T": 242,
+   "TP": 107,
+   "N": 22,
+   "P": 2,
+   "0": 1
+  },
+  "attack_seq": {
+   "T0 T0 T0": 130,
+   "TP0 TP0 TP0": 88,
+   "N18 T0 T0": 75,
+   "N23 T0 T0": 75,
+   "N16 T0 T0": 75,
+   "N11 T0 T0": 75,
+   "N15 T0 T0": 75,
+   "T0 T7 T0": 64,
+   "T0 T12 T0": 32,
+   "N21 T0 T0": 25,
+   "N0 N0 N0": 6,
+   "T0 T-24 T0": 6
+  },
+  "arp_notes": 44,
+  "arp_step": {
+   "1": 44
+  },
+  "arp_sets": {
+   "(0, 12)": 32,
+   "(0, 24)": 6,
+   "(0, 18)": 3,
+   "(0, 20)": 3
+  },
+  "pulse_notes": 110,
+  "pwm_notes": 2,
+  "pwm_rate": 100.0,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "T": 5842,
+   "TP": 2158,
+   "N": 1486,
+   "P": 338,
+   "0": 151
+  },
+  "ring": 5,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 4.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.559,
+  "filter_voices": 0.559,
+  "cutoff_moves": 0.085,
+  "reso": 15,
+  "fmodes": {
+   "LP": 1413,
+   "LP+BP": 1110
+  },
+  "cutoff_med": 0,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 28548,
+  "name": "Ghouls 'n' Ghosts",
+  "author": "Tim Follin",
+  "year": "1989 US Gold/Capcom"
+ },
+ "Follin_Tim__Scumball.sid": {
+  "notes": 526,
+  "adsr": {
+   "(1, 12, 0, 12)": 290,
+   "(1, 15, 0, 15)": 149,
+   "(0, 10, 0, 10)": 65,
+   "(2, 4, 10, 2)": 16,
+   "(0, 0, 0, 0)": 3,
+   "(7, 0, 15, 15)": 2,
+   "(0, 11, 0, 11)": 1
+  },
+  "attack_first": {
+   "N>P": 291,
+   "P": 231,
+   "T": 2,
+   "0": 1,
+   "N>0": 1
+  },
+  "attack_seq": {
+   "P0 P0 P0": 16,
+   "T= T= T=": 2,
+   "P-5 P-5 P0": 1
+  },
+  "arp_notes": 1,
+  "arp_step": {
+   "2": 1
+  },
+  "arp_sets": {
+   "(0, 24, 29, 36)": 1
+  },
+  "pulse_notes": 524,
+  "pwm_notes": 19,
+  "pwm_rate": 40.0,
+  "vib_notes": 8,
+  "vib_depth": 0.2,
+  "vib_rate": 4.82,
+  "slide_notes": 0,
+  "waves": {
+   "P": 5153,
+   "T": 454,
+   "N": 295,
+   "0": 3
+  },
+  "ring": 2,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 2.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.142,
+  "filter_voices": 0.427,
+  "cutoff_moves": 0.996,
+  "reso": 15,
+  "fmodes": {
+   "BP+HP": 512,
+   "LP+BP": 130
+  },
+  "cutoff_med": 479.0,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 55964,
+  "name": "Scumball",
+  "author": "Tim Follin",
+  "year": "1988 Bulldog"
+ },
+ "Galway_Martin__Comic_Bakery.sid": {
+  "notes": 1410,
+  "adsr": {
+   "(0, 4, 12, 8)": 551,
+   "(1, 3, 8, 9)": 376,
+   "(1, 3, 12, 9)": 281,
+   "(0, 4, 8, 7)": 144,
+   "(0, 2, 12, 7)": 56,
+   "(0, 2, 13, 7)": 1,
+   "(12, 9, 13, 12)": 1
+  },
+  "attack_first": {
+   "S": 750,
+   "P": 660
+  },
+  "attack_seq": {
+   "P0 P0 P0": 654,
+   "S-3 S9 S4": 239,
+   "S-5 S7 S4": 144,
+   "S-4 S8 S3": 144,
+   "S0 S0 S0": 55,
+   "S-3 S9 S5": 24,
+   "P-1 P-1 P-1": 5,
+   "P2 P2 P2": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 660,
+  "pwm_notes": 608,
+  "pwm_rate": 30.0,
+  "vib_notes": 4,
+  "vib_depth": 0.26,
+  "vib_rate": 5.37,
+  "slide_notes": 1,
+  "waves": {
+   "P": 4850,
+   "S": 2953
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 5.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 55423,
+  "name": "Comic Bakery",
+  "author": "Martin Galway",
+  "year": "1986 Imagine"
+ },
+ "Galway_Martin__Hyper_Sports.sid": {
+  "notes": 457,
+  "adsr": {
+   "(3, 3, 7, 10)": 362,
+   "(4, 4, 12, 13)": 28,
+   "(0, 0, 12, 6)": 21,
+   "(0, 0, 8, 6)": 21,
+   "(0, 0, 6, 6)": 20,
+   "(11, 11, 12, 13)": 2,
+   "(14, 10, 13, 13)": 1,
+   "(12, 15, 7, 10)": 1,
+   "(1, 2, 12, 13)": 1
+  },
+  "attack_first": {
+   "P": 394,
+   "N": 62,
+   "S": 1
+  },
+  "attack_seq": {
+   "P0 P0 P0": 367,
+   "N0 N0 N0": 62,
+   "P-7 P-7 P-7": 11,
+   "P-2 P-2 P-2": 6,
+   "P1 P1 P1": 5,
+   "P4 P4 P4": 3,
+   "P12 P12 P12": 1,
+   "S0 S4 S7": 1,
+   "P-4 P-4 P-4": 1
+  },
+  "arp_notes": 1,
+  "arp_step": {
+   "1": 1
+  },
+  "arp_sets": {
+   "(0, 4, 5, 7, 9)": 1
+  },
+  "pulse_notes": 394,
+  "pwm_notes": 31,
+  "pwm_rate": 100.0,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 6183,
+   "S": 391,
+   "N": 252
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 66,
+  "lengths": 7,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 54664,
+  "name": "Hyper Sports",
+  "author": "Martin Galway",
+  "year": "1985 Imagine/Konami"
+ },
+ "Galway_Martin__Parallax.sid": {
+  "notes": 434,
+  "adsr": {
+   "(1, 1, 10, 9)": 430,
+   "(10, 15, 15, 15)": 3,
+   "(15, 15, 15, 15)": 1
+  },
+  "attack_first": {
+   "P": 259,
+   "S": 175
+  },
+  "attack_seq": {
+   "P0 P0 P1": 162,
+   "S0 S0 S1": 152,
+   "P-2 P-1 P0": 27,
+   "P0 P0 P0": 26,
+   "S0 S0 S0": 23,
+   "P-1 P0 P0": 23,
+   "P-3 P-2 P0": 9,
+   "P-3 P-1 P0": 6,
+   "P-4 P-2 P0": 6
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 259,
+  "pwm_notes": 4,
+  "pwm_rate": 50.0,
+  "vib_notes": 2,
+  "vib_depth": 0.23,
+  "vib_rate": 3.88,
+  "slide_notes": 1,
+  "waves": {
+   "P": 3221,
+   "S": 1225
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 34,
+  "lengths": 7.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 40201,
+  "name": "Parallax",
+  "author": "Martin Galway",
+  "year": "1986 Ocean"
+ },
+ "Galway_Martin__Times_of_Lore.sid": {
+  "notes": 141,
+  "adsr": {
+   "(0, 9, 6, 10)": 123,
+   "(1, 0, 9, 11)": 18
+  },
+  "attack_first": {
+   "P": 141
+  },
+  "attack_seq": {
+   "P0 P0 P0": 141
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 141,
+  "pwm_notes": 123,
+  "pwm_rate": 3.0,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 1215
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 9,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 63721,
+  "name": "Times of Lore",
+  "author": "Martin Galway",
+  "year": "1988 Origin Systems"
+ },
+ "Gray_Fred__Batman_the_Caped_Crusader.sid": {
+  "notes": 3,
+  "adsr": {
+   "(0, 9, 0, 0)": 2,
+   "(0, 9, 12, 0)": 1
+  },
+  "attack_first": {
+   "0": 3
+  },
+  "attack_seq": {},
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 0,
+  "pwm_notes": 0,
+  "pwm_rate": null,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "0": 13518
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 4506,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 83334,
+  "name": "Batman, the Caped Crusader",
+  "author": "Fred Gray",
+  "year": "1988 Ocean"
+ },
+ "Gray_Matt__Driller.sid": {
+  "notes": 4,
+  "adsr": {
+   "(15, 14, 0, 13)": 2,
+   "(0, 13, 0, 0)": 1,
+   "(15, 13, 0, 0)": 1
+  },
+  "attack_first": {
+   "P": 2,
+   "T": 1,
+   "N": 1
+  },
+  "attack_seq": {
+   "P0 P0 P0": 2,
+   "T4 T4 T4": 1,
+   "N-22 N-22 N-22": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 4,
+  "pwm_notes": 4,
+  "pwm_rate": 138.5,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 9946,
+   "T": 1024,
+   "N": 1024
+  },
+  "ring": 0,
+  "sync": 1,
+  "test_hr": 0,
+  "adsr0_hr": 2,
+  "lengths": 3023.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 30740,
+  "name": "Driller",
+  "author": "Matt Gray",
+  "year": "1987 Incentive"
+ },
+ "Gray_Matt__Last_Ninja_2.sid": {
+  "notes": 602,
+  "adsr": {
+   "(0, 0, 10, 9)": 271,
+   "(0, 0, 14, 0)": 128,
+   "(0, 0, 12, 6)": 120,
+   "(0, 0, 14, 9)": 75,
+   "(0, 15, 0, 0)": 5,
+   "(0, 0, 8, 13)": 3
+  },
+  "attack_first": {
+   "T": 271,
+   "T>N": 120,
+   "N": 75,
+   "P": 7,
+   "P>N": 1
+  },
+  "attack_seq": {
+   "T0 T0 T24": 102,
+   "T-24 T0 T-12": 101,
+   "N5 N21 T4": 69,
+   "T-12 T0 T-12": 68,
+   "P0 P0 P0": 6,
+   "N5 N23 T3": 6,
+   "P4 P4 P4": 1,
+   "P0 N= P0": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 203,
+  "pwm_notes": 8,
+  "pwm_rate": 34.5,
+  "vib_notes": 3,
+  "vib_depth": 0.18,
+  "vib_rate": 5.93,
+  "slide_notes": 0,
+  "waves": {
+   "P": 6639,
+   "T": 1827,
+   "N": 670
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 4.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 37475,
+  "name": "Last Ninja 2",
+  "author": "Matt Gray",
+  "year": "1988 System 3"
+ },
+ "Hubbard_Rob__ACE_II.sid": {
+  "notes": 1024,
+  "adsr": {
+   "(0, 5, 0, 6)": 394,
+   "(0, 12, 8, 8)": 235,
+   "(0, 8, 15, 8)": 221,
+   "(0, 0, 9, 9)": 68,
+   "(0, 8, 8, 9)": 50,
+   "(0, 9, 9, 7)": 50,
+   "(0, 8, 7, 9)": 6
+  },
+  "attack_first": {
+   "P": 403,
+   "P>N": 394,
+   "T>N": 227
+  },
+  "attack_seq": {
+   "P0 P0 P0": 403,
+   "P0 N4 P0": 26,
+   "T1 N15 T1": 1,
+   "T-16 N0 P-18": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 962,
+  "pwm_notes": 429,
+  "pwm_rate": 36.0,
+  "vib_notes": 82,
+  "vib_depth": 0.49,
+  "vib_rate": 6.43,
+  "slide_notes": 0,
+  "waves": {
+   "P": 7787,
+   "N": 623,
+   "T": 290
+  },
+  "ring": 0,
+  "sync": 118,
+  "test_hr": 12,
+  "adsr0_hr": 16,
+  "lengths": 3.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.999,
+  "filter_voices": 0.999,
+  "cutoff_moves": 0.945,
+  "reso": 15,
+  "fmodes": {
+   "LP": 4508
+  },
+  "cutoff_med": 288.0,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 76366,
+  "name": "ACE II",
+  "author": "Rob Hubbard",
+  "year": "1987 Cascade Games"
+ },
+ "Hubbard_Rob__Commando.sid": {
+  "notes": 1086,
+  "adsr": {
+   "(0, 9, 9, 15)": 281,
+   "(0, 6, 4, 11)": 275,
+   "(2, 9, 5, 15)": 112,
+   "(0, 15, 12, 4)": 107,
+   "(0, 10, 0, 9)": 101,
+   "(0, 5, 10, 9)": 82,
+   "(3, 8, 7, 10)": 71,
+   "(0, 13, 15, 11)": 37,
+   "(0, 9, 0, 10)": 20
+  },
+  "attack_first": {
+   "P": 464
+  },
+  "attack_seq": {
+   "P0 P0 P0": 275,
+   "P1 P1 P1": 3,
+   "P2 P2 P2": 2,
+   "P-2 P-2 P-2": 1,
+   "P-1 P-1 P-1": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 948,
+  "pwm_notes": 282,
+  "pwm_rate": 224.0,
+  "vib_notes": 35,
+  "vib_depth": 0.19,
+  "vib_rate": 5.57,
+  "slide_notes": 1,
+  "waves": {
+   "P": 5058,
+   "N": 101,
+   "T": 37
+  },
+  "ring": 37,
+  "sync": 107,
+  "test_hr": 0,
+  "adsr0_hr": 1086,
+  "lengths": 1.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 47128,
+  "name": "Commando",
+  "author": "Rob Hubbard",
+  "year": "1985 Elite"
+ },
+ "Hubbard_Rob__Delta.sid": {
+  "notes": 1473,
+  "adsr": {
+   "(0, 8, 0, 8)": 676,
+   "(0, 12, 12, 9)": 451,
+   "(0, 12, 9, 9)": 128,
+   "(0, 15, 0, 9)": 113,
+   "(0, 9, 10, 11)": 65,
+   "(3, 13, 0, 0)": 40
+  },
+  "attack_first": {
+   "P>N": 1127,
+   "P": 233,
+   "T": 113
+  },
+  "attack_seq": {
+   "P0 N= P0": 446,
+   "P0 P0 P0": 233,
+   "P0 N24 P0": 5
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 1360,
+  "pwm_notes": 684,
+  "pwm_rate": 80.0,
+  "vib_notes": 71,
+  "vib_depth": 0.24,
+  "vib_rate": 6.44,
+  "slide_notes": 0,
+  "waves": {
+   "P": 8554,
+   "N": 1240,
+   "T": 226
+  },
+  "ring": 0,
+  "sync": 40,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 3,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 73011,
+  "name": "Delta",
+  "author": "Rob Hubbard",
+  "year": "1987 Thalamus"
+ },
+ "Hubbard_Rob__Hollywood_or_Bust.sid": {
+  "notes": 1704,
+  "adsr": {
+   "(0, 8, 0, 0)": 564,
+   "(2, 9, 4, 0)": 250,
+   "(4, 10, 0, 0)": 204,
+   "(0, 10, 0, 0)": 187,
+   "(7, 8, 0, 0)": 164,
+   "(0, 0, 12, 0)": 112,
+   "(0, 8, 4, 3)": 112,
+   "(0, 9, 6, 0)": 111
+  },
+  "attack_first": {
+   "P": 937,
+   "T>N": 751
+  },
+  "attack_seq": {
+   "P0 P0 P0": 703,
+   "T0 N0 T0": 564,
+   "T-13 N0 T-13": 187,
+   "P4 P0 P7": 110,
+   "P3 P0 P8": 36,
+   "P12 P12 P0": 30,
+   "P-12 P-12 P0": 20,
+   "P3 P0 P6": 12,
+   "P0 P0 P12": 8,
+   "P5 P0 P8": 6,
+   "P2 P0 P6": 6,
+   "P12 P12 P12": 4
+  },
+  "arp_notes": 172,
+  "arp_step": {
+   "1": 172
+  },
+  "arp_sets": {
+   "(0, 4, 7)": 110,
+   "(0, 3, 8)": 38,
+   "(0, 3, 6)": 12,
+   "(0, 5, 8)": 6,
+   "(0, 2, 6)": 6
+  },
+  "pulse_notes": 953,
+  "pwm_notes": 825,
+  "pwm_rate": 16,
+  "vib_notes": 33,
+  "vib_depth": 0.36,
+  "vib_rate": 6.6,
+  "slide_notes": 8,
+  "waves": {
+   "P": 7100,
+   "T": 1502,
+   "N": 1502
+  },
+  "ring": 564,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 0,
+  "lengths": 4.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 61478,
+  "name": "Hollywood or Bust",
+  "author": "Rob Hubbard",
+  "year": "1986 Mastertronic"
+ },
+ "Hubbard_Rob__Kentilla.sid": {
+  "notes": 440,
+  "adsr": {
+   "(0, 8, 6, 10)": 165,
+   "(0, 13, 5, 15)": 87,
+   "(0, 12, 0, 0)": 57,
+   "(0, 15, 0, 15)": 57,
+   "(0, 9, 6, 15)": 48,
+   "(3, 4, 0, 11)": 9,
+   "(3, 7, 0, 9)": 9,
+   "(0, 9, 0, 10)": 8
+  },
+  "attack_first": {
+   "P": 225,
+   "TP": 144,
+   "T": 12
+  },
+  "attack_seq": {
+   "P0 P0 P0": 211,
+   "TP0 TP0 TP-12": 58,
+   "TP7 TP7 TP0": 25,
+   "TP12 TP12 TP12": 18,
+   "TP5 TP5 TP0": 15,
+   "TP12 TP12 TP0": 11,
+   "T7 T7 T0": 5,
+   "TP7 TP7 TP7": 5,
+   "TP0 TP0 TP0": 5,
+   "TP0 TP0 TP-7": 3,
+   "T0 T0 T0": 2,
+   "P0 P0 P-1": 2
+  },
+  "arp_notes": 152,
+  "arp_step": {
+   "2": 87,
+   "1": 65
+  },
+  "arp_sets": {
+   "(0, 12)": 87,
+   "(0, 7)": 45,
+   "(0, 5)": 20
+  },
+  "pulse_notes": 414,
+  "pwm_notes": 213,
+  "pwm_rate": 32.0,
+  "vib_notes": 8,
+  "vib_depth": 0.48,
+  "vib_rate": 5.84,
+  "slide_notes": 0,
+  "waves": {
+   "TP": 7539,
+   "P": 2724,
+   "T": 102
+  },
+  "ring": 9,
+  "sync": 9,
+  "test_hr": 0,
+  "adsr0_hr": 416,
+  "lengths": 10.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 36586,
+  "name": "Kentilla",
+  "author": "Rob Hubbard",
+  "year": "1986 Mastertronic"
+ },
+ "Hubbard_Rob__Lightforce.sid": {
+  "notes": 1497,
+  "adsr": {
+   "(2, 9, 7, 9)": 384,
+   "(1, 9, 0, 9)": 384,
+   "(2, 9, 5, 9)": 256,
+   "(1, 15, 15, 9)": 195,
+   "(2, 15, 15, 8)": 194,
+   "(0, 8, 0, 8)": 59,
+   "(0, 11, 7, 9)": 16,
+   "(0, 7, 0, 9)": 8,
+   "(3, 12, 8, 13)": 1
+  },
+  "attack_first": {
+   "P": 476,
+   "T": 443,
+   "T>P": 384,
+   "P>T": 194
+  },
+  "attack_seq": {
+   "T0 T24 T0": 64,
+   "T0 T= T0": 32,
+   "P0 P12 P12": 16,
+   "P0 P0 P-7": 1
+  },
+  "arp_notes": 1,
+  "arp_step": {
+   "1": 1
+  },
+  "arp_sets": {
+   "(0, 3, 7)": 1
+  },
+  "pulse_notes": 1054,
+  "pwm_notes": 17,
+  "pwm_rate": 32,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 3386,
+   "T": 2744,
+   "N": 66
+  },
+  "ring": 0,
+  "sync": 640,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 3,
+  "gateoff_hr": 0,
+  "filter_frames": 0.962,
+  "filter_voices": 0.962,
+  "cutoff_moves": 0.866,
+  "reso": 15,
+  "fmodes": {
+   "LP": 4341
+  },
+  "cutoff_med": 208,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 73433,
+  "name": "Lightforce",
+  "author": "Rob Hubbard",
+  "year": "1986 Faster Than Light (FTL)"
+ },
+ "Hubbard_Rob__Monty_on_the_Run.sid": {
+  "notes": 1071,
+  "adsr": {
+   "(0, 9, 8, 0)": 354,
+   "(0, 2, 0, 8)": 243,
+   "(4, 8, 6, 0)": 126,
+   "(0, 9, 0, 9)": 81,
+   "(0, 8, 5, 0)": 80,
+   "(0, 4, 4, 0)": 78,
+   "(4, 10, 6, 9)": 58,
+   "(0, 9, 7, 0)": 32,
+   "(0, 6, 0, 10)": 12,
+   "(4, 0, 6, 15)": 4,
+   "(0, 10, 0, 10)": 3
+  },
+  "attack_first": {
+   "P": 732
+  },
+  "attack_seq": {
+   "P0 P0 P0": 548,
+   "P0 P12 P0": 112,
+   "P1 P1 P1": 2,
+   "P5 P5 P5": 1,
+   "P3 P3 P3": 1
+  },
+  "arp_notes": 40,
+  "arp_step": {
+   "1": 40
+  },
+  "arp_sets": {
+   "(0, 12)": 40
+  },
+  "pulse_notes": 744,
+  "pwm_notes": 73,
+  "pwm_rate": 128,
+  "vib_notes": 50,
+  "vib_depth": 0.19,
+  "vib_rate": 5.9,
+  "slide_notes": 2,
+  "waves": {
+   "P": 7816,
+   "N": 327
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 1069,
+  "lengths": 6,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 43871,
+  "name": "Monty on the Run",
+  "author": "Rob Hubbard",
+  "year": "1985 Gremlin Graphics"
+ },
+ "Hubbard_Rob__Spellbound.sid": {
+  "notes": 795,
+  "adsr": {
+   "(0, 15, 9, 10)": 321,
+   "(2, 9, 9, 15)": 170,
+   "(1, 8, 0, 10)": 168,
+   "(0, 15, 15, 10)": 65,
+   "(10, 11, 12, 15)": 25,
+   "(0, 15, 15, 15)": 24,
+   "(0, 15, 0, 10)": 18,
+   "(10, 15, 15, 15)": 4
+  },
+  "attack_first": {
+   "P": 195,
+   "T": 28
+  },
+  "attack_seq": {
+   "P0 P0 P0": 171,
+   "T= T= T=": 4,
+   "T-12 T-12 T-7": 4,
+   "T-17 T-17 T-12": 3,
+   "T-2 T-2 T-7": 1,
+   "T-3 T-3 T-8": 1,
+   "T-1 T-1 T-6": 1,
+   "T-2 T-2 T-2": 1,
+   "T-24 T-24 T-19": 1
+  },
+  "arp_notes": 12,
+  "arp_step": {
+   "2": 12
+  },
+  "arp_sets": {
+   "(0, 7, 12, 19, 24, 30)": 6,
+   "(0, 31, 38, 43, 50, 54)": 3,
+   "(0, 28, 35, 40, 47, 51)": 3
+  },
+  "pulse_notes": 684,
+  "pwm_notes": 171,
+  "pwm_rate": 32,
+  "vib_notes": 32,
+  "vib_depth": 0.36,
+  "vib_rate": 3.86,
+  "slide_notes": 0,
+  "waves": {
+   "P": 3815,
+   "T": 499,
+   "N": 65
+  },
+  "ring": 34,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 795,
+  "lengths": 1,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 54495,
+  "name": "Spellbound",
+  "author": "Rob Hubbard",
+  "year": "1986 MAD/Mastertronic"
+ },
+ "Hubbard_Rob__Warhawk.sid": {
+  "notes": 916,
+  "adsr": {
+   "(0, 10, 11, 15)": 296,
+   "(0, 15, 0, 9)": 134,
+   "(0, 15, 0, 8)": 109,
+   "(8, 13, 9, 15)": 107,
+   "(0, 9, 0, 15)": 99,
+   "(0, 15, 4, 15)": 52,
+   "(0, 15, 0, 10)": 32,
+   "(0, 8, 0, 12)": 24,
+   "(0, 9, 0, 14)": 16,
+   "(0, 8, 15, 15)": 16,
+   "(0, 13, 6, 13)": 11,
+   "(0, 15, 13, 10)": 10
+  },
+  "attack_first": {
+   "P": 472,
+   "T": 14
+  },
+  "attack_seq": {
+   "P0 P0 P0": 410,
+   "P-24 P-24 P-24": 2,
+   "P-12 P-12 P-12": 1
+  },
+  "arp_notes": 3,
+  "arp_step": {
+   "2": 3
+  },
+  "arp_sets": {
+   "(0, 1, 2, 3)": 3
+  },
+  "pulse_notes": 817,
+  "pwm_notes": 413,
+  "pwm_rate": 32,
+  "vib_notes": 81,
+  "vib_depth": 0.3,
+  "vib_rate": 4.56,
+  "slide_notes": 0,
+  "waves": {
+   "P": 6668,
+   "T": 113
+  },
+  "ring": 99,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 910,
+  "lengths": 2.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 54871,
+  "name": "Warhawk",
+  "author": "Rob Hubbard",
+  "year": "1986 Firebird"
+ },
+ "Huelsbeck_Chris__Great_Giana_Sisters.sid": {
+  "notes": 794,
+  "adsr": {
+   "(0, 5, 5, 9)": 356,
+   "(0, 5, 5, 11)": 186,
+   "(0, 9, 9, 9)": 111,
+   "(0, 9, 9, 13)": 103,
+   "(0, 8, 5, 12)": 22,
+   "(0, 9, 9, 12)": 16
+  },
+  "attack_first": {
+   "P": 794
+  },
+  "attack_seq": {
+   "P0 P0 P0": 786,
+   "P-1 P-1 P-1": 4,
+   "P1 P1 P1": 2,
+   "P-9 P-9 P-9": 2
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 794,
+  "pwm_notes": 794,
+  "pwm_rate": 32.0,
+  "vib_notes": 9,
+  "vib_depth": 0.14,
+  "vib_rate": 3.43,
+  "slide_notes": 0,
+  "waves": {
+   "P": 4800
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 5,
+  "lengths": 4.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.998,
+  "filter_voices": 0.998,
+  "cutoff_moves": 0.469,
+  "reso": 13.401,
+  "fmodes": {
+   "-": 4504
+  },
+  "cutoff_med": 1280.0,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 44017,
+  "name": "The Great Giana Sisters",
+  "author": "Chris H\u00fclsbeck",
+  "year": "1987 Time Warp"
+ },
+ "Huelsbeck_Chris__R-Type.sid": {
+  "notes": 1302,
+  "adsr": {
+   "(0, 9, 0, 15)": 773,
+   "(0, 7, 6, 15)": 218,
+   "(0, 9, 2, 15)": 167,
+   "(0, 9, 9, 15)": 128,
+   "(0, 8, 0, 15)": 12,
+   "(0, 10, 0, 15)": 2,
+   "(0, 7, 0, 15)": 2
+  },
+  "attack_first": {
+   "N>P": 1300
+  },
+  "attack_seq": {
+   "N= P0 P0": 485,
+   "N21 P-23 N1": 104,
+   "N= P12 P0": 75,
+   "N14 P12 P0": 44,
+   "N3 P-9 P-4": 36,
+   "N24 P12 P0": 34,
+   "N2 P-8 P-3": 32,
+   "N2 P12 P0": 26,
+   "N-3 P-8 P-3": 26,
+   "N5 P12 P0": 24,
+   "N12 P12 P0": 24,
+   "N5 P-9 P-4": 22
+  },
+  "arp_notes": 102,
+  "arp_step": {
+   "1": 102
+  },
+  "arp_sets": {
+   "(0, 5, 9)": 56,
+   "(0, 5, 8)": 46
+  },
+  "pulse_notes": 1300,
+  "pwm_notes": 1109,
+  "pwm_rate": 32.0,
+  "vib_notes": 41,
+  "vib_depth": 0.47,
+  "vib_rate": 5.37,
+  "slide_notes": 16,
+  "waves": {
+   "P": 7954,
+   "N": 1966
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 1302,
+  "adsr0_hr": 3,
+  "lengths": 5.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 81915,
+  "name": "R-Type",
+  "author": "Chris H\u00fclsbeck & Ramiro Vaca",
+  "year": "1988 Activision"
+ },
+ "Huelsbeck_Chris__To_be_on_Top.sid": {
+  "notes": 516,
+  "adsr": {
+   "(0, 0, 6, 9)": 315,
+   "(0, 0, 6, 13)": 108,
+   "(0, 0, 10, 10)": 49,
+   "(0, 10, 14, 10)": 32,
+   "(0, 12, 12, 10)": 6,
+   "(13, 9, 14, 0)": 3,
+   "(0, 9, 0, 13)": 3
+  },
+  "attack_first": {
+   "P": 513,
+   "N": 2,
+   "T": 1
+  },
+  "attack_seq": {
+   "P0 P0 P0": 461,
+   "N-15 N-15 N-15": 2,
+   "P-3 P-3 P-3": 2,
+   "T1 T1 T1": 1,
+   "P2 P2 P2": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 514,
+  "pwm_notes": 462,
+  "pwm_rate": 255.0,
+  "vib_notes": 1,
+  "vib_depth": 0.37,
+  "vib_rate": 3.58,
+  "slide_notes": 3,
+  "waves": {
+   "P": 5116,
+   "N": 256,
+   "T": 256
+  },
+  "ring": 2,
+  "sync": 0,
+  "test_hr": 3,
+  "adsr0_hr": 5,
+  "lengths": 6.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.998,
+  "filter_voices": 0.998,
+  "cutoff_moves": 0.0,
+  "reso": 0,
+  "fmodes": {
+   "-": 4504
+  },
+  "cutoff_med": 2040.0,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 41944,
+  "name": "To be on Top",
+  "author": "Chris H\u00fclsbeck",
+  "year": "1987 Rainbow Arts"
+ },
+ "Ouwehand_Reyn__Flimbos_Quest_2_demo.sid": {
+  "notes": 636,
+  "adsr": {
+   "(0, 0, 10, 8)": 218,
+   "(0, 0, 14, 9)": 177,
+   "(0, 0, 12, 10)": 148,
+   "(0, 0, 14, 5)": 83,
+   "(0, 0, 15, 9)": 10
+  },
+  "attack_first": {
+   "S>N": 395,
+   "P>N": 148,
+   "T>N": 85
+  },
+  "attack_seq": {
+   "S0 N= S0": 122
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 158,
+  "pwm_notes": 0,
+  "pwm_rate": null,
+  "vib_notes": 2,
+  "vib_depth": 0.26,
+  "vib_rate": 2.78,
+  "slide_notes": 0,
+  "waves": {
+   "S": 1075,
+   "N": 628,
+   "P": 306,
+   "T": 85
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 610,
+  "lengths": 2.0,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1,
+  "cutoff_moves": 0.423,
+  "reso": 15,
+  "fmodes": {
+   "LP": 4511
+  },
+  "cutoff_med": 860,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 112451,
+  "name": "Flimbo's Quest 2 (demo)",
+  "author": "Reyn Ouwehand",
+  "year": "1990 Reyn Ouwehand"
+ },
+ "Rowlands_Steve__Creatures.sid": {
+  "notes": 689,
+  "adsr": {
+   "(0, 14, 14, 14)": 345,
+   "(0, 8, 3, 10)": 195,
+   "(0, 9, 0, 10)": 114,
+   "(0, 8, 5, 10)": 21,
+   "(0, 8, 8, 10)": 9,
+   "(12, 15, 0, 0)": 1,
+   "(0, 13, 0, 0)": 1,
+   "(0, 14, 0, 13)": 1,
+   "(0, 13, 0, 10)": 1,
+   "(13, 14, 0, 10)": 1
+  },
+  "attack_first": {
+   "P": 391,
+   "P>TP": 165,
+   "S": 120,
+   "T": 12,
+   "N": 1
+  },
+  "attack_seq": {
+   "P0 P0 P0": 365,
+   "P0 TP0 TP0": 165,
+   "S7 S4 S0": 81,
+   "T2 T2 T1": 3,
+   "T0 T0 T0": 2,
+   "T1 T1 T1": 1,
+   "P14 P12 P9": 1,
+   "T5 T5 T4": 1,
+   "T-7 T-6 T-6": 1,
+   "T12 T12 T12": 1,
+   "T-7 T6 S7": 1,
+   "S3 S0 S-4": 1
+  },
+  "arp_notes": 83,
+  "arp_step": {
+   "1": 83
+  },
+  "arp_sets": {
+   "(0, 9, 12, 17, 21, 24)": 82,
+   "(0, 3, 5, 12, 15, 17)": 1
+  },
+  "pulse_notes": 557,
+  "pwm_notes": 530,
+  "pwm_rate": 60.0,
+  "vib_notes": 3,
+  "vib_depth": 0.42,
+  "vib_rate": 6.27,
+  "slide_notes": 1,
+  "waves": {
+   "P": 6505,
+   "S": 1662,
+   "T": 1590,
+   "N": 942,
+   "TP": 642
+  },
+  "ring": 0,
+  "sync": 1,
+  "test_hr": 0,
+  "adsr0_hr": 3,
+  "lengths": 10,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1,
+  "cutoff_moves": 0.841,
+  "reso": 12,
+  "fmodes": {
+   "LP": 4511
+  },
+  "cutoff_med": 232,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 112775,
+  "name": "Creatures",
+  "author": "Steve Rowlands",
+  "year": "1990 Thalamus"
+ },
+ "Rowlands_Steve__Retrograde.sid": {
+  "notes": 682,
+  "adsr": {
+   "(0, 12, 10, 12)": 276,
+   "(0, 9, 6, 8)": 236,
+   "(0, 8, 6, 8)": 119,
+   "(0, 13, 8, 10)": 16,
+   "(0, 10, 8, 10)": 16,
+   "(12, 15, 0, 15)": 11,
+   "(0, 6, 8, 10)": 4,
+   "(13, 15, 0, 15)": 2,
+   "(0, 13, 0, 0)": 2
+  },
+  "attack_first": {
+   "P": 373,
+   "P>T": 171,
+   "N>P": 138
+  },
+  "attack_seq": {
+   "P0 P0 P0": 269,
+   "P0 T0 T0": 171,
+   "N= P7 P5": 58,
+   "N= P15 P13": 24,
+   "P-12 P-12 P-12": 24,
+   "N= P12 P10": 23,
+   "N= P9 P7": 22,
+   "P12 P7 P15": 17,
+   "P7 P2 P10": 15,
+   "P14 P9 P17": 12,
+   "N= P10 P8": 11,
+   "P-4 P-4 P-4": 7
+  },
+  "arp_notes": 100,
+  "arp_step": {
+   "3": 60,
+   "2": 40
+  },
+  "arp_sets": {
+   "(0, 2, 5, 7, 10, 12)": 24,
+   "(0, 2, 7, 10)": 15,
+   "(0, 2, 5, 8)": 12,
+   "(0, 9, 14, 17)": 12,
+   "(0, 2, 5, 7)": 11,
+   "(0, 2, 4, 7, 9)": 11,
+   "(0, 5, 8)": 5,
+   "(0, 4, 9, 12)": 5,
+   "(0, 7, 12, 15)": 5
+  },
+  "pulse_notes": 682,
+  "pwm_notes": 682,
+  "pwm_rate": 80.0,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 76,
+  "waves": {
+   "P": 11169,
+   "T": 984,
+   "N": 138
+  },
+  "ring": 54,
+  "sync": 54,
+  "test_hr": 0,
+  "adsr0_hr": 1,
+  "lengths": 11.0,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 1,
+  "cutoff_moves": 0.459,
+  "reso": 12,
+  "fmodes": {
+   "LP": 4511
+  },
+  "cutoff_med": 640,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 112775,
+  "name": "Retrograde",
+  "author": "Steve Rowlands",
+  "year": "1989 Thalamus"
+ },
+ "Tel_Jeroen__Hawkeye.sid": {
+  "notes": 657,
+  "adsr": {
+   "(0, 8, 13, 13)": 367,
+   "(0, 0, 11, 15)": 124,
+   "(2, 0, 11, 15)": 100,
+   "(0, 0, 12, 9)": 66
+  },
+  "attack_first": {
+   "P": 467,
+   "S": 124,
+   "T>N": 66
+  },
+  "attack_seq": {
+   "P0 P0 P0": 459,
+   "P-2 P-1 P-1": 8
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 533,
+  "pwm_notes": 467,
+  "pwm_rate": 96,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "P": 3382,
+   "S": 372,
+   "T": 66,
+   "N": 66
+  },
+  "ring": 66,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 2,
+  "lengths": 4,
+  "gateoff_hr": 0,
+  "filter_frames": 0.83,
+  "filter_voices": 0.83,
+  "cutoff_moves": 0.777,
+  "reso": 15,
+  "fmodes": {
+   "LP": 3742,
+   "-": 1
+  },
+  "cutoff_med": 1192,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 78941,
+  "name": "Hawkeye",
+  "author": "Jeroen Tel",
+  "year": "1988 Thalamus"
+ },
+ "Tel_Jeroen__RoboCop_3.sid": {
+  "notes": 772,
+  "adsr": {
+   "(0, 8, 7, 9)": 254,
+   "(0, 8, 8, 9)": 187,
+   "(0, 3, 13, 3)": 124,
+   "(0, 0, 3, 9)": 108,
+   "(0, 15, 13, 9)": 40,
+   "(0, 0, 6, 9)": 21,
+   "(0, 15, 13, 10)": 18,
+   "(0, 9, 9, 9)": 18,
+   "(0, 0, 5, 9)": 1,
+   "(0, 0, 1, 9)": 1
+  },
+  "attack_first": {
+   "0>N": 369,
+   "0>P": 362,
+   "0>T": 30,
+   "T": 9,
+   "P": 2
+  },
+  "attack_seq": {
+   "0-2 P10 P10": 216,
+   "00 N= P0": 30,
+   "00 N= P22": 26,
+   "00 T0 P0": 14,
+   "00 N= P12": 10,
+   "00 N= P10": 9,
+   "00 N0 T=": 8,
+   "00 N= P24": 6,
+   "T= T= T=": 5,
+   "00 N= P19": 4,
+   "T1 T1 T1": 4,
+   "0-2 T-2 P-2": 4
+  },
+  "arp_notes": 216,
+  "arp_step": {
+   "3": 216
+  },
+  "arp_sets": {
+   "(0, 2, 7)": 216
+  },
+  "pulse_notes": 621,
+  "pwm_notes": 323,
+  "pwm_rate": 120.0,
+  "vib_notes": 4,
+  "vib_depth": 0.38,
+  "vib_rate": 5.96,
+  "slide_notes": 42,
+  "waves": {
+   "P": 5364,
+   "T": 946,
+   "0": 761,
+   "N": 417,
+   "S": 18
+  },
+  "ring": 142,
+  "sync": 9,
+  "test_hr": 761,
+  "adsr0_hr": 12,
+  "lengths": 3.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "8580",
+  "rate": 50.12,
+  "writes": 99242,
+  "name": "RoboCop 3",
+  "author": "Jeroen Tel",
+  "year": "1992 Ocean"
+ },
+ "Tel_Jeroen__Turbo_Outrun.sid": {
+  "notes": 446,
+  "adsr": {
+   "(0, 0, 9, 10)": 124,
+   "(0, 9, 14, 9)": 108,
+   "(0, 0, 14, 8)": 60,
+   "(0, 0, 10, 8)": 50,
+   "(0, 0, 6, 8)": 40,
+   "(0, 9, 0, 11)": 32,
+   "(0, 0, 10, 10)": 12,
+   "(0, 0, 3, 8)": 10,
+   "(10, 12, 0, 12)": 10
+  },
+  "attack_first": {
+   "N": 170,
+   "P": 156,
+   "S>P": 108,
+   "P>N": 12
+  },
+  "attack_seq": {
+   "S0 P0 P0": 12,
+   "N0 N0 N0": 10
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 276,
+  "pwm_notes": 12,
+  "pwm_rate": 96.0,
+  "vib_notes": 12,
+  "vib_depth": 0.25,
+  "vib_rate": 5.22,
+  "slide_notes": 0,
+  "waves": {
+   "N": 1854,
+   "P": 948,
+   "S": 288
+  },
+  "ring": 0,
+  "sync": 16,
+  "test_hr": 11,
+  "adsr0_hr": 11,
+  "lengths": 3.0,
+  "gateoff_hr": 0,
+  "filter_frames": 1.0,
+  "filter_voices": 3,
+  "cutoff_moves": 0.0,
+  "reso": 0,
+  "fmodes": {
+   "-": 4511
+  },
+  "cutoff_med": 1408,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 78843,
+  "name": "Turbo Outrun",
+  "author": "Jeroen Tel",
+  "year": "1989 US Gold/Probe"
+ },
+ "Whittaker_David__Lazy_Jones.sid": {
+  "notes": 2,
+  "adsr": {
+   "(0, 0, 0, 0)": 2
+  },
+  "attack_first": {
+   "S": 2
+  },
+  "attack_seq": {
+   "S-12 S-12 S-12": 1,
+   "S-13 S-13 S-13": 1
+  },
+  "arp_notes": 0,
+  "arp_step": {},
+  "arp_sets": {},
+  "pulse_notes": 0,
+  "pwm_notes": 0,
+  "pwm_rate": null,
+  "vib_notes": 0,
+  "vib_depth": null,
+  "vib_rate": null,
+  "slide_notes": 0,
+  "waves": {
+   "S": 9000
+  },
+  "ring": 0,
+  "sync": 0,
+  "test_hr": 0,
+  "adsr0_hr": 2,
+  "lengths": 4500.0,
+  "gateoff_hr": 0,
+  "filter_frames": 0.0,
+  "filter_voices": 0,
+  "cutoff_moves": 0.0,
+  "reso": null,
+  "fmodes": {},
+  "cutoff_med": null,
+  "model": "6581",
+  "rate": 50.12,
+  "writes": 3000,
+  "name": "Lazy Jones",
+  "author": "David Whittaker",
+  "year": "1984 Terminal Software"
+ }
+}

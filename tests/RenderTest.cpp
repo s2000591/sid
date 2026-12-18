@@ -201,6 +201,27 @@ int main (int argc, char** argv)
         stats (out, nm); writeWav (out, dir.getChildFile (nm + ".wav"));
     }
     {
+        // säveltäjätyylit peräkkäin: sama melodia jokaisella lead-esiasetuksella
+        const char* names[] = { "Hubbard Lead (style)", "Galway PWM Lead (style)", "Daglish Vibrato Lead (style)",
+                                "Rowlands Filter Lead (style)", "Laxity Test-bit Lead (style)", "Hubbard Octave Arp (style)" };
+        const std::pair<int, double> mel[] = { { 69, 1 }, { 72, 1 }, { 76, 2 }, { 74, 0.5 }, { 72, 0.5 }, { 71, 1 }, { 69, 3 } };
+        std::vector<AudioBuffer<float>> parts;
+        int total = 0;
+        for (auto* nm : names)
+        {
+            SidProcessor p; p.setCurrentProgram (presetIndex (nm));
+            std::vector<Ev> ev;
+            double t = 0;
+            for (auto [n, beats] : mel) { note (ev, t, beats * 0.45 - 0.03, 1, n); t += beats * 0.45; }
+            parts.push_back (render (p, ev, t + 0.9));
+            total += parts.back().getNumSamples();
+        }
+        AudioBuffer<float> out (2, total);
+        int pos = 0;
+        for (auto& pb : parts) { for (int c = 0; c < 2; ++c) out.copyFrom (c, pos, pb, c, 0, pb.getNumSamples()); pos += pb.getNumSamples(); }
+        stats (out, "composer_styles"); writeWav (out, dir.getChildFile ("composer_styles.wav"));
+    }
+    {
         // rummut: kolme esiasetusta omina instansseinaan, summattuna
         const char* names[] = { "Kick (table)", "Snare (table)", "Hi-hat (table)" };
         const double s16 = 0.125;

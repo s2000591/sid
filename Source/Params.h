@@ -122,6 +122,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         f (ip (i, "glide"), n + "Glide", 0.0f, 1000.0f, 0.0f, 0.0f, 120.0f, ms);
         b (ip (i, "legato"), n + "Legato", true);
         b (ip (i, "hr"), n + "Hard restart", true);
+        b (ip (i, "hrtest"), n + "Test bit restart", false);
         f (ip (i, "vibdepth"), n + "Vibrato depth", 0.0f, 2.0f, 0.0f, 0.0f, 0.5f, [] (float v, int) { return String (v, 2) + " st"; });
         f (ip (i, "vibrate"), n + "Vibrato rate", 0.5f, 12.0f, 5.5f, 0.0f, 1.0f, [] (float v, int) { return String (v, 1) + " Hz"; });
         f (ip (i, "vibdelay"), n + "Vibrato delay", 0.0f, 1500.0f, 300.0f, 0.0f, 300.0f, ms);
@@ -159,7 +160,7 @@ struct Reader
         in.arpMode = iv (ip (i, "arp")); in.arpSpeed = iv (ip (i, "arpspeed")); in.arpDir = iv (ip (i, "arpdir")); in.arpOct = iv (ip (i, "arpoct"));
         in.tableSpeed = iv (ip (i, "tblspeed"));
         in.oct = iv (ip (i, "oct")); in.fine = v (ip (i, "fine")); in.glideMs = v (ip (i, "glide"));
-        in.legato = bv (ip (i, "legato")); in.hardRestart = bv (ip (i, "hr"));
+        in.legato = bv (ip (i, "legato")); in.hardRestart = bv (ip (i, "hr")); in.testBit = bv (ip (i, "hrtest"));
         in.vibDepth = v (ip (i, "vibdepth")); in.vibRate = v (ip (i, "vibrate")); in.vibDelayMs = v (ip (i, "vibdelay"));
         in.sweep = v (ip (i, "sweep")); in.fEnv = v (ip (i, "fenv")); in.fEnvMs = v (ip (i, "fenvtime"));
     }

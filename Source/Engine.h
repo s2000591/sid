@@ -53,7 +53,7 @@ struct Instr
     int oct = 0;
     double fine = 0;            // sentteinä
     double glideMs = 0;
-    bool legato = true, hardRestart = true;
+    bool legato = true, hardRestart = true, testBit = false;   // testBit: hard restart myös testibitillä (Hülsbeck, Laxity)
     double vibDepth = 0, vibRate = 5, vibDelayMs = 300;   // vibDepth puolisävelinä
     double sweep = 0;           // puolisäveliä sekunnissa (rummut, liu'ut)
     double fEnv = 0;            // suotimen cutoffin lisäys nuotin alussa (-1..1 koko alueesta)
@@ -538,7 +538,8 @@ private:
             wr (c, base + 5, (std::clamp (in.a, 0, 15) << 4) | std::clamp (in.d, 0, 15));
             wr (c, base + 6, (std::clamp (in.s, 0, 15) << 4) | std::clamp (in.r, 0, 15));
         }
-        wr (c, base + 4, (wave & 0xfe) | (v.gate ? 1 : 0));
+        const bool test = in.hardRestart && in.testBit && v.pendingGate > 0;
+        wr (c, base + 4, (wave & 0xfe) | (v.gate ? 1 : 0) | (test ? 0x08 : 0));
     }
 
     double fs = 48000, bpm = 120, frameAcc = 0;

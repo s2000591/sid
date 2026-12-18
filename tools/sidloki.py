@@ -44,7 +44,8 @@ def aja(polku, kappale, sekunnit):
     raw[SENT] = 0x00                                    # BRK: pysähtymiskohta
     cpu = MPU(memory=mem)
 
-    def kutsu(osoite, a=0, irq=False, maxsteps=2_000_000):
+    def kutsu(osoite, a=0, irq=False, maxsteps=60_000):
+        # yksi kehys = 19 656 sykliä; soittorutiini, joka ei palaa 60 000 käskyssä, odottaa jotain mitä ei emuloida
         cpu.sp = 0xFF
         ret = SENT - 1
         if irq:
@@ -65,7 +66,7 @@ def aja(polku, kappale, sekunnit):
             cpu.step(); n += 1
         return n
 
-    kutsu(t['init'], a=kappale - 1)
+    kutsu(t['init'], a=kappale - 1, maxsteps=3_000_000)
     kirjoitukset.clear()
     kernal = (raw[0x01] & 2) != 0
     if t['play']:

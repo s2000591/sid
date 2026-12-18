@@ -235,6 +235,9 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
     toggle ("filt", "FILTER", "Route this voice through the chip's filter (CHIP FILTER on the right).");
     toggle ("hr", "HARD RESTART", "Hard restart like C64 music routines: the envelope is zeroed for a moment before every new note, "
                                   "so every attack is identical (avoids the SID's ADSR bug). Off = softer, more random attacks.");
+    toggle ("hrtest", "TEST", "With HARD RESTART: also set the SID's test bit for a moment, which resets the oscillator. "
+                              "Every note starts from exactly the same phase - a sharper, more machine-like attack "
+                              "(used by Huelsbeck in about half of his notes and by Laxity in all of them).");
     toggle ("legato", "LEGATO", "Mono voices: a new note while another is held slides/changes pitch without a new attack.");
 
     knob ("a", "Attack", "Attack, 0-15 as on the SID (0 = 2 ms ... 15 = 8 s).");
@@ -411,7 +414,8 @@ void InstrPanel::resized()
         auto in = row.reduced (14, 0).withTrimmedTop (22);
         knobRow (in, { "a", "d", "s", "r" }, 14);
         auto side = in.withTrimmedLeft (4 * (kKnob + 14) + 4);
-        btn ("hr")->setBounds (side.getX(), in.getY() + 6, side.getWidth(), 32);
+        btn ("hr")->setBounds (side.getX(), in.getY() + 6, side.getWidth() - 58, 32);
+        btn ("hrtest")->setBounds (side.getRight() - 54, in.getY() + 6, 54, 32);
         btn ("legato")->setBounds (side.getX(), in.getY() + 46, side.getWidth(), 32);
     }
     r.removeFromTop (4);

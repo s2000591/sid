@@ -10,7 +10,7 @@
 
 - **DIGI-kanava** (kehittäjän idea 18.12.2026, Turbo Outrunin innoittamana): samplet soitetaan SID:n äänenvoimakkuusrekisterin (`$D418`) kautta kuten C64-peleissä, 4 bittiä, valittava näytetaajuus, soi kolmen äänen rinnalla.
 
-- **Suodintaulukko**: cutoff ja suodintyyppi askelittain kuten aaltotaulukossa (Clauden ehdotus seuraavaksi askeleeksi).
+- **Suodintaulukko**: cutoff ja suodintyyppi askelittain kuten aaltotaulukossa. 69 klassikon analyysi tukee: puolet säveltäjistä liikuttaa cutoffia 31–100 % kehyksistä (docs/sid-analyysi.md).
 - Pulssitaulukko: vapaasti kirjoitettava pulssinleveys, ei vain edestakainen pyyhkäisy.
 - Arpeggion swing ja askelpituuskuvio, tahdistus DAW:n iskuun.
 - Digi-rummut äänenvoimakkuusrekisterin kautta (C64:n `$D418`-temppu).
