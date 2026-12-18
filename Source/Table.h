@@ -1,0 +1,164 @@
+#pragma once
+// Taulukot tekstinä (ei JUCEa): aaltomuototaulukko ja arpeggion sointu.
+//
+// AALTOMUOTOTAULUKKO: askeleet välilyönnein, yksi askel per taulukkotikki (Table speed = kehyksiä askeleelle).
+//   Askel = [aalto][sävel][xN]
+//     aalto: kirjaimet T (kolmio), S (saha), P (pulssi), N (kohina), R (rengasmodulaatio), Y (synkka),
+//            * = soittimen oma aaltomuoto, 0 = ei aaltomuotoa (hiljaisuus), - = gate pois (release alkaa)
+//     sävel: +n / -n = puolisäveliä soitetusta nuotista, =n = kiinteä MIDI-nuotti (rummut), puuttuu = +0
+//     xN:   askel kestää N tikkiä
+//   | merkitsee silmukan alun: taulukon lopusta palataan siihen. Ilman |-merkkiä viimeinen askel jää voimaan.
+//   Esimerkit: kick "N=84 P=48 P=40 P=36 P=33 P=31", pluck "N+24 *", oktaavi-arp "|*+0 *+12"
+//
+// SOINTU (Chord-arpeggio): intervallit puolisävelinä välilyönnein, esim. "0 4 7" tai "0 3 7 10 12".
+//   Trackerien lyhenteet käyvät myös: Impulse Trackerin "J47" (duuri) ja "J37" (molli), Renoisen "0A47",
+//   ProTrackerin "047" (heksana, kuten tracker: "0C7" = 0 12 7).
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cstdint>
+#include <string>
+
+namespace sd
+{
+enum WaveBits : int { wTri = 0x10, wSaw = 0x20, wPulse = 0x40, wNoise = 0x80, wRing = 0x04, wSync = 0x02 };
+
+struct TableStep
+{
+    bool useInstrWave = true;   // *
+    int wave = 0;               // ohjausrekisterin bitit 0x02..0x80 (ilman gatea)
+    bool gateOff = false;
+    bool absolute = false;
+    int pitch = 0;              // suhteellinen puolisävel tai absoluuttinen MIDI-nuotti
+    int repeat = 1;
+};
+
+struct Table
+{
+    static constexpr int maxSteps = 64;
+    std::array<TableStep, maxSteps> steps {};
+    int count = 0;          // 0 = ei taulukkoa: soittimen aalto, ei sävelmuutosta
+    int loop = -1;          // -1 = viimeinen askel jää voimaan
+    bool ok = true;         // jäsennys onnistui
+    std::string error;
+};
+
+inline Table parseTable (const std::string& text)
+{
+    Table t;
+    size_t i = 0;
+    const size_t n = text.size();
+    auto fail = [&t] (const std::string& e) { t.ok = false; if (t.error.empty()) t.error = e; };
+    while (i < n)
+    {
+        while (i < n && (std::isspace ((unsigned char) text[i]) || text[i] == ',')) ++i;
+        if (i >= n) break;
+        if (text[i] == '|') { t.loop = t.count; ++i; continue; }
+        const size_t start = i;
+        while (i < n && ! std::isspace ((unsigned char) text[i]) && text[i] != ',' && text[i] != '|') ++i;
+        const std::string tok = text.substr (start, i - start);
+        if (t.count >= Table::maxSteps) { fail ("too many steps (max 64)"); break; }
+        TableStep s;
+        size_t k = 0;
+        bool anyWave = false;
+        // aalto-osa
+        while (k < tok.size())
+        {
+            const char c = (char) std::toupper ((unsigned char) tok[k]);
+            if (c == 'T') { s.wave |= wTri; anyWave = true; }
+            else if (c == 'S') { s.wave |= wSaw; anyWave = true; }
+            else if (c == 'P') { s.wave |= wPulse; anyWave = true; }
+            else if (c == 'N') { s.wave |= wNoise; anyWave = true; }
+            else if (c == 'R') { s.wave |= wRing; anyWave = true; }
+            else if (c == 'Y') { s.wave |= wSync; anyWave = true; }
+            else if (c == '*') { anyWave = true; s.useInstrWave = true; ++k; continue; }
+            else if (c == '0') { anyWave = true; s.wave = 0; s.useInstrWave = false; ++k; continue; }
+            else if (c == '-') { s.gateOff = true; ++k; continue; }
+            else break;
+            s.useInstrWave = false;
+            ++k;
+        }
+        // '*' yhdistettynä kirjaimiin: kirjaimet voittavat (R/Y voi lisätä soittimen aaltoon: "*R")
+        if (tok.find ('*') != std::string::npos && (s.wave & ~(wRing | wSync)) == 0) s.useInstrWave = true;
+        if (! anyWave && ! s.gateOff) s.useInstrWave = true;
+        // sävel
+        if (k < tok.size() && (tok[k] == '+' || tok[k] == '-' || tok[k] == '='))
+        {
+            const char sign = tok[k++];
+            size_t d = k;
+            while (d < tok.size() && std::isdigit ((unsigned char) tok[d])) ++d;
+            if (d == k) { fail ("missing number after " + std::string (1, sign) + " in '" + tok + "'"); continue; }
+            const int v = std::stoi (tok.substr (k, d - k));
+            k = d;
+            if (sign == '=') { s.absolute = true; s.pitch = std::clamp (v, 0, 127); }
+            else s.pitch = std::clamp (sign == '-' ? -v : v, -96, 96);
+        }
+        // toisto
+        if (k < tok.size() && (tok[k] == 'x' || tok[k] == 'X'))
+        {
+            ++k;
+            size_t d = k;
+            while (d < tok.size() && std::isdigit ((unsigned char) tok[d])) ++d;
+            if (d == k) { fail ("missing number after x in '" + tok + "'"); continue; }
+            s.repeat = std::clamp (std::stoi (tok.substr (k, d - k)), 1, 255);
+            k = d;
+        }
+        if (k != tok.size()) { fail ("can't read '" + tok + "'"); continue; }
+        t.steps[(size_t) t.count++] = s;
+    }
+    if (t.loop >= t.count) t.loop = -1;
+    return t;
+}
+
+struct Chord
+{
+    std::array<int, 16> iv {};
+    int count = 0;
+    bool ok = true;
+};
+
+inline int hexDigit (char ch)
+{
+    if (ch >= '0' && ch <= '9') return ch - '0';
+    ch = (char) std::toupper ((unsigned char) ch);
+    return ch >= 'A' && ch <= 'F' ? ch - 'A' + 10 : -1;
+}
+
+inline Chord parseChord (const std::string& text)
+{
+    Chord c;
+    // tracker-lyhenne: J47 (IT/S3M), 0A47 (Renoise), 047 (ProTracker / FastTracker 0xy) → 0 x y
+    {
+        std::string t;
+        for (char ch : text) if (! std::isspace ((unsigned char) ch)) t += ch;
+        std::string xy;
+        if (t.size() == 3 && (t[0] == 'J' || t[0] == 'j')) xy = t.substr (1);
+        else if (t.size() == 4 && t[0] == '0' && (t[1] == 'A' || t[1] == 'a')) xy = t.substr (2);
+        else if (t.size() == 3 && t[0] == '0' && hexDigit (t[1]) >= 0 && hexDigit (t[2]) >= 0) xy = t.substr (1);
+        if (xy.size() == 2 && hexDigit (xy[0]) >= 0 && hexDigit (xy[1]) >= 0)
+        {
+            c.iv[0] = 0; c.iv[1] = hexDigit (xy[0]); c.iv[2] = hexDigit (xy[1]); c.count = 3;
+            return c;
+        }
+    }
+    size_t i = 0;
+    while (i < text.size())
+    {
+        while (i < text.size() && (std::isspace ((unsigned char) text[i]) || text[i] == ',')) ++i;
+        if (i >= text.size()) break;
+        size_t d = i;
+        if (text[d] == '-' || text[d] == '+') ++d;
+        const size_t digits = d;
+        while (d < text.size() && std::isdigit ((unsigned char) text[d])) ++d;
+        if (d == digits || (d < text.size() && ! std::isspace ((unsigned char) text[d]) && text[d] != ','))
+        {
+            c.ok = false;
+            while (d < text.size() && ! std::isspace ((unsigned char) text[d])) ++d;
+        }
+        else if (c.count < 16) c.iv[(size_t) c.count++] = std::clamp (std::stoi (text.substr (i, d - i)), -48, 48);
+        i = d;
+    }
+    if (c.count == 0) { c.iv[0] = 0; c.count = 1; }
+    return c;
+}
+} // namespace sd

@@ -1,0 +1,798 @@
+#include "PluginEditor.h"
+#include "Presets.h"
+
+using namespace juce;
+namespace ui = sd::ui;
+
+namespace
+{
+ui::Pal palOf (const Component& c)
+{
+    for (auto* p = &c; p != nullptr; p = p->getParentComponent())
+        if (p->getProperties().contains ("area")) return ui::area ((int) p->getProperties()["area"]);
+    return ui::base();
+}
+Colour panelOf (const ui::Pal& p) { return p.bg.interpolatedWith (p.dim, ui::light() ? 0.18f : 0.22f); }
+void setArea (Component& c, int a) { c.getProperties().set ("area", a); }
+constexpr int kKnob = 58, kLabel = 15;
+}
+
+// ===============================================================================================================
+SidLook::SidLook() { refresh(); }
+
+void SidLook::refresh()
+{
+    const auto& p = ui::base();
+    const auto panel = panelOf (p);
+    setColour (ResizableWindow::backgroundColourId, p.bg);
+    setColour (TooltipWindow::backgroundColourId, p.bg.withAlpha (0.96f));
+    setColour (TooltipWindow::textColourId, p.bright);
+    setColour (TooltipWindow::outlineColourId, p.mid.withAlpha (0.7f));
+    setColour (Slider::textBoxTextColourId, p.bright);
+    setColour (Slider::textBoxOutlineColourId, p.dim);
+    setColour (Slider::textBoxBackgroundColourId, p.bg);
+    setColour (Label::textColourId, p.mid);
+    setColour (Label::textWhenEditingColourId, p.bright);
+    setColour (Label::backgroundWhenEditingColourId, p.bg);
+    setColour (Label::outlineWhenEditingColourId, p.mid);
+    setColour (TextEditor::textColourId, p.bright);
+    setColour (TextEditor::backgroundColourId, p.bg);
+    setColour (TextEditor::highlightColourId, p.mid.withAlpha (0.4f));
+    setColour (TextEditor::highlightedTextColourId, p.bright);
+    setColour (TextEditor::outlineColourId, p.dim);
+    setColour (TextEditor::focusedOutlineColourId, p.mid);
+    setColour (CaretComponent::caretColourId, p.bright);
+    setColour (ComboBox::backgroundColourId, p.bg);
+    setColour (ComboBox::outlineColourId, p.dim);
+    setColour (ComboBox::textColourId, p.bright);
+    setColour (ComboBox::arrowColourId, p.mid);
+    setColour (PopupMenu::backgroundColourId, p.bg);
+    setColour (PopupMenu::textColourId, p.mid);
+    setColour (PopupMenu::highlightedBackgroundColourId, p.dim);
+    setColour (PopupMenu::highlightedTextColourId, p.bright);
+    setColour (PopupMenu::headerTextColourId, p.bright);
+    setColour (TextButton::buttonColourId, panel);
+    setColour (TextButton::buttonOnColourId, p.mid);
+    setColour (TextButton::textColourOffId, p.mid);
+    setColour (TextButton::textColourOnId, p.bg);
+    setColour (ScrollBar::thumbColourId, p.dim);
+}
+
+Typeface::Ptr SidLook::getTypefaceForFont (const Font& f)
+{
+    if (f.getTypefaceName() == Font::getDefaultSansSerifFontName() || f.getTypefaceName() == Font::getDefaultMonospacedFontName())
+        return ui::monoTypeface (f.isBold());
+    return LookAndFeel_V4::getTypefaceForFont (f);
+}
+
+// Vektorinuppi (Vinegarista): ohut rengas, asteikon ruksit, arvo nupin sisällä
+void SidLook::drawRotarySlider (Graphics& g, int x, int y, int w, int h, float pos, float start, float end, Slider& s)
+{
+    const auto p = palOf (s);
+    const auto b = Rectangle<int> (x, y, w, h).toFloat().reduced (2.0f);
+    const float R = jmin (b.getWidth(), b.getHeight()) * 0.5f;
+    const auto c = b.getCentre();
+    const float ang = start + pos * (end - start);
+    const float alpha = s.isEnabled() ? 1.0f : 0.35f;
+    const bool bipolar = s.getMinimum() < 0 && s.getMaximum() > 0;
+    const float from = bipolar ? (float) s.valueToProportionOfLength (0.0) : 0.0f;
+    const float lo = jmin (from, pos), hi = jmax (from, pos);
+    const bool glow = p.colored && s.isEnabled();
+    const int n = 20;
+    for (int i = 0; i <= n; ++i)
+    {
+        const float v = (float) i / (float) n, a = start + v * (end - start);
+        const bool on = v >= lo - 1.0e-4f && v <= hi + 1.0e-4f && hi - lo > 1.0e-4f;
+        const float r0 = R - 6.0f, r1 = (i % 5 == 0) ? R : R - 3.0f;
+        const Line<float> ln (c.getPointOnCircumference (r0, a), c.getPointOnCircumference (r1, a));
+        if (on && glow) { g.setColour (p.mid.withAlpha (0.22f)); g.drawLine (ln, 3.5f); }
+        g.setColour ((on ? p.mid : p.dim).withMultipliedAlpha (alpha));
+        g.drawLine (ln, on ? 1.4f : 1.0f);
+    }
+    const float rr = R - 9.5f;
+    if (glow)
+        for (int i = 3; i >= 1; --i)
+        {
+            g.setColour (p.mid.withAlpha (0.06f * (float) (4 - i)));
+            g.drawEllipse (c.x - rr, c.y - rr, rr * 2, rr * 2, 1.0f + 2.2f * (float) i);
+        }
+    g.setColour ((s.isMouseOverOrDragging() ? p.bright : p.mid).withMultipliedAlpha (alpha));
+    g.drawEllipse (c.x - rr, c.y - rr, rr * 2, rr * 2, 1.2f);
+    const auto dot = c.getPointOnCircumference (rr, ang);
+    if (glow) { g.setColour (p.bright.withAlpha (0.3f)); g.fillEllipse (Rectangle<float> (9.0f, 9.0f).withCentre (dot)); }
+    g.setColour (p.bright.withMultipliedAlpha (alpha));
+    g.fillEllipse (Rectangle<float> (5.5f, 5.5f).withCentre (dot));
+    auto txt = s.getTextFromValue (s.getValue());
+    String num = txt, unit;
+    if (const int sp = txt.lastIndexOfChar (' '); sp > 0 && txt.substring (sp + 1).containsOnly ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ%/"))
+        { num = txt.substring (0, sp); unit = txt.substring (sp + 1); }
+    const float tw = rr * 1.75f;
+    auto fit = [&] (const String& t, float hgt, bool med)
+    {
+        auto f = ui::mono (hgt, med);
+        while (f.getHeight() > 7.5f && GlyphArrangement::getStringWidth (f, t) > tw) f = ui::mono (f.getHeight() - 0.5f, med);
+        return f;
+    };
+    g.setColour (p.bright.withMultipliedAlpha (alpha));
+    g.setFont (fit (num, jmin (14.0f, rr * 0.6f), true));
+    const float lineH = g.getCurrentFont().getHeight();
+    g.drawText (num, Rectangle<float> (tw, lineH).withCentre ({ c.x, c.y - (unit.isEmpty() ? 0.0f : 4.5f) }), Justification::centred, false);
+    if (unit.isNotEmpty())
+    {
+        g.setColour (p.mid.withMultipliedAlpha (alpha));
+        g.setFont (ui::mono (10.0f));
+        g.drawText (unit, Rectangle<float> (tw, 11.0f).withCentre ({ c.x, c.y + 8.0f }), Justification::centred, false);
+    }
+}
+
+void SidLook::drawGroupComponentOutline (Graphics& g, int w, int h, const String& text, const Justification&, GroupComponent& gc)
+{
+    const auto p = palOf (gc);
+    auto b = Rectangle<int> (0, 0, w, h).toFloat().reduced (4.0f).withTrimmedTop (3.0f);
+    g.setColour (panelOf (p).withAlpha (ui::light() ? 0.5f : 0.35f));
+    g.fillRoundedRectangle (b, 4.0f);
+    ui::glowFrame (g, b, p.colored ? p.mid : p.dim, p.colored, 4.0f);
+    g.setFont (ui::mono (12.5f, true));
+    const int tw = GlyphArrangement::getStringWidthInt (g.getCurrentFont(), text) + 12;
+    g.setColour (ui::base().bg);
+    g.fillRect (12, 0, tw, 15);
+    g.setColour (p.mid);
+    g.drawText (text, 18, 0, tw, 15, Justification::centredLeft);
+}
+
+void SidLook::drawComboBox (Graphics& g, int w, int h, bool, int, int, int, int, ComboBox& box)
+{
+    const auto p = palOf (box);
+    const auto r = Rectangle<int> (w, h).toFloat().reduced (0.5f);
+    g.setColour (p.bg);
+    g.fillRoundedRectangle (r, 3.0f);
+    g.setColour (box.hasKeyboardFocus (true) ? p.mid : p.dim);
+    g.drawRoundedRectangle (r, 3.0f, 1.0f);
+    Path arrow;
+    const float ax = (float) w - 12.0f, ay = (float) h * 0.5f;
+    arrow.addTriangle (ax - 4.0f, ay - 2.5f, ax + 4.0f, ay - 2.5f, ax, ay + 3.0f);
+    g.setColour (p.mid.withAlpha (box.isEnabled() ? 1.0f : 0.4f));
+    g.fillPath (arrow);
+    box.setColour (ComboBox::textColourId, p.bright.withAlpha (box.isEnabled() ? 1.0f : 0.4f));
+}
+
+void SidLook::drawButtonBackground (Graphics& g, Button& b, const Colour&, bool over, bool down)
+{
+    const auto p = palOf (b);
+    const auto r = b.getLocalBounds().toFloat().reduced (0.5f);
+    const bool on = b.getToggleState();
+    if (on && p.colored)
+        for (int i = 2; i >= 1; --i) { g.setColour (p.mid.withAlpha (0.10f * (float) (3 - i))); g.drawRoundedRectangle (r, 3.0f, 1.0f + 2.5f * (float) i); }
+    g.setColour (on ? p.mid : down ? p.dim : over ? panelOf (p).interpolatedWith (p.dim, 0.5f) : panelOf (p));
+    g.fillRoundedRectangle (r, 3.0f);
+    g.setColour (on || over ? p.mid : p.dim);
+    g.drawRoundedRectangle (r, 3.0f, 1.0f);
+    b.setColour (TextButton::textColourOffId, over ? p.bright : p.mid);
+    b.setColour (TextButton::textColourOnId, p.bg);
+}
+
+void SidLook::fillTextEditorBackground (Graphics& g, int w, int h, TextEditor& e)
+{
+    g.setColour (palOf (e).bg);
+    g.fillRoundedRectangle (Rectangle<int> (w, h).toFloat(), 3.0f);
+}
+void SidLook::drawTextEditorOutline (Graphics& g, int w, int h, TextEditor& e)
+{
+    const auto p = palOf (e);
+    g.setColour (e.hasKeyboardFocus (true) ? p.mid : p.dim);
+    g.drawRoundedRectangle (Rectangle<int> (w, h).toFloat().reduced (0.5f), 3.0f, 1.0f);
+}
+
+// ===============================================================================================================
+static void setupKnob (InstrPanel::Knob& k, Component& parent, const String& label, const String& tip)
+{
+    k.slider.setSliderStyle (Slider::RotaryHorizontalVerticalDrag);
+    k.slider.setTextBoxStyle (Slider::NoTextBox, false, 0, 0);
+    k.slider.setRotaryParameters (MathConstants<float>::pi * 1.25f, MathConstants<float>::pi * 2.75f, true);
+    k.slider.setTooltip (tip);
+    k.slider.setPopupDisplayEnabled (true, true, nullptr);
+    k.label.setText (label, dontSendNotification);
+    k.label.setJustificationType (Justification::centred);
+    k.label.setFont (ui::mono (11.5f));
+    k.label.setInterceptsMouseClicks (false, false);
+    parent.addAndMakeVisible (k.slider);
+    parent.addAndMakeVisible (k.label);
+}
+static void setupChoice (InstrPanel::Choice& c, Component& parent, const String& label, const String& tip)
+{
+    c.box.setTooltip (tip);
+    c.label.setText (label, dontSendNotification);
+    c.label.setFont (ui::mono (11.5f));
+    c.label.setJustificationType (Justification::centredLeft);
+    parent.addAndMakeVisible (c.box);
+    parent.addAndMakeVisible (c.label);
+}
+static void placeKnob (InstrPanel::Knob& k, int x, int y)
+{
+    k.slider.setBounds (x, y, kKnob, kKnob);
+    k.label.setBounds (x - 8, y + kKnob, kKnob + 16, kLabel);
+}
+static void placeChoice (InstrPanel::Choice& c, Rectangle<int> r)
+{
+    c.label.setBounds (r.removeFromTop (15));
+    c.box.setBounds (r.withHeight (24));
+}
+
+// ===============================================================================================================
+InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
+{
+    for (auto* gr : { &gWave, &gEnv, &gPulse, &gPitch, &gArp, &gVib, &gTable }) addAndMakeVisible (*gr);
+    gWave.setText ("WAVEFORM"); gEnv.setText ("ENVELOPE (ADSR 0-15)"); gPulse.setText ("PULSE WIDTH");
+    gPitch.setText ("PITCH"); gArp.setText ("ARPEGGIO"); gVib.setText ("VIBRATO & FILTER ENV"); gTable.setText ("WAVE TABLE (50 Hz)");
+    setArea (gWave, 0); setArea (gEnv, 1); setArea (gPulse, 2); setArea (gPitch, 3); setArea (gArp, 4); setArea (gVib, 5); setArea (gTable, 0);
+
+    toggle ("tri", "TRI", "Triangle wave. Several waves at once = the SID's combined (AND) waveforms.");
+    toggle ("saw", "SAW", "Sawtooth wave.");
+    toggle ("pul", "PULSE", "Pulse wave. Width and the classic PWM sweep in PULSE WIDTH.");
+    toggle ("noi", "NOISE", "Noise. Pitch changes the noise colour: high notes hiss, low notes rumble.");
+    toggle ("ring", "RING", "Ring modulation with the neighbouring voice (voice 1 by 3, 2 by 1, 3 by 2). Needs the triangle wave.");
+    toggle ("sync", "SYNC", "Hard sync to the neighbouring voice (voice 1 to 3, 2 to 1, 3 to 2).");
+    toggle ("filt", "FILTER", "Route this voice through the chip's filter (CHIP FILTER on the right).");
+    toggle ("hr", "HARD RESTART", "Hard restart like C64 music routines: the envelope is zeroed for a moment before every new note, "
+                                  "so every attack is identical (avoids the SID's ADSR bug). Off = softer, more random attacks.");
+    toggle ("legato", "LEGATO", "Mono voices: a new note while another is held slides/changes pitch without a new attack.");
+
+    knob ("a", "Attack", "Attack, 0-15 as on the SID (0 = 2 ms ... 15 = 8 s).");
+    knob ("d", "Decay", "Decay, 0-15 (0 = 6 ms ... 15 = 24 s).");
+    knob ("s", "Sustain", "Sustain level, 0-15.");
+    knob ("r", "Release", "Release, 0-15 (0 = 6 ms ... 15 = 24 s).");
+
+    knob ("pw", "Width", "Pulse width at the start of a note.");
+    knob ("pwsweep", "Sweep", "PWM: how much the width moves every frame (50 times a second). Small values = slow moan, big = buzz.");
+    knob ("pwmin", "Min", "Lowest width for the sweep.");
+    knob ("pwmax", "Max", "Highest width for the sweep.");
+    choice ("pwmode", "Sweep mode", "Bounce = back and forth between min and max (the classic). Loop = up, then jump back to min.");
+
+    knob ("oct", "Octave", "Transpose in octaves.");
+    knob ("fine", "Fine", "Fine tune in cents.");
+    knob ("glide", "Glide", "Portamento time for mono voices.");
+    knob ("sweep", "P.Sweep", "Pitch sweep in semitones per second from the note start (drums, zaps, dives).");
+
+    choice ("arp", "Mode", "Held notes = every held key is arpeggiated (play a chord). Chord = one key plays the chord below "
+                           "(write intervals like 0 4 7 or tracker style J47). Off = plain mono / poly. "
+                           "The arpeggio only changes pitch: no new attack, exactly like on the C64.");
+    choice ("arpspeed", "Speed", "Frames = steps at the C64's 50 Hz screen rate (1 frame = the classic fast arp). "
+                                 "Note values follow the host tempo.");
+    choice ("arpdir", "Order", "Order of the arpeggio notes.");
+    knob ("arpoct", "Octaves", "Repeat the arpeggio over this many octaves.");
+
+    knob ("vibdepth", "Depth", "Vibrato depth in semitones. The mod wheel adds more.");
+    knob ("vibrate", "Rate", "Vibrato speed.");
+    knob ("vibdelay", "Delay", "Vibrato starts after this delay, like in C64 tunes.");
+    knob ("fenv", "F.Env", "On each note, push the chip filter cutoff by this much, then glide back (voice must have FILTER on).");
+    knob ("fenvtime", "F.Time", "How long the filter push takes to return.");
+    knob ("tblspeed", "Speed", "Frames per table step (1 = 50 steps a second).");
+
+    // valmiit taulukot yhdellä napilla (korvaavat kentän sisällön)
+    struct Ex { const char* name; const char* table; const char* tip; };
+    static const Ex ex[] = {
+        { "KICK", "N=84 P=50 P=45 P=41 P=38 P=36 P=34 T=33 T=32 |T=31", "Noise click, then a pulse dropping in pitch (fixed notes: any key plays the same drum)." },
+        { "SNARE", "N=92 P=52 P=48 N=88 N=86 N=84 |N=82", "Pulse body and a noise tail." },
+        { "HAT", "N=110 |N=106", "Short high noise. Use a short decay." },
+        { "PLUCK", "N+24 |*", "One frame of noise two octaves up, then the waveform buttons: the classic C64 lead attack." },
+        { "BASS PUNCH", "P-12 |*", "One frame an octave down for a thicker attack." },
+        { "OCT FLUTTER", "|*+0 *+12", "Table arpeggio: note and octave every frame (works on every voice, also in POLY)." },
+        { "J47 TABLE", "|*+0 *+4 *+7", "Major chord arpeggio written in the table instead of held keys." },
+        { "CLEAR", "", "Empty table: only the waveform buttons, no pitch steps." } };
+    for (auto& e : ex)
+    {
+        auto b = std::make_unique<TextButton> (e.name);
+        b->setTooltip (String (e.tip) + (e.table[0] ? "\n" + String (e.table) : String()));
+        const String t = e.table;
+        b->onClick = [this, t] { tableEdit.setText (t, true); };
+        b->getProperties().set ("area", 0);
+        addAndMakeVisible (*b);
+        examples.push_back (std::move (b));
+    }
+
+    chordLabel.setText ("Chord", dontSendNotification);
+    chordLabel.setFont (ui::mono (11.5f));
+    addAndMakeVisible (chordLabel);
+    chordEdit.setFont (ui::mono (15.0f, true));
+    chordEdit.setTooltip ("Intervals for Chord mode, e.g. 0 4 7, 0 3 7 10 12 - or tracker shorthand: J47 (major), J37 (minor), 0A47, 047.");
+    chordEdit.onTextChange = [this] { proc.setText (idx, false, chordEdit.getText()); };
+    addAndMakeVisible (chordEdit);
+    chordError.setFont (ui::mono (11.0f));
+    addAndMakeVisible (chordError);
+
+    tableEdit.setFont (ui::mono (15.0f, true));
+    tableEdit.setTooltip ("Steps run 50 times a second (Table speed slows it down). Each step: wave letters + pitch.\n"
+                          "T S P N = tri saw pulse noise, R = ring, Y = sync, * = the WAVEFORM buttons, 0 = silent, - = gate off.\n"
+                          "+n / -n = semitones from the played note, =n = fixed MIDI note (drums). xN = hold N steps. "
+                          "| = loop start. Examples: kick N=84 P=48 P=40 P=36 | pluck N+24 * | octave flutter |*+0 *+12");
+    tableEdit.onTextChange = [this] { proc.setText (idx, true, tableEdit.getText()); };
+    addAndMakeVisible (tableEdit);
+    tableHelp.setText (String::fromUTF8 ("T S P N = tri saw pulse noise \xc2\xb7 R ring \xc2\xb7 Y sync \xc2\xb7 * = buttons \xc2\xb7 "
+                                         "+n/-n semitones \xc2\xb7 =n fixed note \xc2\xb7 xN hold \xc2\xb7 | loop \xc2\xb7 - gate off"),
+                       dontSendNotification);
+    tableHelp.setFont (ui::mono (11.0f));
+    addAndMakeVisible (tableHelp);
+    tableError.setFont (ui::mono (11.5f, true));
+    addAndMakeVisible (tableError);
+
+    for (auto* c : std::initializer_list<Component*> { &chordEdit, &tableEdit }) c->getProperties().set ("area", 4);
+    refreshTexts();
+}
+
+InstrPanel::Knob& InstrPanel::knob (const char* name, const String& label, const String& tip)
+{
+    auto k = std::make_unique<Knob>();
+    setupKnob (*k, *this, label, tip);
+    k->att = std::make_unique<AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, sd::ip (idx, name), k->slider);
+    byName[name] = &k->slider;
+    knobs.push_back (std::move (k));
+    return *knobs.back();
+}
+InstrPanel::Toggle& InstrPanel::toggle (const char* name, const String& label, const String& tip)
+{
+    auto t = std::make_unique<Toggle>();
+    t->button.setButtonText (label);
+    t->button.setClickingTogglesState (true);
+    t->button.setTooltip (tip);
+    addAndMakeVisible (t->button);
+    t->att = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, sd::ip (idx, name), t->button);
+    byName[name] = &t->button;
+    toggles.push_back (std::move (t));
+    return *toggles.back();
+}
+InstrPanel::Choice& InstrPanel::choice (const char* name, const String& label, const String& tip)
+{
+    auto c = std::make_unique<Choice>();
+    setupChoice (*c, *this, label, tip);
+    if (auto* p = dynamic_cast<AudioParameterChoice*> (proc.apvts.getParameter (sd::ip (idx, name))))
+        c->box.addItemList (p->choices, 1);
+    c->att = std::make_unique<AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, sd::ip (idx, name), c->box);
+    c->box.onChange = [this] { refreshEnablement(); };
+    byName[name] = &c->box;
+    choices.push_back (std::move (c));
+    return *choices.back();
+}
+
+void InstrPanel::refreshTexts()
+{
+    const auto t = proc.getText (idx, true), c = proc.getText (idx, false);
+    if (! tableEdit.hasKeyboardFocus (true) && tableEdit.getText() != t) tableEdit.setText (t, false);
+    if (! chordEdit.hasKeyboardFocus (true) && chordEdit.getText() != c) chordEdit.setText (c, false);
+    const auto te = proc.textError (idx, true), ce = proc.textError (idx, false);
+    tableError.setText (te.isEmpty() ? String() : "! " + te, dontSendNotification);
+    chordError.setText (ce.isEmpty() ? String() : "! " + ce, dontSendNotification);
+    tableError.setColour (Label::textColourId, Colour (0xffff6060));
+    chordError.setColour (Label::textColourId, Colour (0xffff6060));
+    refreshEnablement();
+}
+
+void InstrPanel::refreshEnablement()
+{
+    const int arp = roundToInt (proc.apvts.getRawParameterValue (sd::ip (idx, "arp"))->load());
+    chordEdit.setEnabled (arp == sd::aChord);
+    chordEdit.setAlpha (arp == sd::aChord ? 1.0f : 0.45f);
+    for (const char* n : { "arpspeed", "arpdir", "arpoct" }) if (auto* c = byName[n]) c->setEnabled (arp != sd::aOff);
+    const int pwm = roundToInt (proc.apvts.getRawParameterValue (sd::ip (idx, "pwmode"))->load());
+    for (const char* n : { "pwsweep", "pwmin", "pwmax" }) if (auto* c = byName[n]) c->setEnabled (pwm != sd::pwOff);
+}
+
+void InstrPanel::resized()
+{
+    auto r = getLocalBounds();
+    auto knobRow = [this] (Rectangle<int> area, std::initializer_list<const char*> names, int gap)
+    {
+        int x = area.getX();
+        for (auto* n : names)
+            for (auto& k : knobs)
+                if (&k->slider == byName[n]) { placeKnob (*k, x, area.getY()); x += kKnob + gap; }
+    };
+    auto choiceOf = [this] (const char* n) -> Choice* { for (auto& c : choices) if (&c->box == byName[n]) return c.get(); return nullptr; };
+    auto btn = [this] (const char* n) { return dynamic_cast<TextButton*> (byName[n]); };
+
+    // rivi 1: aalto + verhokäyrä
+    auto row = r.removeFromTop (128);
+    auto a = row.removeFromLeft (360);
+    gWave.setBounds (a);
+    {
+        auto in = a.reduced (16, 0).withTrimmedTop (24).withTrimmedBottom (14);
+        auto top = in.removeFromTop (38);
+        const int w4 = (top.getWidth() - 18) / 4;
+        int x = top.getX();
+        for (auto* n : { "tri", "saw", "pul", "noi" }) { btn (n)->setBounds (x, top.getY(), w4, 34); x += w4 + 6; }
+        in.removeFromTop (12);
+        auto bot = in.removeFromTop (34);
+        const int w3 = (bot.getWidth() - 12) / 3;
+        x = bot.getX();
+        for (auto* n : { "ring", "sync", "filt" }) { btn (n)->setBounds (x, bot.getY(), w3, 34); x += w3 + 6; }
+    }
+    row.removeFromLeft (6);
+    gEnv.setBounds (row);
+    {
+        auto in = row.reduced (14, 0).withTrimmedTop (22);
+        knobRow (in, { "a", "d", "s", "r" }, 14);
+        auto side = in.withTrimmedLeft (4 * (kKnob + 14) + 4);
+        btn ("hr")->setBounds (side.getX(), in.getY() + 6, side.getWidth(), 32);
+        btn ("legato")->setBounds (side.getX(), in.getY() + 46, side.getWidth(), 32);
+    }
+    r.removeFromTop (4);
+
+    // rivi 2: pulssi + sävel
+    row = r.removeFromTop (128);
+    a = row.removeFromLeft (450);
+    gPulse.setBounds (a);
+    {
+        auto in = a.reduced (14, 0).withTrimmedTop (22);
+        knobRow (in, { "pw", "pwsweep", "pwmin", "pwmax" }, 10);
+        if (auto* c = choiceOf ("pwmode")) placeChoice (*c, Rectangle<int> (in.getX() + 4 * (kKnob + 10) + 2, in.getY() + 10, in.getRight() - (in.getX() + 4 * (kKnob + 10) + 2), 44));
+    }
+    row.removeFromLeft (6);
+    gPitch.setBounds (row);
+    knobRow (row.reduced (14, 0).withTrimmedTop (22), { "oct", "fine", "glide", "sweep" }, 10);
+    r.removeFromTop (4);
+
+    // rivi 3: arpeggio + vibrato
+    row = r.removeFromTop (150);
+    a = row.removeFromLeft (450);
+    gArp.setBounds (a);
+    {
+        auto in = a.reduced (16, 0).withTrimmedTop (22).withTrimmedBottom (10);
+        auto left = in.removeFromLeft (150);
+        if (auto* c = choiceOf ("arp")) placeChoice (*c, left.removeFromTop (42));
+        left.removeFromTop (4);
+        if (auto* c = choiceOf ("arpspeed")) placeChoice (*c, left.removeFromTop (42));
+        in.removeFromLeft (12);
+        auto mid = in.removeFromLeft (128);
+        if (auto* c = choiceOf ("arpdir")) placeChoice (*c, mid.removeFromTop (42));
+        mid.removeFromTop (4);
+        chordLabel.setBounds (mid.removeFromTop (15));
+        chordEdit.setBounds (mid.removeFromTop (26));
+        chordError.setBounds (mid.removeFromTop (16).withWidth (260));
+        in.removeFromLeft (10);
+        knobRow (in, { "arpoct" }, 0);
+    }
+    row.removeFromLeft (6);
+    gVib.setBounds (row);
+    knobRow (row.reduced (14, 0).withTrimmedTop (26), { "vibdepth", "vibrate", "vibdelay", "fenv", "fenvtime" }, 6);
+    r.removeFromTop (4);
+
+    // rivi 4: taulukko
+    gTable.setBounds (r);
+    {
+        auto in = r.reduced (16, 0).withTrimmedTop (24).withTrimmedBottom (12);
+        auto right = in.removeFromRight (kKnob + 4);
+        knobRow (right, { "tblspeed" }, 0);
+        in.removeFromRight (12);
+        tableEdit.setBounds (in.removeFromTop (32));
+        in.removeFromTop (4);
+        tableHelp.setBounds (in.removeFromTop (16));
+        tableError.setBounds (in.removeFromTop (18));
+        in.removeFromTop (4);
+        auto exRow = in.removeFromTop (28);
+        const int ew = (exRow.getWidth() - 7 * 6) / 8;
+        for (size_t k = 0; k < examples.size(); ++k) examples[k]->setBounds (exRow.getX() + (int) k * (ew + 6), exRow.getY(), ew, 26);
+    }
+}
+
+// ===============================================================================================================
+SidEditor::SidEditor (SidProcessor& p) : AudioProcessorEditor (p), proc (p)
+{
+    setLookAndFeel (&look);
+    for (int i = 0; i < 3; ++i)
+    {
+        panels[i] = std::make_unique<InstrPanel> (proc, i);
+        addChildComponent (*panels[i]);
+        tabs[i].setClickingTogglesState (false);
+        tabs[i].onClick = [this, i] { selectInstr (i); };
+        setArea (tabs[i], i);
+        addAndMakeVisible (tabs[i]);
+    }
+    for (auto* gr : { &gChip, &gPostA, &gPostB, &gEcho, &gOut, &gPlay }) addAndMakeVisible (*gr);
+    gPlay.setText ("PLAY"); gChip.setText ("CHIP FILTER"); gPostA.setText ("FILTER A (POST)"); gPostB.setText ("FILTER B (POST)");
+    gEcho.setText ("ECHO"); gOut.setText ("OUTPUT");
+    setArea (gPlay, 0); setArea (gChip, 1); setArea (gPostA, 2); setArea (gPostB, 3); setArea (gEcho, 4); setArea (gOut, 5);
+
+    choice ("mode", "Mode", "ARP: channel 2 plays instrument 2 (bass), channel 3 instrument 3 (lead), everything else instrument 1, "
+                            "where all held keys are arpeggiated. SPLIT: like ARP, but keys below the split point play instrument 2. "
+                            "POLY: instrument 1 polyphonic over 1-4 chips (3 voices each).");
+    choice ("model", "Chip", "6581 = the original C64 chip: dirty, wild filter. 8580 = the C64C chip: cleaner, stronger combined waves.");
+    choice ("video", "Clock", "PAL (Europe, 50 Hz frames) or NTSC (USA, 60 Hz frames). Changes the frame speed of tables and arpeggios.");
+    choice ("quality", "Quality", "HQ = sinc resampling (best). Fast = lighter on the CPU.");
+    choice ("combined", "Combined", "Strength of the combined waveforms (two or more waves at once).");
+    knob ("chips", "Voices", "POLY mode: how many SID chips, 3 voices each (3-12 voices). Each chip costs about 5-7 % of one CPU core.");
+    knob ("split", "Split", "SPLIT mode: keys below this note play instrument 2 (bass).");
+    knob ("bend", "Bend", "Pitch bend range in semitones.");
+
+    knob ("cutoff", "Cutoff", "The chip's filter cutoff (11 bits, 0-2047). Voices with FILTER on pass through it.");
+    knob ("reso", "Reso", "Resonance, 0-15.");
+    knob ("curve", "Curve", "Filter curve: on the 6581 chips differed a lot, this picks how bright your 'chip' is.");
+    knob ("vol", "Volume", "Chip master volume 0-15.");
+    toggle ("flp", "LP", "Low pass.");
+    toggle ("fbp", "BP", "Band pass. LP + HP together = notch.");
+    toggle ("fhp", "HP", "High pass.");
+
+    for (int k = 0; k < 2; ++k)
+    {
+        const String px = k == 0 ? "fa_" : "fb_";
+        choice ((px + "type").toRawUTF8(), "Type", "A filter from the Attic Workshop library after the chip (A, then B). Off = bypass.");
+        knob ((px + "cut").toRawUTF8(), "Cutoff", "Cutoff.");
+        knob ((px + "res").toRawUTF8(), "Reso", "Resonance.");
+        knob ((px + "drive").toRawUTF8(), "Drive", "Drive.");
+        knob ((px + "char").toRawUTF8(), "Char", "Character: used by SEM (LP-notch-HP), Z-plane (morph), Villapaita (acid) and Avaruusradio (babble).");
+    }
+    choice ("dly_time", "Time", "Echo time: note values follow the host tempo, frames are C64 frames.");
+    knob ("dly_fb", "Feedback", "Echo feedback.");
+    knob ("dly_mix", "Mix", "Echo mix. 0 = off.");
+    knob ("dly_spread", "Ping-pong", "Above zero the echo bounces left and right.");
+    knob ("gain", "Output", "Output level.");
+
+    for (int i = 0; i < proc.getNumPrograms(); ++i) presetBox.addItem (proc.getProgramName (i), i + 1);
+    presetBox.setTextWhenNothingSelected ("Presets");
+    presetBox.setSelectedItemIndex (proc.getCurrentProgram(), dontSendNotification);
+    presetBox.onChange = [this] { if (const int id = presetBox.getSelectedId(); id > 0) { proc.setCurrentProgram (id - 1); for (auto& pn : panels) pn->refreshTexts(); } };
+    addAndMakeVisible (presetBox);
+    addStepper (presetBox);
+
+    for (int t = 0; t < ui::numThemes(); ++t) themeBox.addItem (ui::themeName (t), t + 1);
+    themeBox.setSelectedItemIndex (ui::theme(), dontSendNotification);
+    themeBox.setTooltip ("Colour theme. Saved on this computer, not in presets or projects.");
+    themeBox.onChange = [this] { ui::setTheme (themeBox.getSelectedItemIndex()); applyTheme(); };
+    addAndMakeVisible (themeBox);
+    addStepper (themeBox);
+    themeLabel.setText ("Theme", dontSendNotification);
+    themeLabel.setFont (ui::mono (11.5f));
+    addAndMakeVisible (themeLabel);
+
+    status.setFont (ui::mono (13.0f, true));
+    addAndMakeVisible (status);
+
+    selectInstr (0);
+    setSize (1240, 730);
+    applyTheme();
+    startTimerHz (20);
+}
+
+SidEditor::~SidEditor() { setLookAndFeel (nullptr); }
+
+InstrPanel::Knob& SidEditor::knob (const char* pid, const String& label, const String& tip)
+{
+    auto k = std::make_unique<InstrPanel::Knob>();
+    setupKnob (*k, *this, label, tip);
+    k->att = std::make_unique<AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, pid, k->slider);
+    byId[pid] = &k->slider;
+    knobs.push_back (std::move (k));
+    return *knobs.back();
+}
+InstrPanel::Toggle& SidEditor::toggle (const char* pid, const String& label, const String& tip)
+{
+    auto t = std::make_unique<InstrPanel::Toggle>();
+    t->button.setButtonText (label);
+    t->button.setClickingTogglesState (true);
+    t->button.setTooltip (tip);
+    addAndMakeVisible (t->button);
+    t->att = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, pid, t->button);
+    byId[pid] = &t->button;
+    toggles.push_back (std::move (t));
+    return *toggles.back();
+}
+InstrPanel::Choice& SidEditor::choice (const char* pid, const String& label, const String& tip)
+{
+    auto c = std::make_unique<InstrPanel::Choice>();
+    setupChoice (*c, *this, label, tip);
+    if (auto* p = dynamic_cast<AudioParameterChoice*> (proc.apvts.getParameter (pid))) c->box.addItemList (p->choices, 1);
+    c->att = std::make_unique<AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, pid, c->box);
+    c->box.onChange = [this] { updateTabNames(); };
+    byId[pid] = &c->box;
+    choices.push_back (std::move (c));
+    return *choices.back();
+}
+
+void SidEditor::addStepper (ComboBox& box)
+{
+    auto s = std::make_unique<Stepper>();
+    s->box = &box;
+    auto step = [b = &box] (int d)
+    {
+        const int n = b->getNumItems();
+        if (n <= 0) return;
+        const int cur = b->getSelectedItemIndex();
+        b->setSelectedItemIndex (cur < 0 ? 0 : (cur + d + n) % n, sendNotificationSync);
+    };
+    s->prev.onClick = [step] { step (-1); };
+    s->next.onClick = [step] { step (1); };
+    s->prev.setTooltip ("Previous");
+    s->next.setTooltip ("Next");
+    addAndMakeVisible (s->prev);
+    addAndMakeVisible (s->next);
+    steppers.push_back (std::move (s));
+}
+void SidEditor::placeWithSteppers (ComboBox& box, Rectangle<int> r)
+{
+    for (auto& s : steppers)
+        if (s->box == &box)
+        {
+            s->next.setBounds (r.removeFromRight (26));
+            r.removeFromRight (3);
+            s->prev.setBounds (r.removeFromRight (26));
+            r.removeFromRight (4);
+        }
+    box.setBounds (r);
+}
+
+void SidEditor::selectInstr (int i)
+{
+    current = jlimit (0, 2, i);
+    for (int k = 0; k < 3; ++k)
+    {
+        panels[k]->setVisible (k == current);
+        tabs[k].setToggleState (k == current, dontSendNotification);
+    }
+    updateTabNames();
+}
+
+void SidEditor::updateTabNames()
+{
+    const int mode = roundToInt (proc.apvts.getRawParameterValue ("mode")->load());
+    static const char* arpNames[] = { "1 \xc2\xb7 MAIN / ARP", "2 \xc2\xb7 BASS (ch 2)", "3 \xc2\xb7 LEAD (ch 3)" };
+    static const char* splitNames[] = { "1 \xc2\xb7 UPPER / ARP", "2 \xc2\xb7 LOWER / BASS", "3 \xc2\xb7 LEAD (ch 3)" };
+    static const char* polyNames[] = { "1 \xc2\xb7 POLY", "2 \xc2\xb7 (unused in POLY)", "3 \xc2\xb7 (unused in POLY)" };
+    for (int k = 0; k < 3; ++k)
+        tabs[k].setButtonText (String::fromUTF8 (mode == sd::mPoly ? polyNames[k] : mode == sd::mSplit ? splitNames[k] : arpNames[k]));
+    if (auto* c = byId["chips"]) c->setEnabled (mode == sd::mPoly);
+    if (auto* c = byId["split"]) c->setEnabled (mode == sd::mSplit);
+}
+
+void SidEditor::applyTheme()
+{
+    themeBox.setSelectedItemIndex (ui::theme(), dontSendNotification);
+    look.refresh();
+    sendLookAndFeelChange();
+    for (auto& pn : panels) pn->refreshTexts();
+    repaint();
+}
+
+void SidEditor::paint (Graphics& g)
+{
+    const auto& p = ui::base();
+    g.fillAll (p.bg);
+    // otsikko
+    const auto pa = ui::area (0);
+    g.setFont (ui::title (46.0f));
+    g.setColour (p.colored ? pa.mid : p.bright);
+    g.drawText ("SID", 16, 2, 90, 46, Justification::centredLeft);
+    g.setFont (ui::mono (11.5f));
+    g.setColour (p.mid);
+    g.drawText (String::fromUTF8 ("ARPEGGIO SYNTH \xc2\xb7 reSIDfp \xc2\xb7 v" SD_VERSION), 86, 10, 260, 14, Justification::centredLeft);
+    g.drawText ("ATTIC WORKSHOP", 86, 26, 260, 14, Justification::centredLeft);
+    g.setColour (p.dim);
+    g.drawHorizontalLine (52, 8.0f, (float) getWidth() - 8.0f);
+}
+
+void SidEditor::resized()
+{
+    auto r = getLocalBounds();
+    auto top = r.removeFromTop (52).reduced (8, 10);
+    top.removeFromLeft (330);
+    placeWithSteppers (presetBox, top.removeFromLeft (360));
+    auto th = top.removeFromRight (240);
+    themeLabel.setBounds (th.removeFromLeft (48));
+    placeWithSteppers (themeBox, th);
+
+    status.setBounds (r.removeFromBottom (28).reduced (14, 2));
+    r.reduce (8, 4);
+
+    // oikea sarake
+    auto right = r.removeFromRight (420);
+    r.removeFromRight (6);
+    auto knobRow = [this] (Rectangle<int> area, std::initializer_list<const char*> ids, int gap)
+    {
+        int x = area.getX();
+        for (auto* id : ids)
+            for (auto& k : knobs)
+                if (&k->slider == byId[id]) { placeKnob (*k, x, area.getY()); x += kKnob + gap; }
+    };
+    auto choiceOf = [this] (const char* id) -> InstrPanel::Choice* { for (auto& c : choices) if (&c->box == byId[id]) return c.get(); return nullptr; };
+
+    auto a = right.removeFromTop (150);
+    gPlay.setBounds (a);
+    {
+        auto in = a.reduced (14, 0).withTrimmedTop (22).withTrimmedBottom (8);
+        auto colA = in.removeFromLeft (120);
+        if (auto* c = choiceOf ("mode")) placeChoice (*c, colA.removeFromTop (42));
+        colA.removeFromTop (6);
+        if (auto* c = choiceOf ("model")) placeChoice (*c, colA.removeFromTop (42));
+        in.removeFromLeft (8);
+        auto colB = in.removeFromLeft (100);
+        if (auto* c = choiceOf ("video")) placeChoice (*c, colB.removeFromTop (42));
+        colB.removeFromTop (6);
+        if (auto* c = choiceOf ("quality")) placeChoice (*c, colB.removeFromTop (42));
+        in.removeFromLeft (8);
+        auto colC = in;
+        if (auto* c = choiceOf ("combined")) placeChoice (*c, colC.removeFromTop (42));
+        colC.removeFromTop (2);
+        knobRow (colC.withHeight (kKnob + kLabel), { "chips", "bend" }, 4);
+    }
+    right.removeFromTop (4);
+
+    a = right.removeFromTop (128);
+    gChip.setBounds (a);
+    {
+        auto in = a.reduced (14, 0).withTrimmedTop (22);
+        knobRow (in, { "cutoff", "reso", "curve", "vol" }, 8);
+        auto side = in.withTrimmedLeft (4 * (kKnob + 8) + 2);
+        int y = in.getY();
+        for (auto* id : { "flp", "fbp", "fhp" })
+        {
+            byId[id]->setBounds (side.getX(), y, side.getWidth(), 26);
+            y += 30;
+        }
+    }
+    right.removeFromTop (4);
+    for (int k = 0; k < 2; ++k)
+    {
+        const String px = k == 0 ? "fa_" : "fb_";
+        a = right.removeFromTop (122);
+        (k == 0 ? gPostA : gPostB).setBounds (a);
+        auto in = a.reduced (14, 0).withTrimmedTop (22);
+        if (auto* c = choiceOf ((px + "type").toRawUTF8())) placeChoice (*c, in.removeFromLeft (130).withTrimmedTop (8).withHeight (42));
+        in.removeFromLeft (8);
+        knobRow (in, { (px + "cut").toRawUTF8(), (px + "res").toRawUTF8(), (px + "drive").toRawUTF8(), (px + "char").toRawUTF8() }, 6);
+        right.removeFromTop (4);
+    }
+    a = right;
+    auto echo = a.removeFromLeft (330);
+    gEcho.setBounds (echo);
+    {
+        auto in = echo.reduced (14, 0).withTrimmedTop (22);
+        if (auto* c = choiceOf ("dly_time")) placeChoice (*c, in.removeFromLeft (96).withTrimmedTop (8).withHeight (42));
+        in.removeFromLeft (6);
+        knobRow (in, { "dly_fb", "dly_mix", "dly_spread" }, 4);
+    }
+    a.removeFromLeft (4);
+    gOut.setBounds (a);
+    knobRow (a.reduced (14, 0).withTrimmedTop (22), { "gain" }, 0);
+    // split-nuppi lähdön alle on liian ahdas: PLAY-ryhmässä on bend, split tulee lähdön viereen
+    if (auto* sl = byId["split"])
+        for (auto& k : knobs)
+            if (&k->slider == sl) placeKnob (*k, gChip.getRight() + 2000, 0);   // piiloon, näytetään alla
+
+    // vasen: välilehdet ja soitinpaneeli
+    auto tabRow = r.removeFromTop (34);
+    const int tw = (tabRow.getWidth() - 12) / 3;
+    for (int k = 0; k < 3; ++k) tabs[k].setBounds (tabRow.getX() + k * (tw + 6), tabRow.getY(), tw, 30);
+    r.removeFromTop (4);
+    for (auto& pn : panels) pn->setBounds (r);
+}
+
+void SidEditor::timerCallback()
+{
+    if (proc.getCurrentProgram() != lastProgram)
+    {
+        lastProgram = proc.getCurrentProgram();
+        presetBox.setSelectedItemIndex (lastProgram, dontSendNotification);
+    }
+    std::array<String, 6> texts;
+    for (int i = 0; i < 3; ++i) { texts[(size_t) i * 2] = proc.getText (i, true) + proc.textError (i, true); texts[(size_t) i * 2 + 1] = proc.getText (i, false) + proc.textError (i, false); }
+    if (texts != lastTexts) { lastTexts = texts; for (auto& pn : panels) pn->refreshTexts(); }
+    updateTabNames();
+
+    // tila: soivat äänet ja pohjassa olevat nuotit
+    const int mode = roundToInt (proc.apvts.getRawParameterValue ("mode")->load());
+    String s = mode == sd::mPoly ? "VOICES " : "V1/V2/V3 ";
+    const int nv = proc.shownVoices.load();
+    for (int v = 0; v < nv; ++v)
+    {
+        const int n = proc.shownNote[(size_t) v].load();
+        s << (v > 0 ? " " : "") << (n >= 0 ? sd::noteName (n).paddedRight (' ', 3) : String ("---"));
+    }
+    if (mode != sd::mPoly)
+    {
+        s << String::fromUTF8 ("   \xc2\xb7   HELD ");
+        const int hn = proc.shownHeldN.load();
+        if (hn == 0) s << "-";
+        for (int i = 0; i < hn && i < 16; ++i) s << sd::noteName (proc.shownHeld[(size_t) i].load()) << " ";
+    }
+    if (s != lastStatus) { lastStatus = s; status.setText (s, dontSendNotification); }
+    status.setColour (Label::textColourId, ui::base().bright);
+}
+
+juce::AudioProcessorEditor* SidProcessor::createEditor() { return new SidEditor (*this); }

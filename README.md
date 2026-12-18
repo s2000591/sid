@@ -1,0 +1,59 @@
+# Sid
+
+A free SID (Commodore 64) synth plugin with **arpeggios you play from the keyboard**, the way C64 music did them:
+hold a chord and the voice cycles through the notes at the 50 Hz screen rate. Only the pitch changes, so there's
+no new attack on every step. That's the sound most SID plugins miss.
+
+Sound: [reSIDfp](https://github.com/libsidplayfp/libresidfp), the accurate MOS 6581 / CSG 8580 emulation
+(nonlinear 6581 filter, measured combined waveforms, the ADSR bug). On top of it sits a C64-style music routine:
+arpeggios, wave tables, pulse sweeps and vibrato, run 50 times a second.
+
+Windows VST3 and standalone. By Attic Workshop.
+
+## Playing
+
+| Mode | What happens |
+|---|---|
+| **C64 ARP** (default) | One chip, three voices, like a C64. MIDI channel 1 → instrument 1 (hold a chord and it arpeggiates), channel 2 → instrument 2 (bass), channel 3 → instrument 3 (lead). |
+| **C64 SPLIT** | Same, but on one channel: keys below the split note play instrument 2 (bass), keys above it play the arpeggio. |
+| **POLY 3-12** | Normal polyphonic synth on 1-4 chips (3-12 voices). Chords play as chords. |
+
+**Arpeggio modes:** *Held notes* = every held key is in the arpeggio. *Chord* = one key plays a chord you write as intervals
+(`0 4 7`, `0 3 7 10 12`) or in tracker shorthand: `J47` (major) and `J37` (minor) from Impulse Tracker, `0A47` from Renoise,
+`047` from ProTracker. **Speed:** 1 frame (50 steps a second, the classic), 2, 3 … frames, or note values synced to the host tempo.
+
+## Wave table
+
+The table runs 50 times a second (Table speed slows it down). Each step is wave letters + pitch:
+
+- `T S P N` = triangle, saw, pulse, noise (combine them: `PS`), `R` = ring mod, `Y` = sync, `*` = the WAVEFORM buttons,
+  `0` = silent, `-` = gate off
+- `+n` / `-n` = semitones from the played note, `=n` = fixed MIDI note (drums), `xN` = hold for N steps
+- `|` = loop start; without it the last step stays
+
+Examples: kick `N=84 P=50 P=45 P=41 P=38 P=36`, the classic lead attack `N+24 |*`, table arpeggio `|*+0 *+4 *+7`.
+The buttons under the table insert these.
+
+## After the chip
+
+Two filters from the Attic Workshop library (Moog, MS-20, SEM, 303-style and more) in series, a ping-pong echo and an output limiter.
+All of it can be switched off for the plain chip.
+
+## Building
+
+```
+git clone --recursive https://github.com/s2000591/sid
+cmake -B build -A x64
+cmake --build build --config Release
+```
+
+Render test (plays every preset, writes demo WAVs and screenshots): `-DSD_BUILD_TESTS=ON`, then `RenderTest render`.
+
+## Licence and credits
+
+Sid is free software under the **GNU Affero General Public License v3** (see `LICENSE`).
+
+- reSIDfp / libresidfp: Dag Lem, Antti Lankila, Leandro Nini and contributors, GPL v2 or later (`lib/residfp`)
+- [JUCE](https://juce.com) under its AGPLv3 licence
+- Filters and effects: the Attic Workshop library (`lib/kirjasto`), used here under the AGPLv3
+- Fonts: IBM Plex Mono and VT323, SIL Open Font License (`Resources/`)

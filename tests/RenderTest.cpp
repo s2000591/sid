@@ -1,0 +1,224 @@
+// Offline-renderöinti oikean prosessorin läpi: kaikki esiasetukset + kuunneltavat demot WAViksi
+// ja käyttöliittymän kuvakaappaukset. SD_BUILD_TESTS=ON; ajo: RenderTest [kansio] (Linuxilla xvfb-run)
+#include <juce_audio_formats/juce_audio_formats.h>
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+#include "Presets.h"
+
+using namespace juce;
+
+namespace
+{
+const double SR = 48000.0;
+const int BLOCK = 256;
+int failures = 0;
+void check (bool ok, const String& what) { if (! ok) { ++failures; std::printf ("FAIL: %s\n", what.toRawUTF8()); } }
+
+struct Ev { double t; int ch, note; bool on; };
+
+void setParam (SidProcessor& p, const char* pid, float v)
+{
+    auto* prm = p.apvts.getParameter (pid);
+    prm->setValueNotifyingHost (prm->convertTo0to1 (v));
+}
+
+AudioBuffer<float> render (SidProcessor& proc, std::vector<Ev> ev, double seconds)
+{
+    std::stable_sort (ev.begin(), ev.end(), [] (const Ev& a, const Ev& b) { return a.t < b.t; });
+    proc.prepareToPlay (SR, BLOCK);
+    const int total = (int) (seconds * SR);
+    AudioBuffer<float> out (2, total), buf (2, BLOCK);
+    size_t e = 0;
+    for (int pos = 0; pos < total; pos += BLOCK)
+    {
+        const int len = jmin (BLOCK, total - pos);
+        buf.setSize (2, len, false, false, true);
+        MidiBuffer midi;
+        while (e < ev.size() && (int) std::lround (ev[e].t * SR) < pos + len)
+        {
+            const auto& x = ev[e++];
+            const int at = jmax (0, (int) std::lround (x.t * SR) - pos);
+            midi.addEvent (x.on ? MidiMessage::noteOn (x.ch, x.note, (uint8) 100) : MidiMessage::noteOff (x.ch, x.note), at);
+        }
+        proc.processBlock (buf, midi);
+        for (int c = 0; c < 2; ++c) out.copyFrom (c, pos, buf, c, 0, len);
+    }
+    return out;
+}
+
+void stats (const AudioBuffer<float>& b, const String& name)
+{
+    float peak = 0; double sum = 0; bool bad = false;
+    for (int c = 0; c < b.getNumChannels(); ++c)
+        for (int i = 0; i < b.getNumSamples(); ++i)
+        {
+            const float x = b.getSample (c, i);
+            if (! std::isfinite (x)) bad = true;
+            peak = jmax (peak, std::abs (x)); sum += (double) x * x;
+        }
+    const double rms = std::sqrt (sum / jmax (1, b.getNumSamples() * b.getNumChannels()));
+    std::printf ("  %-34s peak %.3f  rms %.4f\n", name.toRawUTF8(), peak, rms);
+    check (! bad, name + ": NaN/inf");
+    check (peak > 0.02f, name + ": silent");
+    check (peak <= 1.0f, name + ": clips");
+}
+
+void writeWav (const AudioBuffer<float>& b, const File& f)
+{
+    f.deleteFile();
+    WavAudioFormat wav;
+    std::unique_ptr<AudioFormatWriter> w (wav.createWriterFor (new FileOutputStream (f), SR, 2, 24, {}, 0));
+    if (w) w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
+}
+
+int presetIndex (const char* name)
+{
+    const auto& p = sd::presets();
+    for (size_t i = 0; i < p.size(); ++i) if (String (p[i].name) == name) return (int) i;
+    check (false, String ("no preset ") + name);
+    return 0;
+}
+
+// sointu (nuottilista) koko tahdin ajan
+void chord (std::vector<Ev>& ev, double t0, double len, int ch, std::initializer_list<int> notes)
+{
+    for (int n : notes) { ev.push_back ({ t0, ch, n, true }); ev.push_back ({ t0 + len - 0.02, ch, n, false }); }
+}
+void note (std::vector<Ev>& ev, double t0, double len, int ch, int n) { ev.push_back ({ t0, ch, n, true }); ev.push_back ({ t0 + len, ch, n, false }); }
+} // namespace
+
+int main (int argc, char** argv)
+{
+    ScopedJuceInitialiser_GUI gui;
+    const File dir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getCurrentWorkingDirectory().getChildFile ("render");
+    dir.createDirectory();
+
+    // 1) kaikki esiasetukset: lyhyt sointu + nuotti, ei NaN, ei hiljaisuutta, ei leikkausta
+    std::printf ("presets:\n");
+    for (int i = 0; i < (int) sd::presets().size(); ++i)
+    {
+        SidProcessor p;
+        p.setCurrentProgram (i);
+        std::vector<Ev> ev;
+        chord (ev, 0.0, 1.2, 1, { 57, 60, 64 });
+        note (ev, 1.3, 0.5, 1, 45);
+        note (ev, 1.3, 0.5, 2, 33);
+        note (ev, 1.3, 0.5, 3, 69);
+        stats (render (p, ev, 2.4), p.getProgramName (i));
+    }
+
+    // 2) demot
+    std::printf ("demos:\n");
+    const double bar = 2.0;   // 120 BPM, 4/4
+    const int prog[4][3] = { { 57, 60, 64 }, { 53, 57, 60 }, { 48, 52, 55 }, { 55, 59, 62 } };   // Am F C G
+    {
+        SidProcessor p; p.setCurrentProgram (presetIndex ("Hubbard Arp (1 frame)"));
+        std::vector<Ev> ev;
+        for (int r = 0; r < 2; ++r) for (int b = 0; b < 4; ++b) chord (ev, (r * 4 + b) * bar, bar, 1, { prog[b][0], prog[b][1], prog[b][2] });
+        auto out = render (p, ev, 8 * bar + 0.6); stats (out, "arp_hubbard_1frame"); writeWav (out, dir.getChildFile ("arp_hubbard_1frame.wav"));
+    }
+    {
+        SidProcessor p; p.setCurrentProgram (presetIndex ("Octave Arp Up-Down"));
+        std::vector<Ev> ev;
+        for (int b = 0; b < 4; ++b) chord (ev, b * bar, bar, 1, { prog[b][0], prog[b][1], prog[b][2] });
+        auto out = render (p, ev, 4 * bar + 1.0); stats (out, "arp_octave_updown"); writeWav (out, dir.getChildFile ("arp_octave_updown.wav"));
+    }
+    {
+        SidProcessor p; p.setCurrentProgram (presetIndex ("One Finger J47 (major)"));
+        std::vector<Ev> ev;
+        // J47 duurina, sitten soinnuksi vaihdetaan J37 molli kesken (tekstikenttä)
+        const int mel[] = { 60, 60, 65, 67 };
+        for (int b = 0; b < 4; ++b) note (ev, b * 0.5, 0.45, 1, mel[b]);
+        auto a = render (p, ev, 2.2);
+        p.setText (0, false, "J37");
+        auto b2 = render (p, ev, 2.2);
+        AudioBuffer<float> out (2, a.getNumSamples() + b2.getNumSamples());
+        for (int c = 0; c < 2; ++c) { out.copyFrom (c, 0, a, c, 0, a.getNumSamples()); out.copyFrom (c, a.getNumSamples(), b2, c, 0, b2.getNumSamples()); }
+        stats (out, "one_finger_J47_then_J37"); writeWav (out, dir.getChildFile ("one_finger_J47_then_J37.wav"));
+    }
+    {
+        SidProcessor p; p.setCurrentProgram (presetIndex ("PWM Moan (mono lead)"));
+        std::vector<Ev> ev;
+        // hidas melodia, legato ja glide: E A G (pitkä) F E D E
+        const double q = 0.5;
+        const std::pair<int, double> mel[] = { { 64, 2 }, { 69, 2 }, { 67, 4 }, { 65, 2 }, { 64, 2 }, { 62, 2 }, { 64, 6 } };
+        double t = 0;
+        for (auto [n, beats] : mel) { ev.push_back ({ t, 1, n, true }); ev.push_back ({ t + beats * q + 0.03, 1, n, false }); t += beats * q; }
+        auto out = render (p, ev, t + 1.5); stats (out, "pwm_moan_lead"); writeWav (out, dir.getChildFile ("pwm_moan_lead.wav"));
+    }
+    {
+        SidProcessor p; p.setCurrentProgram (presetIndex ("PWM Moan Pad (poly)"));
+        std::vector<Ev> ev;
+        for (int b = 0; b < 4; ++b) chord (ev, b * bar * 1.5, bar * 1.5, 1, { prog[b][0] - 12, prog[b][0], prog[b][1], prog[b][2] });
+        auto out = render (p, ev, 4 * bar * 1.5 + 2.5); stats (out, "pwm_moan_pad_poly"); writeWav (out, dir.getChildFile ("pwm_moan_pad_poly.wav"));
+    }
+    {
+        SidProcessor p; p.setCurrentProgram (presetIndex ("Minor 7 Filter Sweep"));
+        std::vector<Ev> ev;
+        const int roots[] = { 57, 50, 52, 57 };
+        for (int b = 0; b < 4; ++b) note (ev, b * bar, bar - 0.05, 1, roots[b]);
+        auto out = render (p, ev, 4 * bar + 1.0); stats (out, "minor7_filter_sweep"); writeWav (out, dir.getChildFile ("minor7_filter_sweep.wav"));
+    }
+    {
+        // pieni C64-kappale: arpeggio (kanava 1), basso (kanava 2) ja lead (kanava 3) samasta pluginista
+        SidProcessor p; p.setCurrentProgram (presetIndex ("Trio: Arp / Bass / Lead"));
+        std::vector<Ev> ev;
+        const double e8 = bar / 8.0;
+        for (int r = 0; r < 2; ++r)
+            for (int b = 0; b < 4; ++b)
+            {
+                const double t0 = (r * 4 + b) * bar;
+                chord (ev, t0, bar, 1, { prog[b][0] + 12, prog[b][1] + 12, prog[b][2] + 12 });
+                const int root = prog[b][0] - 12;
+                const int bass[8] = { root, root, root + 12, root, root + 7, root, root + 12, root + 10 };
+                for (int k = 0; k < 8; ++k) note (ev, t0 + k * e8, e8 * 0.7, 2, bass[k]);
+            }
+        const std::pair<int, double> lead[] = { { 76, 1.5 }, { 74, 0.5 }, { 72, 1 }, { 69, 1 }, { 72, 2 }, { 71, 2 },
+                                                { 72, 1 }, { 74, 1 }, { 76, 2 }, { 79, 1.5 }, { 77, 0.5 }, { 76, 1 }, { 74, 1 }, { 71, 4 } };
+        double t = 4 * bar;
+        for (auto [n, beats] : lead) { note (ev, t, beats * 0.5 - 0.03, 3, n); t += beats * 0.5; }
+        auto out = render (p, ev, 8 * bar + 1.0); stats (out, "trio_c64_tune"); writeWav (out, dir.getChildFile ("trio_c64_tune.wav"));
+    }
+    {
+        // rummut: kolme esiasetusta omina instansseinaan, summattuna
+        const char* names[] = { "Kick (table)", "Snare (table)", "Hi-hat (table)" };
+        const double s16 = 0.125;
+        const bool pat[3][16] = { { 1,0,0,0, 0,0,0,0, 1,0,1,0, 0,0,0,0 }, { 0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1 }, { 1,0,1,0, 1,0,1,1, 1,0,1,0, 1,0,1,1 } };
+        AudioBuffer<float> mix (2, (int) (4.5 * SR));
+        mix.clear();
+        for (int d = 0; d < 3; ++d)
+        {
+            SidProcessor p; p.setCurrentProgram (presetIndex (names[d]));
+            std::vector<Ev> ev;
+            for (int rep = 0; rep < 2; ++rep) for (int s = 0; s < 16; ++s) if (pat[d][s]) note (ev, (rep * 16 + s) * s16, 0.1, 1, 60);
+            auto out = render (p, ev, 4.5);
+            for (int c = 0; c < 2; ++c) mix.addFrom (c, 0, out, c, 0, out.getNumSamples(), 0.7f);
+        }
+        stats (mix, "drums_from_tables"); writeWav (mix, dir.getChildFile ("drums_from_tables.wav"));
+    }
+
+    // 3) kuvakaappaukset (teema on koneen asetus: vaihdetaan ja palautetaan)
+    {
+        SidProcessor p; p.setCurrentProgram (0);
+        SidEditor ed (p);
+        const int orig = sd::ui::theme();
+        struct Shot { int theme; int tab; const char* file; };
+        const Shot shots[] = { { 3, 0, "ui_c64_arp.png" }, { 3, 1, "ui_c64_bass.png" }, { 4, 2, "ui_neon_lead.png" }, { 0, 0, "ui_amber.png" } };
+        for (auto& s : shots)
+        {
+            sd::ui::setTheme (s.theme);
+            ed.applyTheme();
+            ed.selectInstr (s.tab);
+            ed.pollNow();
+            auto img = ed.createComponentSnapshot (ed.getLocalBounds(), true, 1.0f);
+            const File f = dir.getChildFile (s.file);
+            f.deleteFile();
+            FileOutputStream fo (f);
+            PNGImageFormat().writeImageToStream (img, fo);
+        }
+        sd::ui::setTheme (orig);
+    }
+
+    std::printf (failures == 0 ? "OK\n" : "%d FAILURES\n", failures);
+    return failures == 0 ? 0 : 1;
+}
