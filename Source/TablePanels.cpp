@@ -92,9 +92,10 @@ DigiSlot::DigiSlot (SidProcessor& p, int index) : proc (p), idx (index)
     play.onClick = [this] { proc.auditionDigi (idx); };
     open.onClick = [this]
     {
+        SafePointer<DigiSlot> safe (this);   // MSVC ei osaa tehdä tätä sisemmän lambdan kaappauksessa
         chooser = std::make_unique<FileChooser> ("Load a sample", File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3");
         chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles | FileBrowserComponent::canSelectMultipleItems,
-                              [safe = SafePointer<DigiSlot> (this)] (const FileChooser& fc)
+                              [safe] (const FileChooser& fc)
                               {
                                   if (safe == nullptr) return;
                                   StringArray f;
