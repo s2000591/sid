@@ -191,6 +191,25 @@ inline const std::vector<Preset>& presets()
           { { "mode", 0 }, { "chips", 1 }, { "i1_pul", 0 }, { "i1_noi", 1 }, { "i1_a", 0 }, { "i1_d", 5 }, { "i1_s", 0 },
             { "i1_r", 4 }, { "i1_arp", 0 } },
           { "N=110 |N=106", "", "" }, { "", "", "" } });
+        // --- 0.4.0: DIGI ja 2SID
+        v.push_back (Preset { "NEW Digi Drums + Arp (ch 4)",
+          { { "mode", 1 }, { "digi_src", 2 }, { "digi_rate", 8000 }, { "cutoff", 0.32f }, { "reso", 9 }, { "dirt_grit", 0.4f },
+            { "i1_pul", 1 }, { "i1_a", 0 }, { "i1_d", 6 }, { "i1_s", 10 }, { "i1_r", 5 }, { "i1_pw", 0.3f }, { "i1_pwsweep", 24 },
+            { "i1_pwmin", 0.15f }, { "i1_pwmax", 0.8f }, { "i1_pwmode", 1 }, { "i1_arp", 1 }, { "i1_arpspeed", 0 },
+            { "i2_pul", 1 }, { "i2_filt", 1 }, { "i2_d", 9 }, { "i2_s", 6 }, { "i2_r", 3 }, { "i2_pw", 0.25f }, { "i2_fenv", 0.35f },
+            { "i2_fenvtime", 180 }, { "i2_legato", 0 },
+            { "i3_pul", 0 }, { "i3_saw", 1 }, { "i3_a", 1 }, { "i3_d", 8 }, { "i3_s", 11 }, { "i3_r", 7 }, { "i3_vibdepth", 0.3f } },
+          { "", "P-12 |*", "" }, { "0 4 7", "0 4 7", "0 4 7" } });
+        v.push_back (Preset { "NEW 2SID Wide Arp",
+          { { "mode", 1 }, { "stereo", 1 }, { "detune", 9 }, { "cutoff", 0.55f }, { "reso", 8 }, { "i1_filt", 1 }, { "i1_pul", 1 },
+            { "i1_a", 0 }, { "i1_d", 4 }, { "i1_s", 12 }, { "i1_r", 8 }, { "i1_pw", 0.3f }, { "i1_pwsweep", 18 }, { "i1_pwmin", 0.12f },
+            { "i1_pwmax", 0.7f }, { "i1_pwmode", 1 }, { "i1_arp", 1 }, { "i1_arpspeed", 0 }, { "dly_mix", 0.18f } },
+          { "", "", "" }, { "", "", "" } });
+        v.push_back (Preset { "NEW 2SID Wide Lead",
+          { { "mode", 1 }, { "stereo", 1 }, { "detune", 12 }, { "model", 1 }, { "i1_pul", 1 }, { "i1_a", 1 }, { "i1_d", 8 }, { "i1_s", 12 },
+            { "i1_r", 8 }, { "i1_pw", 0.2f }, { "i1_pwsweep", 9 }, { "i1_pwmin", 0.08f }, { "i1_pwmax", 0.55f }, { "i1_pwmode", 1 },
+            { "i1_arp", 0 }, { "i1_glide", 45 }, { "i1_vibdepth", 0.25f }, { "i1_vibdelay", 350 }, { "i1_vel", 1 }, { "dly_mix", 0.2f } },
+          { "N+24 |*", "", "" }, { "", "", "" } });
         return v;
     }();
     return p;

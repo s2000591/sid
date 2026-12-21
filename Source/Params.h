@@ -27,6 +27,11 @@ inline double delayBeats (int i)
     return b[juce::jlimit (0, 8, i)];
 }
 
+inline juce::StringArray velNames() { return { "Off", "Sustain", "Filter env" }; }
+inline juce::StringArray stereoNames() { return { "Mono", "2SID stereo" }; }
+inline juce::StringArray digiSrcNames() { return { "Off", "Channel 4", "Ch 4 + C2-G2" }; }
+inline juce::StringArray digiModeNames() { return { "Kit (key = slot)", "Pitched (one slot)" }; }
+
 inline juce::String noteName (int n)
 {
     static const char* nm[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
@@ -92,6 +97,18 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     f ("dly_spread", "Echo ping-pong", 0.0f, 1.0f, 0.6f, 0.0f, 1.0f, pct);
     f ("gain", "Output", -24.0f, 12.0f, 0.0f, 0.1f, 1.0f, [] (float v, int) { return String (v, 1) + " dB"; });
 
+    // 0.4.0: oletuksilla vanhat projektit soivat kuten ennen
+    c ("stereo", "Chip output", stereoNames(), 0);
+    f ("width", "Stereo width", 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, pct);
+    f ("detune", "Chip detune", 0.0f, 50.0f, 6.0f, 0.0f, 12.0f, [] (float v, int) { return String (v, 1) + " ct"; });
+    c ("digi_src", "Digi input", digiSrcNames(), 0);
+    c ("digi_mode", "Digi mode", digiModeNames(), 0);
+    f ("digi_rate", "Digi rate", 2000.0f, 16000.0f, 8000.0f, 0.0f, 7000.0f, [] (float v, int) { return String (v / 1000.0f, 1) + " kHz"; });
+    f ("digi_level", "Digi level", 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, pct);
+    in ("digi_slot", "Digi slot", 1, kDigiSlots, 1);
+    b ("digi_gate", "Digi stops on note off", false);
+    b ("digi_boost", "Digiboost (8580)", true);
+
     // soittimet
     for (int i = 0; i < 3; ++i)
     {
@@ -128,41 +145,76 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         f (ip (i, "vibdelay"), n + "Vibrato delay", 0.0f, 1500.0f, 300.0f, 0.0f, 300.0f, ms);
         f (ip (i, "sweep"), n + "Pitch sweep", -96.0f, 96.0f, 0.0f, 0.0f, 1.0f, [] (float v, int) { return String (v, 1) + " st/s"; });
         f (ip (i, "fenv"), n + "Filter env", -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, [] (float v, int) { return String (juce::roundToInt (v * 100.0f)) + " %"; });
+        c (ip (i, "vel"), n + "Velocity to", velNames(), 0);
         f (ip (i, "fenvtime"), n + "Filter env time", 10.0f, 2000.0f, 200.0f, 0.0f, 250.0f, ms);
     }
     return { p.begin(), p.end() };
 }
 
 // apvts → moottori (äänisäie). Tekstit jäsennetään muualla.
+// Osoittimet haetaan kerran: nimillä hakeminen varasi joka lohkossa muistia yli sadasti äänisäikeessä.
+#define SD_GLOBAL_PARAMS(X) X(mode) X(chips) X(model) X(video) X(quality) X(combined) X(cutoff) X(reso) X(flp) X(fbp) X(fhp) \
+    X(vol) X(curve) X(split) X(bend) X(fa_type) X(fa_cut) X(fa_res) X(fa_drive) X(fa_char) X(fb_type) X(fb_cut) X(fb_res) \
+    X(fb_drive) X(fb_char) X(dirt_grit) X(dirt_hum) X(dirt_noise) X(dirt_tone) X(dirt_crush) X(dly_time) X(dly_fb) X(dly_mix) \
+    X(dly_spread) X(gain) X(stereo) X(width) X(detune) X(digi_src) X(digi_mode) X(digi_rate) X(digi_level) X(digi_slot) \
+    X(digi_gate) X(digi_boost)
+#define SD_INSTR_PARAMS(X) X(tri) X(saw) X(pul) X(noi) X(ring) X(sync) X(filt) X(a) X(d) X(s) X(r) X(pw) X(pwsweep) X(pwmin) \
+    X(pwmax) X(pwmode) X(arp) X(arpspeed) X(arpdir) X(arpoct) X(tblspeed) X(oct) X(fine) X(glide) X(legato) X(hr) X(hrtest) \
+    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel)
+
 struct Reader
 {
-    juce::AudioProcessorValueTreeState& s;
-    float v (const juce::String& id) const { return s.getRawParameterValue (id)->load(); }
-    int iv (const juce::String& id) const { return juce::roundToInt (v (id)); }
-    bool bv (const juce::String& id) const { return v (id) > 0.5f; }
+    struct P
+    {
+        std::atomic<float>* p = nullptr;
+        operator float() const { return p->load (std::memory_order_relaxed); }
+        int i() const { return juce::roundToInt ((float) *this); }
+        bool b() const { return (float) *this > 0.5f; }
+    };
+#define X(name) P name;
+    struct G { SD_GLOBAL_PARAMS (X) } g;
+    struct I { SD_INSTR_PARAMS (X) };
+#undef X
+    std::array<I, 3> ins;
+
+    explicit Reader (juce::AudioProcessorValueTreeState& st)
+    {
+        auto get = [&st] (const juce::String& id) { auto* p = st.getRawParameterValue (id); jassert (p != nullptr); return P { p }; };
+#define X(name) g.name = get (#name);
+        SD_GLOBAL_PARAMS (X)
+#undef X
+#define X(name) ins[(size_t) k].name = get (ip (k, #name));
+        for (int k = 0; k < 3; ++k) { SD_INSTR_PARAMS (X) }
+#undef X
+    }
 
     Global global() const
     {
-        Global g;
-        g.mode = iv ("mode"); g.chips = iv ("chips"); g.model = iv ("model"); g.ntsc = iv ("video");
-        g.quality = iv ("quality"); g.combined = iv ("combined");
-        g.cutoff = v ("cutoff"); g.reso = iv ("reso"); g.lp = bv ("flp"); g.bp = bv ("fbp"); g.hp = bv ("fhp");
-        g.vol = iv ("vol"); g.curve = v ("curve"); g.split = iv ("split"); g.bendRange = v ("bend");
-        return g;
+        Global o;
+        o.mode = g.mode.i(); o.chips = g.chips.i(); o.model = g.model.i(); o.ntsc = g.video.i();
+        o.quality = g.quality.i(); o.combined = g.combined.i();
+        o.cutoff = g.cutoff; o.reso = g.reso.i(); o.lp = g.flp.b(); o.bp = g.fbp.b(); o.hp = g.fhp.b();
+        o.vol = g.vol.i(); o.curve = g.curve; o.split = g.split.i(); o.bendRange = g.bend;
+        o.stereo = g.stereo.i() == 1; o.width = g.width; o.detune = g.detune;
+        o.digiSrc = g.digi_src.i(); o.digiPitched = g.digi_mode.i() == 1; o.digiRate = g.digi_rate; o.digiLevel = g.digi_level;
+        o.digiSlot = g.digi_slot.i() - 1; o.digiGate = g.digi_gate.b(); o.digiBoost = g.digi_boost.b();
+        return o;
     }
-    void instr (int i, Instr& in) const   // ei koske taulukkoon eikä sointuun
+    void instr (int k, Instr& in) const   // ei koske taulukkoon eikä sointuun
     {
-        in.wave = (bv (ip (i, "tri")) ? wTri : 0) | (bv (ip (i, "saw")) ? wSaw : 0) | (bv (ip (i, "pul")) ? wPulse : 0) | (bv (ip (i, "noi")) ? wNoise : 0);
-        in.ring = bv (ip (i, "ring")); in.sync = bv (ip (i, "sync")); in.filter = bv (ip (i, "filt"));
-        in.a = iv (ip (i, "a")); in.d = iv (ip (i, "d")); in.s = iv (ip (i, "s")); in.r = iv (ip (i, "r"));
-        in.pw = v (ip (i, "pw")); in.pwSweep = v (ip (i, "pwsweep")); in.pwMin = v (ip (i, "pwmin")); in.pwMax = v (ip (i, "pwmax"));
-        in.pwMode = iv (ip (i, "pwmode"));
-        in.arpMode = iv (ip (i, "arp")); in.arpSpeed = iv (ip (i, "arpspeed")); in.arpDir = iv (ip (i, "arpdir")); in.arpOct = iv (ip (i, "arpoct"));
-        in.tableSpeed = iv (ip (i, "tblspeed"));
-        in.oct = iv (ip (i, "oct")); in.fine = v (ip (i, "fine")); in.glideMs = v (ip (i, "glide"));
-        in.legato = bv (ip (i, "legato")); in.hardRestart = bv (ip (i, "hr")); in.testBit = bv (ip (i, "hrtest"));
-        in.vibDepth = v (ip (i, "vibdepth")); in.vibRate = v (ip (i, "vibrate")); in.vibDelayMs = v (ip (i, "vibdelay"));
-        in.sweep = v (ip (i, "sweep")); in.fEnv = v (ip (i, "fenv")); in.fEnvMs = v (ip (i, "fenvtime"));
+        const auto& q = ins[(size_t) k];
+        in.wave = (q.tri.b() ? wTri : 0) | (q.saw.b() ? wSaw : 0) | (q.pul.b() ? wPulse : 0) | (q.noi.b() ? wNoise : 0);
+        in.ring = q.ring.b(); in.sync = q.sync.b(); in.filter = q.filt.b();
+        in.a = q.a.i(); in.d = q.d.i(); in.s = q.s.i(); in.r = q.r.i();
+        in.pw = q.pw; in.pwSweep = q.pwsweep; in.pwMin = q.pwmin; in.pwMax = q.pwmax; in.pwMode = q.pwmode.i();
+        in.arpMode = q.arp.i(); in.arpSpeed = q.arpspeed.i(); in.arpDir = q.arpdir.i(); in.arpOct = q.arpoct.i();
+        in.tableSpeed = q.tblspeed.i();
+        in.oct = q.oct.i(); in.fine = q.fine; in.glideMs = q.glide;
+        in.legato = q.legato.b(); in.hardRestart = q.hr.b(); in.testBit = q.hrtest.b();
+        in.vibDepth = q.vibdepth; in.vibRate = q.vibrate; in.vibDelayMs = q.vibdelay;
+        in.sweep = q.sweep; in.fEnv = q.fenv; in.fEnvMs = q.fenvtime; in.velDest = q.vel.i();
     }
 };
+#undef SD_GLOBAL_PARAMS
+#undef SD_INSTR_PARAMS
 } // namespace sd

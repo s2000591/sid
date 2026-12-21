@@ -2,3 +2,4 @@ build/
 render/
 *.user
 .vs/
+__pycache__/

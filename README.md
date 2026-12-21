@@ -18,6 +18,12 @@ Windows VST3 and standalone. By Attic Workshop.
 | **C64 SPLIT** | Same, but on one channel: keys below the split note play instrument 2 (bass), keys above it play the arpeggio. |
 | **POLY 3-12** | Normal polyphonic synth on 1-4 chips (3-12 voices). Chords play as chords. |
 
+In every mode, MIDI channel 4 can play **digis** (see below), and *Chip output: 2SID stereo* adds a second chip:
+in ARP and SPLIT both chips play the same part slightly detuned, left and right; in POLY chords spread across the chips.
+
+The sustain pedal works everywhere. Velocity does nothing by default, like on the C64, but each instrument can send it to
+sustain level or the filter envelope.
+
 **Arpeggio modes:** *Held notes* = every held key is in the arpeggio. *Chord* = one key plays a chord you write as intervals
 (`0 4 7`, `0 3 7 10 12`) or in tracker shorthand: `J47` (major) and `J37` (minor) from Impulse Tracker, `0A47` from Renoise,
 `047` from ProTracker. **Speed:** 1 frame (50 steps a second, the classic), 2, 3 … frames, or note values synced to the host tempo.
@@ -43,6 +49,17 @@ It starts from the Cutoff knob. Steps: `L B H` = low/band/high pass (combine the
 Examples: sweep down `L=1900 -90x6 -25x20 |=380`, wah `LB=400 |+40x18 -40x18`, zap `L=2000 -180x6 =700`.
 Half of the classic composers analysed (Tel, Hülsbeck, Follin, Rowlands, Ouwehand, Laxity) move the cutoff almost
 constantly: see `docs/sid-analyysi.md`.
+
+Under each table its steps are shown as boxes: the playing step lights up, and clicking a box selects that step in the text.
+
+## Digis
+
+The DIGI tab plays samples the way C64 games did: by writing the chip's 4-bit volume register (`$D418`) thousands of times a
+second. The samples run through the emulated chip, so they also shake the volume of the three voices.
+
+- Turn it on with *Play from*: MIDI channel 4, or channel 4 plus the keys C2-G2 on any channel.
+- Eight slots with built-in drums. Drop your own files on them (WAV, AIFF, FLAC, OGG, MP3; first 4 seconds). They are saved in the project.
+- *Rate* 4-8 kHz is typical C64. The 8580 chip plays digis quietly; *8580 DIGIBOOST* is the classic fix.
 
 ## After the chip
 

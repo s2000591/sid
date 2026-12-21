@@ -12,7 +12,7 @@ namespace sd
 class Dirt
 {
 public:
-    void prepare (double sampleRate) { fs = sampleRate; reset(); }
+    void prepare (double sampleRate, uint32_t seed = 0x2468aceu) { fs = sampleRate; rng = seed; reset(); }
     void reset() { lp1 = lp2 = 0; hold = 0; holdAcc = 0; humPh = 0; noiseLp = 0; dc = 0; }
     // grit, hum, noise, crush 0..1; toneHz = diskantin raja (>= 20 kHz = ohi)
     void set (double grit_, double hum_, double noise_, double toneHz, double crush_)

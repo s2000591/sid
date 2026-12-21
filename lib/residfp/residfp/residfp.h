@@ -62,6 +62,9 @@ public:
      */
     ChipModel getChipModel() const;
 
+    /// Sid: restart the envelope rate counter of voice v (0-2)
+    void restartRate(int v);
+
     /**
      * Set combined waveforms strength.
      *

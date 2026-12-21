@@ -9,6 +9,7 @@
 // Tilat: POLY = kaikki nuotit soittimella 1 vapaille äänille (1–4 piiriä = 3–12 ääntä).
 //        ARP  = MIDI-kanava 2 → ääni 2 (soitin 2), kanava 3 → ääni 3 (soitin 3), muut → ääni 1 (soitin 1),
 //               jolla kaikki pohjassa olevat nuotit arpeggioituvat (Arp mode = Held).
+//               Kanava 4 = DIGI (samplet $D418:n kautta), jos se on päällä.
 //        SPLIT = kuten ARP, mutta pääkanavan nuotit jakopisteen alla menevät ääneen 2 (basso).
 #include <algorithm>
 #include <array>
@@ -18,6 +19,7 @@
 #include <vector>
 #include "residfp/residfp.h"
 #include "Table.h"
+#include "Digi.h"
 
 namespace sd
 {
@@ -28,6 +30,8 @@ constexpr int kMaxHeld = 16;
 enum Mode { mPoly = 0, mArp, mSplit };
 enum ArpMode { aOff = 0, aHeld, aChord };
 enum ArpDir { dUp = 0, dDown, dUpDown, dPlayed, dRandom };
+enum VelDest { vOff = 0, vSustain, vFilterEnv };
+enum DigiSrc { gOff = 0, gCh4, gCh4Keys };
 enum PwMode { pwOff = 0, pwBounce, pwLoop };
 
 // Arpeggion nopeusvalinnat: kehyksiä askeleelle tai nuottiarvo tempoon (neljäsosina)
@@ -58,6 +62,7 @@ struct Instr
     double sweep = 0;           // puolisäveliä sekunnissa (rummut, liu'ut)
     double fEnv = 0;            // suotimen cutoffin lisäys nuotin alussa (-1..1 koko alueesta)
     double fEnvMs = 200;        // ...ja sen paluuaika
+    int velDest = vOff;         // mihin velocity vaikuttaa
     Table table;
     FilterTable ftable;
     Chord chord;
@@ -71,6 +76,11 @@ struct Global
     bool lp = true, bp = false, hp = false;
     int split = 60;
     double bendRange = 2;
+    bool stereo = false;                       // 2SID: kaksi piiriä vasemmalle ja oikealle
+    double width = 1, detune = 6;              // 0..1; piirien viritysero sentteinä (ARP ja SPLIT)
+    int digiSrc = gOff, digiSlot = 0;
+    bool digiPitched = false, digiGate = false, digiBoost = true;
+    double digiRate = 8000, digiLevel = 1;
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -85,8 +95,9 @@ public:
         configureChips (true);
         for (auto& v : voices) v = Voice();
         for (int i = 0; i < kMaxVoices; ++i) { voices[(size_t) i].chip = i / 3; voices[(size_t) i].idx = i % 3; }
-        held.fill ({});
-        frameAcc = 0;
+        clearKeys();
+        digiPlay = {};
+        digiVal = -1;
         rng = 0x1234567u;
     }
 
@@ -95,7 +106,7 @@ public:
     {
         const bool reconf = g.model != glob.model || g.ntsc != glob.ntsc || g.quality != glob.quality
                          || g.combined != glob.combined || g.chips != glob.chips;
-        const bool modeChanged = g.mode != glob.mode || g.chips != glob.chips;
+        const bool modeChanged = g.mode != glob.mode || g.chips != glob.chips || g.stereo != glob.stereo;
         glob = g;
         glob.chips = std::clamp (glob.chips, 1, kMaxChips);
         if (reconf) configureChips (false);
@@ -105,9 +116,18 @@ public:
     const Global& global() const { return glob; }
 
     // ---- MIDI ----
-    void noteOn (int channel, int note, float /*vel*/)
+    // Jokainen nuotti muistaa, mihin osaan se meni: note off löytää perille, vaikka jakopiste tai asetukset muuttuisivat.
+    void noteOn (int channel, int note, float vel)
     {
+        const int ch = std::clamp (channel, 0, 16);
+        note = std::clamp (note, 0, 127);
+        auto& own = owner[(size_t) ch][(size_t) note];
+        pedalled[(size_t) ch][(size_t) note] = false;
+        if (toDigi (channel, note)) { own = kDigiOwner; digiNote (channel, note); return; }
         const int part = partFor (channel, note);
+        if (own > 0 && own != part + 1 && own != kDigiOwner && glob.mode != mPoly) dropNote (own - 1, note);
+        own = (int8_t) (part + 1);
+        partVel[(size_t) part] = std::clamp ((double) vel, 0.0, 1.0);
         if (glob.mode == mPoly) { polyOn (note); return; }
         auto& h = held[(size_t) part];
         h.remove (note);
@@ -116,50 +136,127 @@ public:
     }
     void noteOff (int channel, int note)
     {
-        if (glob.mode == mPoly) { polyOff (note); return; }
-        // nuotti voi olla siirtynyt jakopisteen yli kanavan vaihtuessa: poistetaan kaikista osista, joissa se on
-        for (int p = 0; p < 3; ++p)
-            if (held[(size_t) p].contains (note) && (p == partFor (channel, note) || channel <= 0))
-            {
-                held[(size_t) p].remove (note);
-                updatePart (p, false);
-            }
-        (void) channel;
+        const int ch = std::clamp (channel, 0, 16);
+        note = std::clamp (note, 0, 127);
+        const int own = owner[(size_t) ch][(size_t) note];
+        if (own == 0) return;
+        if (own == kDigiOwner)
+        {
+            owner[(size_t) ch][(size_t) note] = 0;
+            if (glob.digiGate && digiPlay.note == note) digiPlay.on = false;
+            return;
+        }
+        if (pedal[(size_t) ch]) { pedalled[(size_t) ch][(size_t) note] = true; return; }
+        endNote (ch, note);
     }
+    // sustain-pedaali (CC 64) kanavittain: nostettaessa vapautuvat nuotit, joiden kosketin on jo ylhäällä
+    void sustain (int channel, bool down)
+    {
+        const int ch = std::clamp (channel, 0, 16);
+        pedal[(size_t) ch] = down;
+        if (down) return;
+        for (int n = 0; n < 128; ++n)
+            if (pedalled[(size_t) ch][(size_t) n]) { pedalled[(size_t) ch][(size_t) n] = false; endNote (ch, n); }
+    }
+    // DIGI: paikan sample (omistaja pitää elossa); vaihtuessa soiva loppuu
+    void setDigi (int slot, const DigiSample* smp)
+    {
+        auto& d = digi[(size_t) std::clamp (slot, 0, kDigiSlots - 1)];
+        if (d != smp && digiPlay.smp == d) digiPlay = {};
+        d = smp;
+    }
+    void playDigi (int slot, int note = -1, double semis = 0)
+    {
+        slot = std::clamp (slot, 0, kDigiSlots - 1);
+        const auto* smp = digi[(size_t) slot];
+        if (smp == nullptr || smp->data.empty()) return;
+        digiPlay = {};
+        digiPlay.smp = smp; digiPlay.on = true; digiPlay.slot = slot; digiPlay.note = note;
+        digiPlay.ratio = std::pow (2.0, semis / 12.0);
+    }
+    int lastNote (int v) const { return voices[(size_t) std::clamp (v, 0, kMaxVoices - 1)].lastNote; }
+    int volumeRegister() const { return chips[0]->reg[0x18] & 15; }
+    int digiPlaying() const { return digiPlay.on ? digiPlay.slot : -1; }
     void pitchBend (double v) { bend = std::clamp (v, -1.0, 1.0); }   // -1..1
     void modWheel (double v) { mod = std::clamp (v, 0.0, 1.0); }
     void allNotesOff (bool hard = false)
     {
-        held.fill ({});
+        clearKeys();
+        digiPlay.on = false;
         for (auto& v : voices)
         {
             v.notes.clear();
-            if (v.active) { v.gate = false; v.releasing = true; }
+            v.collapseIn = 0;
+            if (v.active) { v.gate = false; v.releasing = true; v.pendingGate = 0; }
             if (hard) { v.active = false; v.releasing = false; }
         }
-        if (hard) for (auto& c : chips) c->sid.reset();
+        if (hard)
+            for (auto& c : chips)
+            {
+                c->sid.reset();
+                c->reg.fill (0);
+                c->written.fill (-1);   // piirin rekisterit nollautuivat: kaikki kirjoitetaan uudelleen (muuten voimakkuus jäi nollaan)
+                c->ftInstr = -1; c->fsweep = 0;
+            }
     }
 
     // ---- ääni ----
-    // out: mono, n näytettä. bpm arpeggion tempotahdistukseen.
-    void process (float* out, int n, double bpmIn)
+    // outL, outR: n näytettä (monona samat). bpm arpeggion tempotahdistukseen.
+    void process (float* outL, float* outR, int n, double bpmIn)
     {
         bpm = bpmIn > 1.0 ? bpmIn : 120.0;
         const double frameRate = clockHz() / (glob.ntsc ? 17095.0 : 19656.0);
         const double framePeriod = fs / frameRate;
+        const int nv = activeVoices();
         int pos = 0;
         while (pos < n)
         {
-            const int len = std::min (kSub, n - pos);
-            // kehykset tämän alilohkon alkuun
-            frameAcc += len;
-            while (frameAcc >= framePeriod) { frameAcc -= framePeriod; frameTick (frameRate); }
+            int len = std::min (kSub, n - pos);
+            for (int i = 0; i < nv; ++i) if (voices[(size_t) i].pendingGate > 0) len = std::min (len, voices[(size_t) i].pendingGate);
+            // kehykset: jokaisella äänellä on oma kello, joka alkaa nuotista. Taulukon ensimmäinen askel on siis aina yhtä pitkä.
+            for (int i = 0; i < nv; ++i)
+            {
+                auto& v = voices[(size_t) i];
+                if (! v.active) continue;
+                v.frameAcc += len;
+                while (v.frameAcc >= framePeriod) { v.frameAcc -= framePeriod; voiceFrame (v, frameRate); }
+            }
+            for (int ci = 0; ci < activeChips(); ++ci)
+            {
+                auto& c = *chips[(size_t) ci];
+                c.frameAcc += len;
+                while (c.frameAcc >= framePeriod) { c.frameAcc -= framePeriod; chipFrame (c, frameRate); }
+            }
+            collapseTick (len);
             arpTick (len, framePeriod);
-            pendingTick();
+            digiTick (len);
             writeAll();
-            render (out + pos, len);
+            render (outL + pos, outR + pos, len);
+            for (int i = 0; i < nv; ++i)
+            {
+                auto& v = voices[(size_t) i];
+                if (v.pendingGate > 0 && (v.pendingGate -= len) <= 0)
+                {
+                    v.pendingGate = 0;
+                    if (! v.releasing) { v.gate = true; chips[(size_t) v.chip]->sid.restartRate (v.idx); }
+                }
+            }
             pos += len;
         }
+    }
+
+    // käyttöliittymälle: taulukoiden soiva askel (-1 = ei soi)
+    int tablePos (int i) const
+    {
+        const auto* v = shownVoice (i);
+        return v != nullptr && instr[(size_t) i].table.count > 0 ? v->tPos : -1;
+    }
+    int filterPos (int i) const
+    {
+        const auto* v = shownVoice (i);
+        if (v == nullptr) return -1;
+        const auto& c = *chips[(size_t) v->chip];
+        return c.ftInstr == i && instr[(size_t) i].ftable.count > 0 ? c.ftPos : -1;
     }
 
     // käyttöliittymälle: soiva arpeggion nuotti (äänisäie kirjoittaa)
@@ -171,16 +268,22 @@ public:
     int numHeld (int part) const { return held[(size_t) std::clamp (part, 0, 2)].n; }
     int heldNote (int part, int i) const { return held[(size_t) std::clamp (part, 0, 2)].v[(size_t) std::clamp (i, 0, kMaxHeld - 1)]; }
     bool voiceGate (int v) const { return voices[(size_t) std::clamp (v, 0, kMaxVoices - 1)].gate; }
-    int activeVoices() const { return glob.mode == mPoly ? glob.chips * 3 : 3; }
+    int activeChips() const { return glob.mode == mPoly ? glob.chips : glob.stereo ? 2 : 1; }
+    int activeVoices() const { return activeChips() * 3; }
+    bool isStereo() const { return glob.stereo && activeChips() > 1; }
 
 private:
     static constexpr int kSub = 32;   // alilohko: MIDI ja arpeggio tällä tarkkuudella (~0,7 ms)
+    static constexpr int8_t kDigiOwner = 9;
+    static constexpr double kRestartMs = 1.3;   // hard restart: gate pois näin kauan
+    static constexpr double kCollapseMs = 60;   // arpeggion nuotit irtoavat vasta tämän jälkeen (häntä soi sointuna)
 
     struct Chip
     {
         reSIDfp::residfp sid;
         std::array<int, 25> reg {}, written {};
         double fsweep = 0, fsweepDecay = 0;
+        double frameAcc = 0, curveSet = -1;
         // suodintaulukko: viimeksi soitetun suodatetun soittimen taulukko ohjaa piirin suodinta
         int ftInstr = -1, ftPos = 0, ftTick = 0, ftRep = 0, ftMode = -1, ftReso = -1;
         double ftCut = 0;
@@ -213,7 +316,9 @@ private:
         int frames = 0;
         double pw = 2048; int pwDir = 1;
         double sweepOff = 0, vibPh = 0;
-        int pendingGate = 0;            // hard restart: monenko alilohkon päästä gate päälle
+        int pendingGate = 0;            // hard restart: monenko näytteen päästä gate päälle
+        int collapseIn = 0;             // irrotetut nuotit poistuvat arpeggiosta näin monen näytteen päästä
+        double frameAcc = 0, vel = 1;
         int relFrames = 0;
         uint32_t age = 0;
     };
@@ -229,6 +334,7 @@ private:
             c->sid.setSamplingParameters (clockHz(), glob.quality == 0 ? reSIDfp::RESAMPLE : reSIDfp::DECIMATE, fs);
             if (reset) c->sid.reset();
             c->written.fill (-1);
+            c->curveSet = -1;
             c->buf.assign (kSub + 16, 0);
         }
     }
@@ -242,17 +348,83 @@ private:
                 c.written[(size_t) r] = c.reg[(size_t) r];
             }
     }
-    void render (float* out, int n)
+    void render (float* outL, float* outR, int n)
     {
-        std::fill (out, out + n, 0.0f);
-        const int nc = glob.mode == mPoly ? glob.chips : 1;
+        std::fill (outL, outL + n, 0.0f);
+        std::fill (outR, outR + n, 0.0f);
+        const int nc = activeChips();
+        const bool st = isStereo();
+        const float w = (float) std::clamp (glob.width, 0.0, 1.0);
         for (int ci = 0; ci < nc; ++ci)
         {
             auto& c = *chips[(size_t) ci];
             flush (c);
-            c.sid.clock (c.buf.data(), n);
-            for (int i = 0; i < n; ++i) out[i] += (float) c.buf[(size_t) i] * (1.0f / 32768.0f);
+            const bool ext = glob.digiSrc != gOff && glob.model == 1 && glob.digiBoost;
+            c.sid.input (ext ? -32000 : 0);   // digiboost: tasajännite EXT IN -tuloon, kuten 8580-koneisiin tehtiin
+            // DIGI kirjoittaa $D418:n kesken alilohkon
+            int done = 0;
+            if (digiOnChip (ci))
+                for (int k = 0; k < digiEvN; ++k)
+                {
+                    const auto& e = digiEv[(size_t) k];
+                    if (e.at > done) { c.sid.clock (c.buf.data() + done, e.at - done); done = e.at; }
+                    const int r = (c.reg[0x18] & 0xf0) | e.val;
+                    c.reg[0x18] = c.written[0x18] = r;
+                    c.sid.write (0x18, (unsigned char) r);
+                }
+            if (done < n) c.sid.clock (c.buf.data() + done, n - done);
+            // ARP/SPLIT: sama soitto kahdella piirillä, summa pitää yhden piirin tason. POLY: piirit vuorotellen laidoille.
+            float gl = 1, gr = 1;
+            if (st)
+            {
+                const float near = glob.mode == mPoly ? 1.0f : 0.5f * (1.0f + w), far = glob.mode == mPoly ? 1.0f - w : 0.5f * (1.0f - w);
+                gl = (ci & 1) == 0 ? near : far;
+                gr = (ci & 1) == 0 ? far : near;
+            }
+            for (int i = 0; i < n; ++i)
+            {
+                const float x = (float) c.buf[(size_t) i] * (1.0f / 32768.0f);
+                outL[i] += x * gl; outR[i] += x * gr;
+            }
         }
+    }
+
+    // ---- DIGI ----
+    bool digiOnChip (int ci) const { return ci == 0 || (ci == 1 && isStereo()); }
+    bool toDigi (int channel, int note) const
+    {
+        if (glob.digiSrc == gOff) return false;
+        return channel == 4 || (glob.digiSrc == gCh4Keys && note >= kDigiBaseNote && note < kDigiBaseNote + kDigiSlots);
+    }
+    void digiNote (int channel, int note)
+    {
+        if (glob.digiPitched && channel == 4) playDigi (glob.digiSlot, note, note - 60);
+        else playDigi ((((note - kDigiBaseNote) % kDigiSlots) + kDigiSlots) % kDigiSlots, note);
+    }
+    // alilohkon rekisterikirjoitukset valitulla näytetaajuudella; lopuksi voimakkuus palaa nupin arvoon
+    void digiTick (int len)
+    {
+        digiEvN = 0;
+        auto put = [this] (int at, int val) { if (val != digiVal && digiEvN < (int) digiEv.size()) { digiEv[(size_t) digiEvN++] = { at, val < 0 ? std::clamp (glob.vol, 0, 15) : val }; digiVal = val; } };
+        if (! digiPlay.on || digiPlay.smp == nullptr) { put (0, -1); return; }
+        const double step = std::max (1.0, fs / std::clamp (glob.digiRate, 1000.0, 22050.0));
+        const auto& d = digiPlay.smp->data;
+        const double inc = digiPlay.smp->rate / fs * step * digiPlay.ratio;
+        while (digiPlay.next < len)
+        {
+            const int at = std::clamp ((int) digiPlay.next, 0, len - 1);
+            const auto i0 = (size_t) digiPlay.pos;
+            if (i0 >= d.size()) { digiPlay.on = false; put (at, -1); return; }
+            // kirjoitusten välin keskiarvo: vaimentaa laskostumista ennen neljän bitin pyöristystä
+            const size_t cnt = std::min (d.size() - i0, (size_t) std::clamp (inc, 1.0, 64.0));
+            double sum = 0;
+            for (size_t k = 0; k < cnt; ++k) sum += d[i0 + k];
+            const double x = sum / (double) cnt / 127.0;
+            put (at, std::clamp ((int) std::lround (7.5 + 7.5 * std::clamp (glob.digiLevel, 0.0, 1.0) * x), 0, 15));
+            digiPlay.pos += inc;
+            digiPlay.next += step;
+        }
+        digiPlay.next -= len;
     }
 
     // ---- MIDI-reititys ----
@@ -264,15 +436,50 @@ private:
         if (glob.mode == mSplit && note < glob.split) return 1;
         return 0;
     }
+    void clearKeys()
+    {
+        held.fill ({});
+        for (auto& a : owner) a.fill (0);
+        for (auto& a : pedalled) a.fill (false);
+        pedal.fill (false);
+    }
+    void endNote (int ch, int note)
+    {
+        const int own = owner[(size_t) ch][(size_t) note];
+        owner[(size_t) ch][(size_t) note] = 0;
+        if (own <= 0 || own == kDigiOwner) return;
+        if (glob.mode == mPoly) polyOff (note); else dropNote (own - 1, note);
+    }
+    void dropNote (int part, int note)
+    {
+        auto& h = held[(size_t) part];
+        if (! h.contains (note)) return;
+        h.remove (note);
+        updatePart (part, false);
+    }
+    const Voice* shownVoice (int i) const
+    {
+        const Voice* best = nullptr;
+        if (glob.mode != mPoly) best = &voices[(size_t) std::clamp (i, 0, 2)];
+        else if (i == 0) for (int k = 0; k < glob.chips * 3; ++k) if (voices[(size_t) k].active && (best == nullptr || voices[(size_t) k].age > best->age)) best = &voices[(size_t) k];
+        return best != nullptr && best->active && (best->gate || best->pendingGate > 0 || best->relFrames < 50) ? best : nullptr;
+    }
     void polyOn (int note)
     {
         const int nv = glob.chips * 3;
         int best = -1;
-        for (int i = 0; i < nv; ++i) if (voices[(size_t) i].notes.n == 0 && ! voices[(size_t) i].active) { best = i; break; }
+        for (int i = 0; i < nv; ++i) if (voices[(size_t) i].notes.contains (note)) { best = i; break; }   // sama nuotti uudelleen (pedaali)
+        // stereona vapaat äänet otetaan piireiltä vuorotellen, jotta sointu jakautuu laidoille
+        if (best < 0) for (int k = 0; k < nv; ++k)
+        {
+            const int i = glob.stereo ? (k % glob.chips) * 3 + k / glob.chips : k;
+            if (voices[(size_t) i].notes.n == 0 && ! voices[(size_t) i].active) { best = i; break; }
+        }
         if (best < 0) for (int i = 0; i < nv; ++i) if (voices[(size_t) i].notes.n == 0) { if (best < 0 || voices[(size_t) i].age < voices[(size_t) best].age) best = i; }
         if (best < 0) { best = 0; for (int i = 1; i < nv; ++i) if (voices[(size_t) i].age < voices[(size_t) best].age) best = i; }
         auto& v = voices[(size_t) best];
         v.instr = 0;
+        v.vel = partVel[0];
         v.notes.clear();
         v.notes.push (note);
         trigger (v, true);
@@ -285,25 +492,42 @@ private:
             if (v.notes.contains (note)) { v.notes.remove (note); if (v.notes.n == 0) release (v); }
         }
     }
-    // osan nuotit muuttuivat: päivitetään osan ääni (osa p = ääni p piirillä 0)
+    // osan nuotit muuttuivat: päivitetään osan ääni (osa p = ääni p piirillä 0, 2SID:ssä myös piirillä 1)
     void updatePart (int p, bool added)
     {
-        auto& v = voices[(size_t) p];
+        for (int ci = 0; ci < activeChips(); ++ci) updatePartVoice (voices[(size_t) (ci * 3 + p)], p, added, false);
+    }
+    void updatePartVoice (Voice& v, int p, bool added, bool collapse)
+    {
         v.instr = p;
         const auto& in = instr[(size_t) p];
         const auto& h = held[(size_t) p];
         const bool wasSilent = v.notes.n == 0;
-        if (h.n == 0) { v.notes.clear(); release (v); return; }
+        // kaikki irti: arpeggion sävelet jäävät kiertämään release-ajaksi
+        if (h.n == 0) { v.notes.clear(); v.collapseIn = 0; release (v); return; }
+        // osa irti: odotetaan hetki, koska sormet eivät nouse yhtä aikaa
+        if (! added && ! collapse && in.arpMode == aHeld && ! wasSilent) { v.collapseIn = std::max (1, (int) (kCollapseMs * 0.001 * fs)); return; }
+        v.collapseIn = 0;
         v.notes.clear();
         if (in.arpMode == aHeld) for (int i = 0; i < h.n; ++i) v.notes.push (h.v[(size_t) i]);
         else v.notes.push (h.last());   // mono: viimeisin nuotti
-        if (wasSilent || ! v.gate) { trigger (v, true); return; }
+        if (added) v.vel = partVel[(size_t) p];
+        if (wasSilent || (! v.gate && v.pendingGate == 0)) { if (added || ! v.tGateOff) trigger (v, true); return; }
         // soi jo: legato (ei uutta verhokäyrää) tai uusi isku monotilassa
         if (in.arpMode == aHeld && h.n > 1) { rebuildSeq (v, false); return; }
         if (added && ! in.legato) { trigger (v, true); return; }
         rebuildSeq (v, false);
         v.target = (double) v.notes.last();
         if (in.glideMs <= 0) v.cur = v.target;
+    }
+    void collapseTick (int len)
+    {
+        if (glob.mode == mPoly) return;
+        for (int i = 0; i < activeVoices(); ++i)
+        {
+            auto& v = voices[(size_t) i];
+            if (v.collapseIn > 0 && (v.collapseIn -= len) <= 0) { v.collapseIn = 0; updatePartVoice (v, v.idx, false, true); }
+        }
     }
 
     // ---- nuotin alku ja loppu ----
@@ -318,8 +542,14 @@ private:
         if (! slide) v.cur = v.target;
         if (resetTable) { v.tPos = 0; v.tTick = 0; v.tRep = 0; v.tGateOff = false; v.frames = 0; v.sweepOff = 0; v.vibPh = 0; }
         v.pw = in.pw * 4095.0; v.pwDir = 1;
+        // kehyskello ja arpeggio alkavat siitä, kun gate aukeaa
+        const int restart = in.hardRestart ? std::max (1, (int) std::lround (kRestartMs * 0.001 * fs)) : 0;
+        v.frameAcc = -restart;
+        v.arpAcc = -restart;
         auto& c = *chips[(size_t) v.chip];
-        if (in.filter && in.fEnv != 0) { c.fsweep = in.fEnv * 2047.0; c.fsweepDecay = in.fEnvMs; }
+        const double fEnv = in.fEnv * (in.velDest == vFilterEnv ? v.vel : 1.0);
+        if (in.filter && (fEnv != 0 || in.ftable.count > 0)) c.frameAcc = -restart;
+        if (in.filter && in.fEnv != 0) { c.fsweep = fEnv * 2047.0; c.fsweepDecay = in.fEnvMs; }
         if (in.filter && in.ftable.count > 0)
         {
             c.ftInstr = v.instr; c.ftPos = 0; c.ftTick = 0; c.ftRep = 0; c.ftMode = -1; c.ftReso = -1;
@@ -333,7 +563,9 @@ private:
             wr (c, base + 5, 0); wr (c, base + 6, 0);
             wr (c, base + 4, c.reg[(size_t) base + 4] & ~1);
             v.gate = false;
-            v.pendingGate = 2;
+            v.pendingGate = restart;
+            flush (c);
+            c.sid.restartRate (v.idx);   // nopea release (R=0) alkaa heti
         }
         else
         {
@@ -393,7 +625,8 @@ private:
     }
     void stepArp (Voice& v, int dir)
     {
-        if (dir == dRandom) { rng = rng * 1664525u + 1013904223u; v.seqPos = (int) ((rng >> 8) % (uint32_t) v.seqN); }
+        if (dir == dRandom && glob.mode != mPoly && v.chip > 0) v.seqPos = voices[(size_t) v.idx].seqPos % v.seqN;   // 2SID: sama sävel molemmilla
+        else if (dir == dRandom) { rng = rng * 1664525u + 1013904223u; v.seqPos = (int) ((rng >> 8) % (uint32_t) v.seqN); }
         else if (dir == dUpDown)
         {
             if (v.seqN > 1)
@@ -407,13 +640,9 @@ private:
     }
 
     // ---- kehys: taulukot ja modulaatiot ----
-    void frameTick (double frameRate)
+    void voiceFrame (Voice& v, double frameRate)
     {
-        const int nv = activeVoices();
-        for (int i = 0; i < nv; ++i)
         {
-            auto& v = voices[(size_t) i];
-            if (! v.active) continue;
             const auto& in = instr[(size_t) v.instr];
             ++v.frames;
             // taulukko
@@ -444,6 +673,7 @@ private:
                 }
                 else if (v.pw > hi) v.pw = lo;
             }
+            else if (in.pwMode == pwOff) v.pw = in.pw * 4095.0;   // nuppi vaikuttaa soivaan nuottiin
             // glide, pyyhkäisy ja vibrato
             if (in.glideMs > 0)
             {
@@ -457,10 +687,11 @@ private:
             // vapautunut ääni hiljenee verhokäyrän mukaan; pidetään auki release-ajan + taulukon ajan
             if (v.releasing && v.frames > 0 && ++v.relFrames > (int) (frameRate * 12.0)) { v.active = false; v.releasing = false; }
         }
-        // suotimen pyyhkäisy ja suodintaulukko
-        for (auto& cp : chips)
+    }
+    // suotimen pyyhkäisy ja suodintaulukko
+    void chipFrame (Chip& c, double frameRate)
+    {
         {
-            auto& c = *cp;
             if (c.ftInstr >= 0)
             {
                 const auto& in = instr[(size_t) c.ftInstr];
@@ -487,21 +718,11 @@ private:
             }
         }
     }
-    void pendingTick()
-    {
-        const int nv = activeVoices();
-        for (int i = 0; i < nv; ++i)
-        {
-            auto& v = voices[(size_t) i];
-            if (v.pendingGate > 0 && --v.pendingGate == 0 && ! v.releasing) v.gate = true;
-        }
-    }
-
     // ---- rekisterit ----
     void writeAll()
     {
         const int nv = activeVoices();
-        const int nc = glob.mode == mPoly ? glob.chips : 1;
+        const int nc = activeChips();
         for (int ci = 0; ci < nc; ++ci)
         {
             auto& c = *chips[(size_t) ci];
@@ -522,12 +743,17 @@ private:
             wr (c, 0x15, cut & 7);
             wr (c, 0x16, cut >> 3);
             wr (c, 0x17, (reso << 4) | route);
-            wr (c, 0x18, (mode << 4) | std::clamp (glob.vol, 0, 15));
+            const bool dg = digiOnChip (ci) && (digiVal >= 0 || digiEvN > 0);
+            wr (c, 0x18, (mode << 4) | (dg ? c.reg[0x18] & 15 : std::clamp (glob.vol, 0, 15)));   // soiva DIGI omistaa voimakkuuden
         }
-        for (auto& cp : chips)
+        // käyrän vaihto laskee suotimen taulukon uudelleen (raskas): vain kun nuppi on liikkunut
+        for (int ci = 0; ci < nc; ++ci)
         {
-            cp->sid.setFilter6581Curve (glob.curve);
-            cp->sid.setFilter8580Curve (glob.curve);
+            auto& c = *chips[(size_t) ci];
+            if (c.curveSet == glob.curve) continue;
+            c.curveSet = glob.curve;
+            c.sid.setFilter6581Curve (glob.curve);
+            c.sid.setFilter8580Curve (glob.curve);
         }
     }
     // suodintaulukon askel: uusi askel (enter) asettaa tilan/resonanssin/cutoffin, muutos tehdään joka tikillä
@@ -568,6 +794,7 @@ private:
             if (depth > 0 && v.frames >= vdel) note += depth * std::sin (2.0 * 3.14159265358979 * v.vibPh);
         }
         note += v.sweepOff;
+        if (glob.stereo && glob.mode != mPoly) note += (v.chip == 0 ? -0.005 : 0.005) * glob.detune;
         v.lastNote = (int) std::lround (baseNote);
         const double hz = 440.0 * std::pow (2.0, (note - 69.0) / 12.0);
         const int f = std::clamp ((int) std::lround (hz * 16777216.0 / clockHz()), 0, 65535);
@@ -578,14 +805,15 @@ private:
         wr (c, base + 3, pw >> 8);
         if (v.pendingGate == 0 || ! in.hardRestart)
         {
+            const int sus = in.velDest == vSustain ? (int) std::lround (in.s * (0.2 + 0.8 * v.vel)) : in.s;
             wr (c, base + 5, (std::clamp (in.a, 0, 15) << 4) | std::clamp (in.d, 0, 15));
-            wr (c, base + 6, (std::clamp (in.s, 0, 15) << 4) | std::clamp (in.r, 0, 15));
+            wr (c, base + 6, (std::clamp (sus, 0, 15) << 4) | std::clamp (in.r, 0, 15));
         }
         const bool test = in.hardRestart && in.testBit && v.pendingGate > 0;
         wr (c, base + 4, (wave & 0xfe) | (v.gate ? 1 : 0) | (test ? 0x08 : 0));
     }
 
-    double fs = 48000, bpm = 120, frameAcc = 0;
+    double fs = 48000, bpm = 120;
     double bend = 0, mod = 0;
     uint32_t rng = 1, ageCounter = 0;
     Global glob;
@@ -593,5 +821,16 @@ private:
     std::array<std::unique_ptr<Chip>, kMaxChips> chips;
     std::array<Voice, kMaxVoices> voices;
     std::array<NoteList, 3> held;
+    std::array<double, 3> partVel { 1, 1, 1 };
+    std::array<std::array<int8_t, 128>, 17> owner {};     // kanava, nuotti → osa + 1 (0 = ei pohjassa)
+    std::array<std::array<bool, 128>, 17> pedalled {};
+    std::array<bool, 17> pedal {};
+    // DIGI
+    struct DigiPlay { const DigiSample* smp = nullptr; bool on = false; int slot = 0, note = -1; double pos = 0, next = 0, ratio = 1; };
+    struct DigiEvent { int at = 0, val = 0; };
+    std::array<const DigiSample*, kDigiSlots> digi {};
+    DigiPlay digiPlay;
+    std::array<DigiEvent, kSub + 2> digiEv {};
+    int digiEvN = 0, digiVal = -1;
 };
 } // namespace sd
