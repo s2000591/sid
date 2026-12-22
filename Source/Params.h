@@ -27,6 +27,7 @@ inline double delayBeats (int i)
     return b[juce::jlimit (0, 8, i)];
 }
 
+inline juce::StringArray pwNoteNames() { return { "Restart", "Keep running" }; }
 inline juce::StringArray velNames() { return { "Off", "Sustain", "Filter env" }; }
 inline juce::StringArray stereoNames() { return { "Mono", "2SID stereo" }; }
 inline juce::StringArray digiSrcNames() { return { "Off", "Channel 4", "Ch 4 + C2-G2" }; }
@@ -129,6 +130,8 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         f (ip (i, "pwmin"), n + "PW min", 0.01f, 0.99f, 0.1f, 0.0f, 1.0f, pct);
         f (ip (i, "pwmax"), n + "PW max", 0.01f, 0.99f, 0.9f, 0.0f, 1.0f, pct);
         c (ip (i, "pwmode"), n + "PW mode", pwModeNames(), 0);
+        c (ip (i, "pwnote"), n + "PW on new note", pwNoteNames(), 0);
+        f (ip (i, "scoop"), n + "Scoop", -12.0f, 12.0f, 0.0f, 0.0f, 1.0f, [] (float v, int) { return String (v, 1) + " st"; });
         c (ip (i, "arp"), n + "Arp mode", arpModeNames(), i == 0 ? 1 : 0);
         c (ip (i, "arpspeed"), n + "Arp speed", arpSpeedNames(), 0);
         c (ip (i, "arpdir"), n + "Arp direction", arpDirNames(), 0);
@@ -160,7 +163,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     X(digi_gate) X(digi_boost)
 #define SD_INSTR_PARAMS(X) X(tri) X(saw) X(pul) X(noi) X(ring) X(sync) X(filt) X(a) X(d) X(s) X(r) X(pw) X(pwsweep) X(pwmin) \
     X(pwmax) X(pwmode) X(arp) X(arpspeed) X(arpdir) X(arpoct) X(tblspeed) X(oct) X(fine) X(glide) X(legato) X(hr) X(hrtest) \
-    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel)
+    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel) X(pwnote) X(scoop)
 
 struct Reader
 {
@@ -206,7 +209,7 @@ struct Reader
         in.wave = (q.tri.b() ? wTri : 0) | (q.saw.b() ? wSaw : 0) | (q.pul.b() ? wPulse : 0) | (q.noi.b() ? wNoise : 0);
         in.ring = q.ring.b(); in.sync = q.sync.b(); in.filter = q.filt.b();
         in.a = q.a.i(); in.d = q.d.i(); in.s = q.s.i(); in.r = q.r.i();
-        in.pw = q.pw; in.pwSweep = q.pwsweep; in.pwMin = q.pwmin; in.pwMax = q.pwmax; in.pwMode = q.pwmode.i();
+        in.pw = q.pw; in.pwSweep = q.pwsweep; in.pwMin = q.pwmin; in.pwMax = q.pwmax; in.pwMode = q.pwmode.i(); in.pwKeep = q.pwnote.i() == 1; in.scoop = q.scoop;
         in.arpMode = q.arp.i(); in.arpSpeed = q.arpspeed.i(); in.arpDir = q.arpdir.i(); in.arpOct = q.arpoct.i();
         in.tableSpeed = q.tblspeed.i();
         in.oct = q.oct.i(); in.fine = q.fine; in.glideMs = q.glide;

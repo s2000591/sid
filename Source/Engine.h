@@ -52,6 +52,7 @@ struct Instr
     int a = 0, d = 8, s = 10, r = 6;
     double pw = 0.5, pwSweep = 0.0, pwMin = 0.1, pwMax = 0.9;   // pw 0..1, sweep = yksikköä (0..4095) kehyksessä
     int pwMode = pwOff;
+    bool pwKeep = false;        // pulssi jatkaa nuotista toiseen (Hubbard); muuten jokainen nuotti alkaa alusta (Tel, Galway)
     int arpMode = aHeld, arpSpeed = 0, arpDir = dUp, arpOct = 1;
     int tableSpeed = 1;
     int oct = 0;
@@ -60,11 +61,13 @@ struct Instr
     bool legato = true, hardRestart = true, testBit = false;   // testBit: hard restart myös testibitillä (Hülsbeck, Laxity)
     double vibDepth = 0, vibRate = 5, vibDelayMs = 300;   // vibDepth puolisävelinä
     double sweep = 0;           // puolisäveliä sekunnissa (rummut, liu'ut)
+    double scoop = 0;           // nuotti alkaa näin monta puolisäveltä sivusta ja liukuu kohdalleen
     double fEnv = 0;            // suotimen cutoffin lisäys nuotin alussa (-1..1 koko alueesta)
     double fEnvMs = 200;        // ...ja sen paluuaika
     int velDest = vOff;         // mihin velocity vaikuttaa
     Table table;
     FilterTable ftable;
+    PulseTable ptable;
     Chord chord;
 };
 
@@ -95,6 +98,7 @@ public:
         configureChips (true);
         for (auto& v : voices) v = Voice();
         for (int i = 0; i < kMaxVoices; ++i) { voices[(size_t) i].chip = i / 3; voices[(size_t) i].idx = i % 3; }
+        assignInstruments();
         clearKeys();
         digiPlay = {};
         digiVal = -1;
@@ -190,6 +194,7 @@ public:
             if (v.active) { v.gate = false; v.releasing = true; v.pendingGate = 0; }
             if (hard) { v.active = false; v.releasing = false; }
         }
+        if (hard) assignInstruments();
         if (hard)
             for (auto& c : chips)
             {
@@ -205,7 +210,7 @@ public:
     void process (float* outL, float* outR, int n, double bpmIn)
     {
         bpm = bpmIn > 1.0 ? bpmIn : 120.0;
-        const double frameRate = clockHz() / (glob.ntsc ? 17095.0 : 19656.0);
+        const double frameRate = frameHz();
         const double framePeriod = fs / frameRate;
         const int nv = activeVoices();
         int pos = 0;
@@ -251,6 +256,14 @@ public:
         const auto* v = shownVoice (i);
         return v != nullptr && instr[(size_t) i].table.count > 0 ? v->tPos : -1;
     }
+    int pulsePos (int i) const
+    {
+        const auto* v = shownVoice (i);
+        return v != nullptr && instr[(size_t) i].ptable.count > 0 && ! v->pDone ? v->pPos : -1;
+    }
+    // testeille: äänen rekisterit sellaisina kuin ne piirille kirjoitetaan
+    int pulseRegister (int v) const { const auto& c = *chips[(size_t) (v / 3)]; const int b = (v % 3) * 7; return c.reg[(size_t) b + 2] | (c.reg[(size_t) b + 3] << 8); }
+    int freqRegister (int v) const { const auto& c = *chips[(size_t) (v / 3)]; const int b = (v % 3) * 7; return c.reg[(size_t) b] | (c.reg[(size_t) b + 1] << 8); }
     int filterPos (int i) const
     {
         const auto* v = shownVoice (i);
@@ -315,7 +328,11 @@ private:
         bool tGateOff = false;
         int frames = 0;
         double pw = 2048; int pwDir = 1;
+        int pPos = 0, pTick = 0, pRep = 0;   // pulssitaulukko
+        bool pDone = true, pwInit = false;
         double sweepOff = 0, vibPh = 0;
+        bool vibOn = false;
+        double scoopOff = 0, scoopStep = 0;
         int pendingGate = 0;            // hard restart: monenko näytteen päästä gate päälle
         int collapseIn = 0;             // irrotetut nuotit poistuvat arpeggiosta näin monen näytteen päästä
         double frameAcc = 0, vel = 1;
@@ -325,6 +342,9 @@ private:
 
     // ---- piirit ----
     double clockHz() const { return glob.ntsc ? 1022727.0 : 985248.0; }
+    double frameHz() const { return clockHz() / (glob.ntsc ? 17095.0 : 19656.0); }
+    // tilassa ARP ja SPLIT ääni k soittaa aina soitinta k, POLY:ssa kaikki soitinta 1 (myös hiljaisen äänen suodinreititys)
+    void assignInstruments() { for (auto& v : voices) v.instr = glob.mode == mPoly ? 0 : v.idx; }
     void configureChips (bool reset)
     {
         for (auto& c : chips)
@@ -540,8 +560,12 @@ private:
         v.target = (double) v.notes.last();
         const bool slide = in.glideMs > 0 && v.gate;
         if (! slide) v.cur = v.target;
-        if (resetTable) { v.tPos = 0; v.tTick = 0; v.tRep = 0; v.tGateOff = false; v.frames = 0; v.sweepOff = 0; v.vibPh = 0; }
-        v.pw = in.pw * 4095.0; v.pwDir = 1;
+        if (resetTable) { v.tPos = 0; v.tTick = 0; v.tRep = 0; v.tGateOff = false; v.frames = 0; v.sweepOff = 0; v.vibPh = 0; v.vibOn = false; }
+        if (! (in.pwKeep && v.pwInit)) startPulse (v, in);
+        v.pwInit = true;
+        // scoop: uusi isku alkaa sivusta ja liukuu kohdalleen tasaisesti (Glide-ajassa, tai 12 kehyksessä kuten Jeroen Telillä)
+        v.scoopOff = slide ? 0.0 : in.scoop;
+        v.scoopStep = in.scoop / std::max (1.0, in.glideMs > 0 ? in.glideMs * 0.001 * frameHz() : 12.0);
         // kehyskello ja arpeggio alkavat siitä, kun gate aukeaa
         const int restart = in.hardRestart ? std::max (1, (int) std::lround (kRestartMs * 0.001 * fs)) : 0;
         v.frameAcc = -restart;
@@ -575,6 +599,14 @@ private:
             v.pendingGate = 0;
         }
     }
+    void startPulse (Voice& v, const Instr& in)
+    {
+        v.pw = in.pw * 4095.0;
+        v.pwDir = in.pw > std::max (in.pwMin, in.pwMax) ? -1 : 1;   // alueen yläpuolelta alaspäin, muuten ylös
+        v.pPos = v.pTick = v.pRep = 0;
+        v.pDone = in.ptable.count == 0;
+        if (! v.pDone && in.ptable.steps[0].set) v.pw = in.ptable.steps[0].val;
+    }
     void release (Voice& v)
     {
         if (! v.active) return;
@@ -605,7 +637,7 @@ private:
             for (int i = 0; i < nb && n < 64; ++i) v.seq[(size_t) n++] = base[(size_t) i] + 12 * o;
         if (in.arpDir == dDown) std::reverse (v.seq.begin(), v.seq.begin() + n);
         v.seqN = std::max (1, n);
-        if (restart) { v.seqPos = in.arpDir == dDown ? 0 : 0; v.seqDir = 1; v.arpAcc = 0; }
+        if (restart) { v.seqPos = 0; v.seqDir = 1; v.arpAcc = 0; }
         else v.seqPos %= v.seqN;
         v.lastNote = v.seq[(size_t) v.seqPos];
     }
@@ -661,19 +693,47 @@ private:
                 }
                 if (in.table.steps[(size_t) v.tPos].gateOff && v.gate) { v.gate = false; v.tGateOff = true; }
             }
-            // pulssi
-            if (in.pwMode != pwOff && in.pwSweep > 0)
+            // pulssi: ensin taulukko (jos on), sen jälkeen nuppien pyyhkäisy siitä mihin taulukko jäi
+            if (! v.pDone && in.ptable.count > 0)
+            {
+                if (++v.pTick >= std::max (1, in.tableSpeed))
+                {
+                    v.pTick = 0;
+                    v.pPos = std::min (v.pPos, in.ptable.count - 1);   // taulukkoa voi muokata kesken nuotin
+                    const auto& st = in.ptable.steps[(size_t) v.pPos];
+                    if (st.set) v.pw = st.val;
+                    else if (st.val != 0) { v.pw = std::clamp (v.pw + st.val, 0.0, 4095.0); v.pwDir = st.val > 0 ? 1 : -1; }
+                    if (++v.pRep >= st.repeat)
+                    {
+                        v.pRep = 0;
+                        if (v.pPos + 1 < in.ptable.count) ++v.pPos;
+                        else if (in.ptable.loop >= 0) v.pPos = in.ptable.loop;
+                        else v.pDone = true;
+                    }
+                }
+            }
+            else if (in.pwMode != pwOff && in.pwSweep > 0)
             {
                 const double lo = std::min (in.pwMin, in.pwMax) * 4095.0, hi = std::max (in.pwMin, in.pwMax) * 4095.0;
-                v.pw += in.pwSweep * v.pwDir;
                 if (in.pwMode == pwBounce)
                 {
-                    if (v.pw > hi) { v.pw = hi; v.pwDir = -1; }
-                    if (v.pw < lo) { v.pw = lo; v.pwDir = 1; }
+                    // käännytään vain reunaa kohti kuljettaessa: alueen ulkopuolelta aloittava pulssi kulkee ensin alueelle
+                    v.pw += in.pwSweep * v.pwDir;
+                    if (v.pwDir > 0 && v.pw >= hi - 0.5) { v.pw = hi; v.pwDir = -1; }      // puolikas vara: nupin arvo on liukuluku
+                    else if (v.pwDir < 0 && v.pw <= lo + 0.5) { v.pw = lo; v.pwDir = 1; }
                 }
-                else if (v.pw > hi) v.pw = lo;
+                else
+                {
+                    v.pw += in.pwSweep;
+                    if (v.pw > hi + 0.5) v.pw = lo;
+                }
             }
-            else if (in.pwMode == pwOff) v.pw = in.pw * 4095.0;   // nuppi vaikuttaa soivaan nuottiin
+            else if (in.ptable.count == 0) v.pw = in.pw * 4095.0;   // ei liikettä: nuppi vaikuttaa soivaan nuottiin
+            if (v.scoopOff != 0)
+            {
+                const double next = v.scoopOff - v.scoopStep;
+                v.scoopOff = next * v.scoopOff > 0 ? next : 0.0;
+            }
             // glide, pyyhkäisy ja vibrato
             if (in.glideMs > 0)
             {
@@ -682,8 +742,9 @@ private:
             }
             else v.cur = v.target;
             v.sweepOff += in.sweep / frameRate;
-            v.vibPh += in.vibRate / frameRate;
-            if (v.vibPh > 1.0) v.vibPh -= 1.0;
+            // vibrato alkaa viiveen jälkeen nollasta (ei hyppyä); modulaatiopyörä käynnistää sen heti
+            if (v.vibOn) { v.vibPh += in.vibRate / frameRate; if (v.vibPh > 1.0) v.vibPh -= 1.0; }
+            else if (v.frames >= in.vibDelayMs * 0.001 * frameRate || mod > 0) { v.vibOn = true; v.vibPh = 0; }
             // vapautunut ääni hiljenee verhokäyrän mukaan; pidetään auki release-ajan + taulukon ajan
             if (v.releasing && v.frames > 0 && ++v.relFrames > (int) (frameRate * 12.0)) { v.active = false; v.releasing = false; }
         }
@@ -732,6 +793,7 @@ private:
                 const int vi = ci * 3 + k;
                 if (vi >= nv) continue;
                 auto& v = voices[(size_t) vi];
+                v.instr = glob.mode == mPoly ? 0 : v.idx;
                 const auto& in = instr[(size_t) v.instr];
                 if (in.filter) route |= 1 << k;
                 writeVoice (c, v, in);
@@ -789,9 +851,9 @@ private:
         if (! (in.table.count > 0 && in.table.steps[(size_t) v.tPos].absolute))
         {
             note += in.oct * 12 + in.fine / 100.0 + bend * glob.bendRange;
-            const double vdel = in.vibDelayMs / 1000.0 * 50.0;
-            const double depth = in.vibDepth + mod * 0.5;
-            if (depth > 0 && v.frames >= vdel) note += depth * std::sin (2.0 * 3.14159265358979 * v.vibPh);
+            const double depth = (v.frames >= in.vibDelayMs * 0.001 * frameHz() ? in.vibDepth : 0.0) + mod * 0.5;
+            if (depth > 0 && v.vibOn) note += depth * std::sin (2.0 * 3.14159265358979 * v.vibPh);
+            note += v.scoopOff;
         }
         note += v.sweepOff;
         if (glob.stereo && glob.mode != mPoly) note += (v.chip == 0 ? -0.005 : 0.005) * glob.detune;

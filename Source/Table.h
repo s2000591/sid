@@ -209,6 +209,71 @@ inline FilterTable parseFilterTable (const std::string& text)
     return t;
 }
 
+// Pulssitaulukko: pulssinleveys (0–4095) askel askeleelta nuotin alusta. "=n" asettaa, "+n"/"-n" siirtää joka tikillä,
+// "xN" toistaa, "|" aloittaa silmukan. Ilman silmukkaa taulukon jälkeen jatkaa nuppien pyyhkäisy (Sweep, Min, Max).
+struct PulseStep
+{
+    bool set = false;
+    int val = 0;          // asetus (=n) tai muutos tikillä (+n/-n)
+    int repeat = 1;
+    int src = 0, srcLen = 0;
+};
+
+struct PulseTable
+{
+    static constexpr int maxSteps = 32;
+    std::array<PulseStep, maxSteps> steps {};
+    int count = 0, loop = -1;
+    bool ok = true;
+    std::string error;
+};
+
+inline PulseTable parsePulseTable (const std::string& text)
+{
+    PulseTable t;
+    size_t i = 0;
+    const size_t n = text.size();
+    auto fail = [&t] (const std::string& e) { t.ok = false; if (t.error.empty()) t.error = e; };
+    auto num = [] (const std::string& s, size_t& k, int& out) -> bool
+    {
+        size_t d = k;
+        while (d < s.size() && std::isdigit ((unsigned char) s[d])) ++d;
+        if (d == k) return false;
+        out = toInt (s.substr (k, d - k)); k = d; return true;
+    };
+    while (i < n)
+    {
+        while (i < n && (std::isspace ((unsigned char) text[i]) || text[i] == ',')) ++i;
+        if (i >= n) break;
+        if (text[i] == '|') { t.loop = t.count; ++i; continue; }
+        const size_t start = i;
+        while (i < n && ! std::isspace ((unsigned char) text[i]) && text[i] != ',' && text[i] != '|') ++i;
+        const std::string tok = text.substr (start, i - start);
+        if (t.count >= PulseTable::maxSteps) { fail ("too many steps (max 32)"); break; }
+        PulseStep s;
+        size_t k = 0;
+        int v = 0;
+        bool bad = tok.empty() || (tok[0] != '=' && tok[0] != '+' && tok[0] != '-');
+        if (! bad)
+        {
+            const char sign = tok[k++];
+            if (! num (tok, k, v)) bad = true;
+            else if (sign == '=') { s.set = true; s.val = std::clamp (v, 0, 4095); }
+            else s.val = std::clamp (sign == '-' ? -v : v, -4095, 4095);
+        }
+        if (! bad && k < tok.size() && (tok[k] == 'x' || tok[k] == 'X'))
+        {
+            ++k;
+            if (! num (tok, k, v)) bad = true; else s.repeat = std::clamp (v, 1, 255);
+        }
+        if (bad || k != tok.size()) { fail ("can't read '" + tok + "' (use =n, +n, -n, xN)"); continue; }
+        s.src = (int) start; s.srcLen = (int) tok.size();
+        t.steps[(size_t) t.count++] = s;
+    }
+    if (t.loop >= t.count) t.loop = -1;
+    return t;
+}
+
 struct Chord
 {
     std::array<int, 16> iv {};

@@ -8,28 +8,21 @@ StepStrip::StepStrip() { setTooltip ("The table step by step: the playing step l
 
 void StepStrip::setCells (std::vector<Cell> c, int loopStart) { cells = std::move (c); loop = loopStart; playing = -1; repaint(); }
 
-void StepStrip::setWave (const String& text)
+// kaikilla taulukoilla on samat kentät: askeleet, silmukka ja askeleen paikka tekstissä
+template <typename Table>
+static void fillStrip (StepStrip& strip, const Table& t, const String& text)
 {
-    const auto t = sd::parseTable (text.toStdString());
-    std::vector<Cell> c;
+    std::vector<StepStrip::Cell> c;
     for (int i = 0; i < t.count; ++i)
     {
         const auto& s = t.steps[(size_t) i];
         c.push_back ({ text.substring (s.src, s.src + s.srcLen).toUpperCase().upToFirstOccurrenceOf ("X", false, false), s.src, s.srcLen, s.repeat });
     }
-    setCells (std::move (c), t.loop);
+    strip.setCells (std::move (c), t.loop);
 }
-void StepStrip::setFilter (const String& text)
-{
-    const auto t = sd::parseFilterTable (text.toStdString());
-    std::vector<Cell> c;
-    for (int i = 0; i < t.count; ++i)
-    {
-        const auto& s = t.steps[(size_t) i];
-        c.push_back ({ text.substring (s.src, s.src + s.srcLen).toUpperCase().upToFirstOccurrenceOf ("X", false, false), s.src, s.srcLen, s.repeat });
-    }
-    setCells (std::move (c), t.loop);
-}
+void StepStrip::setWave (const String& text) { fillStrip (*this, sd::parseTable (text.toStdString()), text); }
+void StepStrip::setFilter (const String& text) { fillStrip (*this, sd::parseFilterTable (text.toStdString()), text); }
+void StepStrip::setPulse (const String& text) { fillStrip (*this, sd::parsePulseTable (text.toStdString()), text); }
 void StepStrip::setPlaying (int step) { if (step != playing) { playing = step; repaint(); } }
 
 float StepStrip::cellWidth() const { return cells.empty() ? 0.0f : jmin (64.0f, (float) getWidth() / (float) cells.size()); }

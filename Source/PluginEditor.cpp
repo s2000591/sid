@@ -212,7 +212,7 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
 {
     for (auto* gr : { &gWave, &gEnv, &gPulse, &gPitch, &gArp, &gVib, &gTable }) addAndMakeVisible (*gr);
     gWave.setText ("WAVEFORM"); gEnv.setText ("ENVELOPE (ADSR 0-15)"); gPulse.setText ("PULSE WIDTH");
-    gPitch.setText ("PITCH"); gArp.setText ("ARPEGGIO"); gVib.setText ("VIBRATO & FILTER ENV"); gTable.setText ("WAVE & FILTER TABLES (50 Hz)");
+    gPitch.setText ("PITCH"); gArp.setText ("ARPEGGIO"); gVib.setText ("VIBRATO & FILTER ENV"); gTable.setText ("WAVE, FILTER & PULSE TABLES (50 Hz)");
     setArea (gWave, 0); setArea (gEnv, 1); setArea (gPulse, 2); setArea (gPitch, 3); setArea (gArp, 4); setArea (gVib, 5); setArea (gTable, 0);
 
     toggle ("tri", "TRI", "Triangle wave. Several waves at once = the SID's combined (AND) waveforms.");
@@ -239,11 +239,15 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
     knob ("pwmin", "Min", "Lowest width for the sweep.");
     knob ("pwmax", "Max", "Highest width for the sweep.");
     choice ("pwmode", "Sweep mode", "Bounce = back and forth between min and max (the classic). Loop = up, then jump back to min.");
+    choice ("pwnote", "New note", "Restart = every note starts from Width (Tel, Galway, Huelsbeck: each note opens the same way). "
+                                  "Keep running = the width carries on from note to note (Hubbard), so every note sounds a little different.");
 
     knob ("oct", "Octave", "Transpose in octaves.");
     knob ("fine", "Fine", "Fine tune in cents.");
     knob ("glide", "Glide", "Portamento time for mono voices.");
     knob ("sweep", "P.Sweep", "Pitch sweep in semitones per second from the note start (drums, zaps, dives).");
+    knob ("scoop", "Scoop", "Every new attack starts this many semitones off and slides to the note: -2 is Jeroen Tel's yowl. "
+                            "Takes the Glide time, or a quarter of a second when Glide is 0.");
 
     choice ("arp", "Mode", "Held notes = every held key is arpeggiated (play a chord). Chord = one key plays the chord below "
                            "(write intervals like 0 4 7 or tracker style J47). Off = plain mono / poly. "
@@ -320,7 +324,7 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
                            "Examples: sweep down =1800 -40x30 | wah |+30x12 -30x12 | zap =2047 -200x8 =300");
     ftableEdit.onTextChange = [this] { proc.setTextK (idx, 2, ftableEdit.getText()); };
     addAndMakeVisible (ftableEdit);
-    ftableHelp.setText (String::fromUTF8 ("L B H = filter mode \xc2\xb7 =n set cutoff 0-2047 \xc2\xb7 +n/-n move per tick \xc2\xb7 xN repeat \xc2\xb7 Rn reso \xc2\xb7 | loop"),
+    ftableHelp.setText (String::fromUTF8 ("LBH mode  =n set  +n/-n move  xN  Rn reso  | loop"),
                         dontSendNotification);
     ftableHelp.setFont (ui::mono (11.0f));
     addAndMakeVisible (ftableHelp);
@@ -329,11 +333,11 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
     {
         struct Ex { const char* name; const char* t; const char* tip; };
         static const Ex fx[] = {
-            { "SWEEP DOWN", "L=1900 -90x6 -25x20 |=380", "Fast drop, then a slower one: classic bass and lead pluck." },
+            { "SWEEP", "L=1900 -90x6 -25x20 |=380", "Fast drop, then a slower one: classic bass and lead pluck." },
             { "WAH", "LB=400 |+40x18 -40x18", "Up and down forever: a wah / LFO, like Laxity's ever-moving filter." },
             { "ZAP", "L=2000 -180x6 =700 |-4x50 +4x50", "Laser zap at the start, then a slow wobble." },
-            { "OPEN UP", "L=150 +30x40 |=1350", "Starts closed and opens: swells and pads." },
-            { "HP RISE", "H=200 +12x60 |BH+6x40 -6x40", "High pass rising, thin and hollow." },
+            { "OPEN", "L=150 +30x40 |=1350", "Starts closed and opens: swells and pads." },
+            { "HP", "H=200 +12x60 |BH+6x40 -6x40", "High pass rising, thin and hollow." },
             { "CLEAR", "", "No filter table: the Cutoff knob and Filter env only." } };
         for (auto& e : fx)
         {
@@ -346,6 +350,47 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
             fexamples.push_back (std::move (b));
         }
     }
+
+    // pulssitaulukko
+    ptableLabel.setText ("PULSE TABLE", dontSendNotification);
+    ptableLabel.setFont (ui::mono (11.5f, true));
+    addAndMakeVisible (ptableLabel);
+    ptableEdit.setFont (ui::mono (15.0f, true));
+    ptableEdit.setTooltip ("Moves the pulse width from the start of each note, at the table speed. Starts from the Width knob. "
+                           "Steps: =n sets the width (0-4095, 2048 = square), +n / -n moves it every tick, xN repeats, | = loop start.\n"
+                           "Without a loop the Sweep knobs carry on from where the table ends: write the fast opening here and let "
+                           "Sweep, Min and Max do the slow part. Example (Cybernoid): +192x2 +160x2 +80x12");
+    ptableEdit.onTextChange = [this] { proc.setTextK (idx, 3, ptableEdit.getText()); };
+    addAndMakeVisible (ptableEdit);
+    ptableHelp.setText ("=n set 0-4095  +n/-n move  xN  | loop  then Sweep", dontSendNotification);
+    ptableHelp.setFont (ui::mono (11.0f));
+    addAndMakeVisible (ptableHelp);
+    ptableError.setFont (ui::mono (11.5f, true));
+    addAndMakeVisible (ptableError);
+    {
+        struct Ex { const char* name; const char* t; const char* tip; };
+        static const Ex px[] = {
+            { "MIAOW", "+192x2 +160x2 +80x12", "Opens fast, then the Sweep knobs take over: Jeroen Tel's lead (Cybernoid)." },
+            { "OPEN", "+96x3 +64x3 +32x3", "A softer opening (Hawkeye)." },
+            { "SLOW", "+70x20", "A long steady opening before the sweep (Galway, Ocean Loader 2). Start from a thin Width." },
+            { "WOBBLE", "|+60x16 -60x16", "Loops forever, so the Sweep knobs are not used." },
+            { "CLEAR", "", "No pulse table: Width and the Sweep knobs only." } };
+        for (auto& e : px)
+        {
+            auto b = std::make_unique<TextButton> (e.name);
+            b->setTooltip (String (e.tip) + (e.t[0] ? "\n" + String (e.t) : String()));
+            const String t = e.t;
+            b->onClick = [this, t] { ptableEdit.setText (t, true); };
+            b->getProperties().set ("area", 2);
+            addAndMakeVisible (*b);
+            pexamples.push_back (std::move (b));
+        }
+    }
+    pulseSteps.onPick = [this] (int a, int n) { ptableEdit.grabKeyboardFocus(); ptableEdit.setHighlightedRegion ({ a, a + n }); };
+    setArea (pulseSteps, 2);
+    addAndMakeVisible (pulseSteps);
+    ptableEdit.getProperties().set ("area", 2);
+    for (auto* b : { &nPulse, &nPwNote, &nScoop }) addAndMakeVisible (*b);
 
     waveSteps.onPick = [this] (int a, int n) { tableEdit.grabKeyboardFocus(); tableEdit.setHighlightedRegion ({ a, a + n }); };
     filterSteps.onPick = [this] (int a, int n) { ftableEdit.grabKeyboardFocus(); ftableEdit.setHighlightedRegion ({ a, a + n }); };
@@ -400,6 +445,13 @@ void InstrPanel::refreshTexts()
     if (! ftableEdit.hasKeyboardFocus (true) && ftableEdit.getText() != ftx) ftableEdit.setText (ftx, false);
     if (t != shownWave) { shownWave = t; waveSteps.setWave (t); }
     if (ftx != shownFilter) { shownFilter = ftx; filterSteps.setFilter (ftx); }
+    const auto ptx = proc.getTextK (idx, 3);
+    if (! ptableEdit.hasKeyboardFocus (true) && ptableEdit.getText() != ptx) ptableEdit.setText (ptx, false);
+    if (ptx != shownPulse) { shownPulse = ptx; pulseSteps.setPulse (ptx); }
+    const auto pe = proc.textErrorK (idx, 3);
+    ptableHelp.setVisible (pe.isEmpty());
+    ptableError.setText (pe.isEmpty() ? String() : "! " + pe, dontSendNotification);
+    ptableError.setColour (Label::textColourId, Colour (0xffff6060));
     const auto fe = proc.textErrorK (idx, 2);
     ftableHelp.setVisible (fe.isEmpty());
     tableHelp.setVisible (proc.textErrorK (idx, 0).isEmpty());
@@ -419,6 +471,7 @@ void InstrPanel::pollSteps()
 {
     waveSteps.setPlaying (proc.shownTable[(size_t) idx].load());
     filterSteps.setPlaying (proc.shownFilter[(size_t) idx].load());
+    pulseSteps.setPlaying (proc.shownPulse[(size_t) idx].load());
 }
 
 void InstrPanel::refreshEnablement()
@@ -479,11 +532,20 @@ void InstrPanel::resized()
     {
         auto in = a.reduced (14, 0).withTrimmedTop (22);
         knobRow (in, { "pw", "pwsweep", "pwmin", "pwmax" }, 10);
-        if (auto* c = choiceOf ("pwmode")) placeChoice (*c, Rectangle<int> (in.getX() + 4 * (kKnob + 10) + 2, in.getY() + 10, in.getRight() - (in.getX() + 4 * (kKnob + 10) + 2), 44));
+        auto col = in.withTrimmedLeft (4 * (kKnob + 10) + 2).withTrimmedTop (2);
+        if (auto* c = choiceOf ("pwmode")) placeChoice (*c, col.removeFromTop (42));
+        col.removeFromTop (4);
+        nPwNote.at (col.getRight() - ui::NewBadge::w, col.getY() + 1);
+        if (auto* c = choiceOf ("pwnote")) placeChoice (*c, col.removeFromTop (42));
     }
     row.removeFromLeft (6);
     gPitch.setBounds (row);
-    knobRow (row.reduced (14, 0).withTrimmedTop (22), { "oct", "fine", "glide", "sweep" }, 10);
+    {
+        const auto in = row.reduced (14, 0).withTrimmedTop (22);
+        const int gap = jlimit (2, 10, (in.getWidth() - 5 * kKnob) / 4);
+        knobRow (in, { "oct", "fine", "glide", "sweep", "scoop" }, gap);
+        nScoop.at (in.getX() + 4 * (kKnob + gap) + 38, in.getY() + 2);
+    }
     r.removeFromTop (4);
 
     // rivi 3: arpeggio + vibrato
@@ -522,16 +584,16 @@ void InstrPanel::resized()
     // rivi 4: taulukko
     gTable.setBounds (r);
     {
-        auto in = r.reduced (16, 0).withTrimmedTop (24).withTrimmedBottom (12);
+        auto in = r.reduced (16, 0).withTrimmedTop (24).withTrimmedBottom (8);
         auto right = in.removeFromRight (kKnob + 4);
         knobRow (right, { "tblspeed" }, 0);
         in.removeFromRight (12);
-        // molemmat taulukot: teksti, askelruudut, ohje (tai virhe) ja valmiit
         auto buttons = [] (Rectangle<int> rowR, std::vector<std::unique_ptr<TextButton>>& bs)
         {
             const int n = (int) bs.size(), w = (rowR.getWidth() - (n - 1) * 6) / n;
             for (int k = 0; k < n; ++k) bs[(size_t) k]->setBounds (rowR.getX() + k * (w + 6), rowR.getY(), w, 24);
         };
+        // aaltotaulukko koko leveydellä: teksti, askelruudut, ohje (tai virhe) ja valmiit
         tableEdit.setBounds (in.removeFromTop (28));
         in.removeFromTop (3);
         waveSteps.setBounds (in.removeFromTop (32));
@@ -540,18 +602,28 @@ void InstrPanel::resized()
         tableError.setBounds (tableHelp.getBounds());
         in.removeFromTop (2);
         buttons (in.removeFromTop (24), examples);
-        in.removeFromTop (12);
-        auto frow = in.removeFromTop (28);
-        ftableLabel.setBounds (frow.removeFromLeft (104));
-        ftableEdit.setBounds (frow);
-        in.removeFromTop (3);
-        filterSteps.setBounds (in.removeFromTop (32));
-        in.removeFromTop (1);
-        ftableHelp.setBounds (in.removeFromTop (16));
-        ftableError.setBounds (ftableHelp.getBounds());
-        in.removeFromTop (2);
-        buttons (in.removeFromTop (24), fexamples);
-        nSteps.at (gTable.getX() + 200, gTable.getY() + 2);
+        in.removeFromTop (8);
+        // suodin- ja pulssitaulukko rinnakkain
+        auto column = [&buttons] (Rectangle<int> c, Label& label, TextEditor& edit, StepStrip& strip, Label& help, Label& error,
+                                  std::vector<std::unique_ptr<TextButton>>& bs)
+        {
+            label.setBounds (c.removeFromTop (15));
+            c.removeFromTop (2);
+            edit.setBounds (c.removeFromTop (28));
+            c.removeFromTop (3);
+            strip.setBounds (c.removeFromTop (32));
+            c.removeFromTop (1);
+            help.setBounds (c.removeFromTop (16));
+            error.setBounds (help.getBounds());
+            c.removeFromTop (2);
+            buttons (c.removeFromTop (24), bs);
+        };
+        auto colF = in.removeFromLeft ((in.getWidth() - 14) / 2);
+        in.removeFromLeft (14);
+        column (colF, ftableLabel, ftableEdit, filterSteps, ftableHelp, ftableError, fexamples);
+        column (in, ptableLabel, ptableEdit, pulseSteps, ptableHelp, ptableError, pexamples);
+        nPulse.at (in.getX() + 96, in.getY() + 1);
+        nSteps.at (gTable.getX() + 246, gTable.getY() + 2);
     }
 }
 

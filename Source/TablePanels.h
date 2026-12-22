@@ -13,6 +13,7 @@ public:
     void setCells (std::vector<Cell> c, int loopStart);
     void setWave (const juce::String& text);     // jäsentää aaltotaulukon
     void setFilter (const juce::String& text);   // jäsentää suodintaulukon
+    void setPulse (const juce::String& text);    // jäsentää pulssitaulukon
     void setPlaying (int step);
     std::function<void (int start, int length)> onPick;   // napsautus: valitse askel tekstikentästä
     void paint (juce::Graphics&) override;

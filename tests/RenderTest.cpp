@@ -102,6 +102,17 @@ struct Rig
         l.assign ((size_t) n, 0.0f); r = l;
         for (int i = 0; i < n; i += BLOCK) e.process (l.data() + i, r.data() + i, jmin (BLOCK, n - i), 120.0);
     }
+    // kehys kerrallaan (PAL): ensimmäinen kutsu pysähtyy kehyksen puoliväliin, joten rekisterit luetaan aina kehysten välistä
+    double frameAcc = -0.5;
+    void frame()
+    {
+        frameAcc += 1.0;
+        const double period = SR / (985248.0 / 19656.0);
+        const int n = (int) (frameAcc * period);
+        frameAcc -= n / period;
+        run (n / SR);
+    }
+    double pitch (int v = 0) const { return 69.0 + 12.0 * std::log2 (jmax (1, e.freqRegister (v)) * 985248.0 / 16777216.0 / 440.0); }
     double rms (double a, double b, bool right = false) const
     {
         const auto& x = right ? r : l;
@@ -203,9 +214,65 @@ void engineTests()
         for (size_t i = 0; i < t.l.size(); ++i) d += std::abs (t.l[i] - t.r[i]);
         check (d < 1.0e-3, "2SID width 0 is not mono");
     }
+    {   // PWM-lead kehys kehykseltä kuten oikeissa kappaleissa (rekisterilokit: docs/sid-analyysi.md, "PWM-leadit")
+        struct Case { const char* name; int start, lo, hi; double sweep; const char* table; std::vector<int> pw; };
+        const Case cases[] = {
+            { "Cybernoid", 1536, 1536, 3328, 16, "+192x2 +160x2 +80x12",
+              { 1536, 1728, 1920, 2080, 2240, 2320, 2400, 2480, 2560, 2640, 2720, 2800, 2880, 2960, 3040, 3120, 3200, 3216, 3232, 3248,
+                3264, 3280, 3296, 3312, 3328, 3312, 3296, 3280, 3264, 3248 } },
+            { "Hawkeye", 768, 1248, 2592, 48, "+96x3 +64x3 +32x3",
+              { 768, 864, 960, 1056, 1120, 1184, 1248, 1280, 1312, 1344, 1392, 1440, 1488, 1536, 1584, 1632, 1680, 1728, 1776, 1824,
+                1872, 1920, 1968, 2016, 2064, 2112, 2160, 2208, 2256, 2304, 2352, 2400, 2448, 2496, 2544, 2592, 2544, 2496 } } };
+        for (const auto& c : cases)
+        {
+            Rig t; auto& in = t.in[0];
+            in.hardRestart = false; in.pw = c.start / 4095.0; in.pwMin = c.lo / 4095.0; in.pwMax = c.hi / 4095.0; in.pwSweep = c.sweep;
+            in.pwMode = sd::pwBounce; in.ptable = sd::parsePulseTable (c.table);
+            t.start(); t.e.noteOn (1, 60, 1.0f);
+            int wrong = 0;
+            for (int want : c.pw) { t.frame(); if (t.e.pulseRegister (0) != want) ++wrong; }
+            std::printf ("  pulse table vs %s: %d of %d frames differ\n", c.name, wrong, (int) c.pw.size());
+            check (wrong == 0, String ("pulse table does not follow ") + c.name);
+        }
+    }
+    {   // pulssi alueen alapuolelta kulkee alueelle (ei hyppää reunaan), ja Width-nuppi vaikuttaa kun pyyhkäisy on nollassa
+        Rig t; auto& in = t.in[0]; in.hardRestart = false; in.pw = 768 / 4095.0; in.pwMin = 1248 / 4095.0; in.pwMax = 2592 / 4095.0;
+        in.pwSweep = 48; in.pwMode = sd::pwBounce; t.start(); t.e.noteOn (1, 60, 1.0f); t.frame(); t.frame();
+        check (t.e.pulseRegister (0) == 816, "pulse below the range jumps to the edge");
+        in.pwSweep = 0; in.pw = 0.25; t.push(); t.frame(); t.frame();
+        check (t.e.pulseRegister (0) == 1024, "width knob ignored when sweep is 0");
+    }
+    {   // New note: Restart aloittaa alusta, Keep running jatkaa
+        for (bool keep : { false, true })
+        {
+            Rig t; auto& in = t.in[0]; in.legato = false; in.pw = 0.3; in.pwMin = 0.2; in.pwMax = 0.8; in.pwSweep = 37; in.pwMode = sd::pwBounce; in.pwKeep = keep;
+            t.start(); t.e.noteOn (1, 60, 1.0f); t.run (0.3); t.e.noteOff (1, 60); t.run (0.1); t.e.noteOn (1, 62, 1.0f); t.run (0.005);
+            const bool restarted = std::abs (t.e.pulseRegister (0) - 0.3 * 4095.0) < 2.0;
+            check (restarted != keep, keep ? "keep running: pulse restarts" : "restart: pulse does not restart");
+        }
+    }
+    {   // scoop: alkaa 2 puolisäveltä alhaalta, kohdalla 12 kehyksen päästä
+        Rig t; auto& in = t.in[0]; in.hardRestart = false; in.scoop = -2; t.start(); t.e.noteOn (1, 69, 1.0f);
+        t.frame(); const double a = t.pitch();
+        for (int k = 0; k < 6; ++k) t.frame();
+        const double b = t.pitch();
+        for (int k = 0; k < 7; ++k) t.frame();
+        std::printf ("  scoop: %.2f, %.2f, %.2f st\n", a - 69.0, b - 69.0, t.pitch() - 69.0);
+        check (std::abs (a - 67.0) < 0.05 && std::abs (b - 68.0) < 0.05 && std::abs (t.pitch() - 69.0) < 0.01, "scoop");
+    }
+    {   // vibrato alkaa viiveen jälkeen nollasta: ei hyppyä
+        Rig t; auto& in = t.in[0]; in.hardRestart = false; in.vibDepth = 1.0; in.vibRate = 5.5; in.vibDelayMs = 300; t.start(); t.e.noteOn (1, 69, 1.0f);
+        double prev = 69.0, jump = 0, peak = 0;
+        for (int k = 0; k < 40; ++k) { t.frame(); jump = jmax (jump, std::abs (t.pitch() - prev)); prev = t.pitch(); peak = jmax (peak, std::abs (prev - 69.0)); }
+        std::printf ("  vibrato: biggest step %.2f st per frame, peak %.2f st\n", jump, peak);
+        check (jump < 0.72 && peak > 0.9, "vibrato onset jumps");
+    }
     {   // ylipitkät numerot eivät kaada
         const auto t = sd::parseTable ("P=99999999999 *x99999999999"); const auto f = sd::parseFilterTable ("=99999999999 R99999999999"); const auto c = sd::parseChord ("0 99999999999");
         check (t.steps[0].pitch == 127 && t.steps[1].repeat == 255 && f.steps[0].cut == 2047 && c.iv[1] == 48, "huge numbers in tables");
+        const auto p = sd::parsePulseTable ("=99999999999 +5x3 | -99999999999x99999999999");
+        check (p.ok && p.count == 3 && p.loop == 2 && p.steps[0].set && p.steps[0].val == 4095 && p.steps[1].repeat == 3
+               && p.steps[2].val == -4095 && p.steps[2].repeat == 255 && ! sd::parsePulseTable ("P+12").ok, "pulse table parse");
     }
     {   // tyhjäkäynnin kuorma: vertailuluku, ei rajaa (kone vaihtelee)
         Rig t; t.start(); const auto t0 = Time::getMillisecondCounterHiRes(); t.run (4.0);
@@ -236,7 +303,7 @@ void digiStateTest (const File& dir)
     for (int i = st.getNumChildren(); --i >= 0;)
     {
         const auto id = st.getChild (i).getProperty ("id").toString();
-        if (id.startsWith ("digi") || id == "stereo" || id == "width" || id == "detune" || id.endsWith ("_vel")) st.removeChild (i, nullptr);
+        if (id.startsWith ("digi") || id == "stereo" || id == "width" || id == "detune" || id.endsWith ("_vel") || id.endsWith ("_pwnote") || id.endsWith ("_scoop")) st.removeChild (i, nullptr);
     }
     setParam (old, "digi_src", 2); setParam (old, "stereo", 1);
     MemoryBlock ob;
@@ -262,6 +329,7 @@ int main (int argc, char** argv)
             {
                 check (sd::parseTable (pr.table[i]).ok, String (pr.name) + ": wave table '" + pr.table[i] + "'");
                 check (sd::parseFilterTable (pr.ftable[i]).ok, String (pr.name) + ": filter table '" + pr.ftable[i] + "'");
+                check (sd::parsePulseTable (pr.ptable[i]).ok, String (pr.name) + ": pulse table '" + pr.ptable[i] + "'");
                 check (sd::parseChord (pr.chord[i]).ok, String (pr.name) + ": chord '" + pr.chord[i] + "'");
             }
     }
@@ -465,12 +533,30 @@ int main (int argc, char** argv)
         auto out = render (p, ev, 4 * bar + 1.0); stats (out, "2sid_wide_arp"); writeWav (out, dir.getChildFile ("2sid_wide_arp.wav"));
     }
 
+    {
+        // PWM-leadit: sama oma melodia neljällä uudella esiasetuksella (katkonaisia ja pitkiä nuotteja)
+        AudioBuffer<float> all (2, 0);
+        const int mel[][2] = { { 69, 1 }, { 72, 1 }, { 76, 2 }, { 74, 1 }, { 72, 1 }, { 69, 2 }, { 67, 1 }, { 69, 1 }, { 72, 3 }, { 71, 1 }, { 69, 4 } };
+        for (auto* nm : { "NEW Tel Moan Lead (style)", "NEW Tel Scoop Moan (style)", "NEW Hubbard Running PWM (style)", "NEW Galway Slow Opener (style)" })
+        {
+            SidProcessor p; p.setCurrentProgram (presetIndex (nm));
+            std::vector<Ev> ev;
+            double t = 0;
+            for (auto& m : mel) { note (ev, t, m[1] * 0.5 - 0.06, 1, m[0]); t += m[1] * 0.5; }
+            auto out = render (p, ev, t + 0.8);
+            const int at = all.getNumSamples();
+            all.setSize (2, at + out.getNumSamples(), true);
+            for (int c = 0; c < 2; ++c) all.copyFrom (c, at, out, c, 0, out.getNumSamples());
+        }
+        stats (all, "pwm_leads"); writeWav (all, dir.getChildFile ("pwm_leads.wav"));
+    }
+
     // 3) kuvakaappaukset (teema on koneen asetus: vaihdetaan ja palautetaan)
     {
         SidProcessor p; p.setCurrentProgram (0);
         SidEditor ed (p);
         // soiva nuotti, jotta askelnäkymän valo näkyy kuvissa
-        p.setTextK (0, 0, "N+24 P+12 |* *+12 *+7"); p.setTextK (0, 2, "L=1900 -90x6 -25x20 |=380");
+        p.setTextK (0, 0, "N+24 P+12 |* *+12 *+7"); p.setTextK (0, 2, "L=1900 -90x6 -25x20 |=380"); p.setTextK (0, 3, "+192x2 +160x2 +80x12");
         setParam (p, "digi_src", 2);
         render (p, { { 0.0, 1, 57, true }, { 0.0, 1, 60, true }, { 0.0, 1, 64, true }, { 0.0, 2, 33, true }, { 0.2, 4, 36, true } }, 0.24);
         const int orig = sd::ui::theme();

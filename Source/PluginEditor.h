@@ -72,9 +72,12 @@ private:
     juce::TextEditor chordEdit, tableEdit, ftableEdit;
     juce::Label chordLabel, tableHelp, tableError, chordError, ftableLabel, ftableHelp, ftableError;
     std::vector<std::unique_ptr<juce::TextButton>> examples, fexamples;
-    StepStrip waveSteps, filterSteps;
-    juce::String shownWave { "?" }, shownFilter { "?" };
-    sd::ui::NewBadge nSteps, nVel;
+    StepStrip waveSteps, filterSteps, pulseSteps;
+    juce::String shownWave { "?" }, shownFilter { "?" }, shownPulse { "?" };
+    juce::Label ptableLabel, ptableHelp, ptableError;
+    juce::TextEditor ptableEdit;
+    std::vector<std::unique_ptr<juce::TextButton>> pexamples;
+    sd::ui::NewBadge nSteps, nVel, nPulse, nPwNote, nScoop;
 };
 
 // DIGI-välilehti: samplet äänenvoimakkuusrekisterin kautta

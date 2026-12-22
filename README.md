@@ -50,6 +50,20 @@ Examples: sweep down `L=1900 -90x6 -25x20 |=380`, wah `LB=400 |+40x18 -40x18`, z
 Half of the classic composers analysed (Tel, Hülsbeck, Follin, Rowlands, Ouwehand, Laxity) move the cutoff almost
 constantly: see `docs/sid-analyysi.md`.
 
+## Pulse table and PWM leads
+
+The moaning C64 lead is a pulse wave whose width opens quickly at the start of each note and then drifts slowly.
+PULSE WIDTH does the slow part (Sweep, Min, Max). The pulse table does the opening: `=n` sets the width (0–4095,
+2048 = square), `+n` / `-n` moves it every tick, `xN` repeats, `|` = loop start. It starts from the Width knob, and
+without a loop the Sweep knobs carry on from where the table ends.
+
+- Jeroen Tel (Cybernoid): Width 37.5 %, table `+192x2 +160x2 +80x12`, then Sweep 16 between 37.5 and 81 %.
+- *New note: Keep running* lets the width carry on from note to note instead of restarting (Rob Hubbard).
+- *Scoop* starts every attack a few semitones off and slides to the note (Tel: −2).
+
+The `NEW … (style)` presets are built from register logs of the original tunes and follow their pulse width
+frame for frame: see "PWM-leadit" in `docs/sid-analyysi.md`.
+
 Under each table its steps are shown as boxes: the playing step lights up, and clicking a box selects that step in the text.
 
 ## Digis

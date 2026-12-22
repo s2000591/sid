@@ -59,7 +59,7 @@ public:
     std::atomic<int> shownVoices { 3 };
     std::array<std::atomic<int>, 16> shownHeld;
     std::atomic<int> shownHeldN { 0 };
-    std::array<std::atomic<int>, 3> shownTable, shownFilter;   // taulukoiden soiva askel, -1 = ei soi
+    std::array<std::atomic<int>, 3> shownTable, shownFilter, shownPulse;   // taulukoiden soiva askel, -1 = ei soi
     std::atomic<int> shownDigi { -1 };
 
 private:
@@ -74,8 +74,9 @@ private:
     std::array<sd::Table, 3> pendingTable;
     std::array<sd::Chord, 3> pendingChord;
     std::array<sd::FilterTable, 3> pendingFilter;
+    std::array<sd::PulseTable, 3> pendingPulse;
     std::atomic<bool> textsDirty { true };
-    std::array<juce::String, 9> errors;
+    std::array<juce::String, 12> errors;   // soitin × (aalto, sointu, suodin, pulssi)
     kh::Suodin post[2][2];   // [suodin][kanava]
     int postType[2] { -2, -2 };
     kfx::Perusviive echo;
