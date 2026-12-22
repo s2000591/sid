@@ -29,6 +29,17 @@ namespace sd
 {
 enum WaveBits : int { wTri = 0x10, wSaw = 0x20, wPulse = 0x40, wNoise = 0x80, wRing = 0x04, wSync = 0x02 };
 
+// Numero tekstistä ilman ylivuotoa: liian pitkä luku leikataan (std::stoi heittäisi poikkeuksen ja kaataisi isännän).
+inline int toInt (const std::string& s)
+{
+    size_t i = 0;
+    bool neg = false;
+    if (i < s.size() && (s[i] == '-' || s[i] == '+')) neg = s[i++] == '-';
+    int v = 0;
+    for (; i < s.size() && std::isdigit ((unsigned char) s[i]); ++i) v = std::min (1000000, v * 10 + (s[i] - '0'));
+    return neg ? -v : v;
+}
+
 struct TableStep
 {
     bool useInstrWave = true;   // *
@@ -37,6 +48,7 @@ struct TableStep
     bool absolute = false;
     int pitch = 0;              // suhteellinen puolisävel tai absoluuttinen MIDI-nuotti
     int repeat = 1;
+    int src = 0, srcLen = 0;    // askeleen paikka tekstissä (askelnäkymä)
 };
 
 struct Table
@@ -94,7 +106,7 @@ inline Table parseTable (const std::string& text)
             size_t d = k;
             while (d < tok.size() && std::isdigit ((unsigned char) tok[d])) ++d;
             if (d == k) { fail ("missing number after " + std::string (1, sign) + " in '" + tok + "'"); continue; }
-            const int v = std::stoi (tok.substr (k, d - k));
+            const int v = toInt (tok.substr (k, d - k));
             k = d;
             if (sign == '=') { s.absolute = true; s.pitch = std::clamp (v, 0, 127); }
             else s.pitch = std::clamp (sign == '-' ? -v : v, -96, 96);
@@ -106,10 +118,11 @@ inline Table parseTable (const std::string& text)
             size_t d = k;
             while (d < tok.size() && std::isdigit ((unsigned char) tok[d])) ++d;
             if (d == k) { fail ("missing number after x in '" + tok + "'"); continue; }
-            s.repeat = std::clamp (std::stoi (tok.substr (k, d - k)), 1, 255);
+            s.repeat = std::clamp (toInt (tok.substr (k, d - k)), 1, 255);
             k = d;
         }
         if (k != tok.size()) { fail ("can't read '" + tok + "'"); continue; }
+        s.src = (int) start; s.srcLen = (int) tok.size();
         t.steps[(size_t) t.count++] = s;
     }
     if (t.loop >= t.count) t.loop = -1;
@@ -123,6 +136,7 @@ struct FilterStep
     int cut = 0;          // asetus (=n) tai muutos tikillä (+n/-n)
     int reso = -1;        // -1 = ei muutosta
     int repeat = 1;
+    int src = 0, srcLen = 0;    // askeleen paikka tekstissä (askelnäkymä)
 };
 
 struct FilterTable
@@ -145,7 +159,7 @@ inline FilterTable parseFilterTable (const std::string& text)
         size_t d = k;
         while (d < s.size() && std::isdigit ((unsigned char) s[d])) ++d;
         if (d == k) return false;
-        out = std::stoi (s.substr (k, d - k)); k = d; return true;
+        out = toInt (s.substr (k, d - k)); k = d; return true;
     };
     while (i < n)
     {
@@ -188,6 +202,72 @@ inline FilterTable parseFilterTable (const std::string& text)
             if (! num (tok, k, v)) bad = true; else s.repeat = std::clamp (v, 1, 255);
         }
         if (bad || k != tok.size()) { fail ("can't read '" + tok + "'"); continue; }
+        s.src = (int) start; s.srcLen = (int) tok.size();
+        t.steps[(size_t) t.count++] = s;
+    }
+    if (t.loop >= t.count) t.loop = -1;
+    return t;
+}
+
+// Pulssitaulukko: pulssinleveys (0–4095) askel askeleelta nuotin alusta. "=n" asettaa, "+n"/"-n" siirtää joka tikillä,
+// "xN" toistaa, "|" aloittaa silmukan. Ilman silmukkaa taulukon jälkeen jatkaa nuppien pyyhkäisy (Sweep, Min, Max).
+struct PulseStep
+{
+    bool set = false;
+    int val = 0;          // asetus (=n) tai muutos tikillä (+n/-n)
+    int repeat = 1;
+    int src = 0, srcLen = 0;
+};
+
+struct PulseTable
+{
+    static constexpr int maxSteps = 32;
+    std::array<PulseStep, maxSteps> steps {};
+    int count = 0, loop = -1;
+    bool ok = true;
+    std::string error;
+};
+
+inline PulseTable parsePulseTable (const std::string& text)
+{
+    PulseTable t;
+    size_t i = 0;
+    const size_t n = text.size();
+    auto fail = [&t] (const std::string& e) { t.ok = false; if (t.error.empty()) t.error = e; };
+    auto num = [] (const std::string& s, size_t& k, int& out) -> bool
+    {
+        size_t d = k;
+        while (d < s.size() && std::isdigit ((unsigned char) s[d])) ++d;
+        if (d == k) return false;
+        out = toInt (s.substr (k, d - k)); k = d; return true;
+    };
+    while (i < n)
+    {
+        while (i < n && (std::isspace ((unsigned char) text[i]) || text[i] == ',')) ++i;
+        if (i >= n) break;
+        if (text[i] == '|') { t.loop = t.count; ++i; continue; }
+        const size_t start = i;
+        while (i < n && ! std::isspace ((unsigned char) text[i]) && text[i] != ',' && text[i] != '|') ++i;
+        const std::string tok = text.substr (start, i - start);
+        if (t.count >= PulseTable::maxSteps) { fail ("too many steps (max 32)"); break; }
+        PulseStep s;
+        size_t k = 0;
+        int v = 0;
+        bool bad = tok.empty() || (tok[0] != '=' && tok[0] != '+' && tok[0] != '-');
+        if (! bad)
+        {
+            const char sign = tok[k++];
+            if (! num (tok, k, v)) bad = true;
+            else if (sign == '=') { s.set = true; s.val = std::clamp (v, 0, 4095); }
+            else s.val = std::clamp (sign == '-' ? -v : v, -4095, 4095);
+        }
+        if (! bad && k < tok.size() && (tok[k] == 'x' || tok[k] == 'X'))
+        {
+            ++k;
+            if (! num (tok, k, v)) bad = true; else s.repeat = std::clamp (v, 1, 255);
+        }
+        if (bad || k != tok.size()) { fail ("can't read '" + tok + "' (use =n, +n, -n, xN)"); continue; }
+        s.src = (int) start; s.srcLen = (int) tok.size();
         t.steps[(size_t) t.count++] = s;
     }
     if (t.loop >= t.count) t.loop = -1;
@@ -239,7 +319,7 @@ inline Chord parseChord (const std::string& text)
             c.ok = false;
             while (d < text.size() && ! std::isspace ((unsigned char) text[d])) ++d;
         }
-        else if (c.count < 16) c.iv[(size_t) c.count++] = std::clamp (std::stoi (text.substr (i, d - i)), -48, 48);
+        else if (c.count < 16) c.iv[(size_t) c.count++] = std::clamp (toInt (text.substr (i, d - i)), -48, 48);
         i = d;
     }
     if (c.count == 0) { c.iv[0] = 0; c.count = 1; }

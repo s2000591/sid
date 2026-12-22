@@ -45,6 +45,13 @@ public:
     juce::String getTextK (int instr, int kind) const;
     juce::String textErrorK (int instr, int kind) const;
 
+    // DIGI-paikat (viestisäie). Tiedosto muunnetaan 8-bittiseksi ja tallentuu projektiin; tyhjä = tehdasrumpu.
+    bool loadDigi (int slot, const juce::File& file, juce::String& error);
+    void clearDigi (int slot);
+    std::shared_ptr<const sd::DigiSample> digiSample (int slot) const;
+    bool digiIsFactory (int slot) const;
+    void auditionDigi (int slot) { audition = slot; }
+
     juce::AudioProcessorValueTreeState apvts;
 
     // näyttö (äänisäie kirjoittaa)
@@ -52,25 +59,35 @@ public:
     std::atomic<int> shownVoices { 3 };
     std::array<std::atomic<int>, 16> shownHeld;
     std::atomic<int> shownHeldN { 0 };
+    std::array<std::atomic<int>, 3> shownTable, shownFilter, shownPulse;   // taulukoiden soiva askel, -1 = ei soi
+    std::atomic<int> shownDigi { -1 };
 
 private:
     void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override;
     void reparseTexts();
+    void rebuildDigi (int slot);
 
+    const sd::Reader rd { apvts };
     sd::Engine engine;
     std::array<sd::Instr, 3> instr;
     juce::SpinLock textLock;
     std::array<sd::Table, 3> pendingTable;
     std::array<sd::Chord, 3> pendingChord;
     std::array<sd::FilterTable, 3> pendingFilter;
+    std::array<sd::PulseTable, 3> pendingPulse;
     std::atomic<bool> textsDirty { true };
-    std::array<juce::String, 9> errors;
-    kh::Suodin post[2];
+    std::array<juce::String, 12> errors;   // soitin × (aalto, sointu, suodin, pulssi)
+    kh::Suodin post[2][2];   // [suodin][kanava]
     int postType[2] { -2, -2 };
     kfx::Perusviive echo;
-    sd::Dirt dirt;
+    sd::Dirt dirt[2];
+    // liveDigi on äänisäikeen, pendingDigi viestisäikeen. Vaihto swapilla: vanhan muistin vapauttaa aina viestisäie.
+    std::array<std::shared_ptr<const sd::DigiSample>, sd::kDigiSlots> liveDigi, pendingDigi, uiDigi;
+    std::array<bool, sd::kDigiSlots> digiChanged {};
+    std::atomic<bool> digiDirty { false };
+    std::atomic<int> audition { -1 };
     kh::SafetyChain safety;
-    std::vector<float> mono;
+    std::vector<float> bufL, bufR;
     double fs = 48000;
     int currentProgram = 0;
 

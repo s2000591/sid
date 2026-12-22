@@ -14,6 +14,7 @@ struct Preset
     const char* table[3];
     const char* chord[3];
     const char* ftable[3] = { "", "", "" };   // suodintaulukot (valinnainen)
+    const char* ptable[3] = { "", "", "" };   // pulssitaulukot (valinnainen)
 };
 
 // i1_… = soitin 1 (ARP-tilassa pääkanava ja arpeggio), i2_… = soitin 2 (basso), i3_… = soitin 3 (lead)
@@ -191,6 +192,47 @@ inline const std::vector<Preset>& presets()
           { { "mode", 0 }, { "chips", 1 }, { "i1_pul", 0 }, { "i1_noi", 1 }, { "i1_a", 0 }, { "i1_d", 5 }, { "i1_s", 0 },
             { "i1_r", 4 }, { "i1_arp", 0 } },
           { "N=110 |N=106", "", "" }, { "", "", "" } });
+        // --- 0.4.0: DIGI ja 2SID
+        v.push_back (Preset { "NEW Digi Drums + Arp (ch 4)",
+          { { "mode", 1 }, { "digi_src", 2 }, { "digi_rate", 8000 }, { "cutoff", 0.32f }, { "reso", 9 }, { "dirt_grit", 0.4f },
+            { "i1_pul", 1 }, { "i1_a", 0 }, { "i1_d", 6 }, { "i1_s", 10 }, { "i1_r", 5 }, { "i1_pw", 0.3f }, { "i1_pwsweep", 24 },
+            { "i1_pwmin", 0.15f }, { "i1_pwmax", 0.8f }, { "i1_pwmode", 1 }, { "i1_arp", 1 }, { "i1_arpspeed", 0 },
+            { "i2_pul", 1 }, { "i2_filt", 1 }, { "i2_d", 9 }, { "i2_s", 6 }, { "i2_r", 3 }, { "i2_pw", 0.25f }, { "i2_fenv", 0.35f },
+            { "i2_fenvtime", 180 }, { "i2_legato", 0 },
+            { "i3_pul", 0 }, { "i3_saw", 1 }, { "i3_a", 1 }, { "i3_d", 8 }, { "i3_s", 11 }, { "i3_r", 7 }, { "i3_vibdepth", 0.3f } },
+          { "", "P-12 |*", "" }, { "0 4 7", "0 4 7", "0 4 7" } });
+        v.push_back (Preset { "NEW 2SID Wide Arp",
+          { { "mode", 1 }, { "stereo", 1 }, { "detune", 9 }, { "cutoff", 0.55f }, { "reso", 8 }, { "i1_filt", 1 }, { "i1_pul", 1 },
+            { "i1_a", 0 }, { "i1_d", 4 }, { "i1_s", 12 }, { "i1_r", 8 }, { "i1_pw", 0.3f }, { "i1_pwsweep", 18 }, { "i1_pwmin", 0.12f },
+            { "i1_pwmax", 0.7f }, { "i1_pwmode", 1 }, { "i1_arp", 1 }, { "i1_arpspeed", 0 }, { "dly_mix", 0.18f } },
+          { "", "", "" }, { "", "", "" } });
+        v.push_back (Preset { "NEW 2SID Wide Lead",
+          { { "mode", 1 }, { "stereo", 1 }, { "detune", 12 }, { "model", 1 }, { "i1_pul", 1 }, { "i1_a", 1 }, { "i1_d", 8 }, { "i1_s", 12 },
+            { "i1_r", 8 }, { "i1_pw", 0.2f }, { "i1_pwsweep", 9 }, { "i1_pwmin", 0.08f }, { "i1_pwmax", 0.55f }, { "i1_pwmode", 1 },
+            { "i1_arp", 0 }, { "i1_glide", 45 }, { "i1_vibdepth", 0.25f }, { "i1_vibdelay", 350 }, { "i1_vel", 1 }, { "dly_mix", 0.2f } },
+          { "N+24 |*", "", "" }, { "", "", "" } });
+        // --- 0.4.1: PWM-leadit oikeiden kappaleiden rekisterilokeista (docs/sid-analyysi.md, "PWM-leadit")
+        v.push_back (Preset { "NEW Tel Moan Lead (style)",      // Cybernoid: pulssi aukeaa nopeasti, sitten hidas edestakainen
+          { { "mode", 1 }, { "i1_pul", 1 }, { "i1_a", 0 }, { "i1_d", 10 }, { "i1_s", 12 }, { "i1_r", 10 }, { "i1_pw", 1536.0f / 4095.0f },
+            { "i1_pwsweep", 16 }, { "i1_pwmin", 1536.0f / 4095.0f }, { "i1_pwmax", 3328.0f / 4095.0f }, { "i1_pwmode", 1 }, { "i1_arp", 0 },
+            { "i1_legato", 0 }, { "i1_vibdepth", 0.5f }, { "i1_vibrate", 5.0f }, { "i1_vibdelay", 640 } },
+          { "", "", "" }, { "", "", "" }, { "", "", "" }, { "+192x2 +160x2 +80x12", "", "" } });
+        v.push_back (Preset { "NEW Tel Scoop Moan (style)",     // Hawkeye: sama idea suotimen läpi, nuotti liukuu kaksi puolisäveltä alhaalta
+          { { "mode", 1 }, { "cutoff", 1152.0f / 2047.0f }, { "reso", 15 }, { "i1_pul", 1 }, { "i1_filt", 1 }, { "i1_a", 2 }, { "i1_d", 0 },
+            { "i1_s", 11 }, { "i1_r", 10 }, { "i1_pw", 768.0f / 4095.0f }, { "i1_pwsweep", 48 }, { "i1_pwmin", 1248.0f / 4095.0f },
+            { "i1_pwmax", 2592.0f / 4095.0f }, { "i1_pwmode", 1 }, { "i1_arp", 0 }, { "i1_legato", 0 }, { "i1_scoop", -2 },
+            { "i1_vibdepth", 0.3f }, { "i1_vibrate", 5.0f }, { "i1_vibdelay", 320 } },
+          { "", "", "" }, { "", "", "" }, { "", "", "" }, { "+96x3 +64x3 +32x3", "", "" } });
+        v.push_back (Preset { "NEW Hubbard Running PWM (style)",   // Commando: nopea pulssi jatkaa nuotista toiseen, vibrato heti
+          { { "mode", 1 }, { "i1_pul", 1 }, { "i1_a", 2 }, { "i1_d", 9 }, { "i1_s", 5 }, { "i1_r", 10 }, { "i1_pw", 0.6f }, { "i1_pwsweep", 224 },
+            { "i1_pwmin", 2080.0f / 4095.0f }, { "i1_pwmax", 3648.0f / 4095.0f }, { "i1_pwmode", 1 }, { "i1_pwnote", 1 }, { "i1_arp", 0 },
+            { "i1_legato", 0 }, { "i1_vibdepth", 0.19f }, { "i1_vibrate", 6.3f }, { "i1_vibdelay", 0 } },
+          { "", "", "" }, { "", "", "" } });
+        v.push_back (Preset { "NEW Galway Slow Opener (style)",   // Ocean Loader 2: ohut alku, hidas isku, pulssi kiertää ympäri
+          { { "mode", 1 }, { "i1_pul", 1 }, { "i1_a", 8 }, { "i1_d", 3 }, { "i1_s", 10 }, { "i1_r", 10 }, { "i1_pw", 100.0f / 4095.0f },
+            { "i1_pwsweep", 25 }, { "i1_pwmin", 0.01f }, { "i1_pwmax", 0.99f }, { "i1_pwmode", 2 }, { "i1_arp", 0 }, { "i1_legato", 0 },
+            { "i1_vibdepth", 0.2f }, { "i1_vibrate", 4.2f }, { "i1_vibdelay", 800 } },
+          { "", "", "" }, { "", "", "" }, { "", "", "" }, { "+70x20", "", "" } });
         return v;
     }();
     return p;
@@ -212,6 +254,7 @@ inline void applyPreset (juce::AudioProcessorValueTreeState& s, int index)
         s.state.setProperty ("i" + juce::String (i + 1) + "_table", juce::String (pr.table[i]), nullptr);
         s.state.setProperty ("i" + juce::String (i + 1) + "_chord", juce::String (pr.chord[i][0] ? pr.chord[i] : "0 4 7"), nullptr);
         s.state.setProperty ("i" + juce::String (i + 1) + "_ftable", juce::String (pr.ftable[i]), nullptr);
+        s.state.setProperty ("i" + juce::String (i + 1) + "_ptable", juce::String (pr.ptable[i]), nullptr);
     }
 }
 } // namespace sd

@@ -131,6 +131,9 @@ public:
     /**
      * Get the Envelope Generator digital output.
      */
+    /// Sid: restart the rate counter so the next envelope step comes in time (no ADSR delay bug)
+    void restartRate() { resetLfsr = true; }
+
     uint8_t output() const { return envelope_counter; }
 
     /**

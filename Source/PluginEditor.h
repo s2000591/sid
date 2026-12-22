@@ -4,6 +4,8 @@
 #include "PluginProcessor.h"
 #include "ui/Theme.h"
 #include "ui/Tooltip.h"
+#include "ui/Area.h"
+#include "TablePanels.h"
 
 // Ulkoasu Vinegarista (Pumin teemamoottori ja vektorinupit). Komponentin "area" valitsee väriteemoissa korostusvärin.
 class SidLook : public juce::LookAndFeel_V4
@@ -34,6 +36,7 @@ public:
     void resized() override;
     void refreshTexts();          // esiasetuksen vaihdon jälkeen
     void refreshEnablement();
+    void pollSteps();             // soiva askel
 
     struct Knob
     {
@@ -69,6 +72,31 @@ private:
     juce::TextEditor chordEdit, tableEdit, ftableEdit;
     juce::Label chordLabel, tableHelp, tableError, chordError, ftableLabel, ftableHelp, ftableError;
     std::vector<std::unique_ptr<juce::TextButton>> examples, fexamples;
+    StepStrip waveSteps, filterSteps, pulseSteps;
+    juce::String shownWave { "?" }, shownFilter { "?" }, shownPulse { "?" };
+    juce::Label ptableLabel, ptableHelp, ptableError;
+    juce::TextEditor ptableEdit;
+    std::vector<std::unique_ptr<juce::TextButton>> pexamples;
+    sd::ui::NewBadge nSteps, nVel, nPulse, nPwNote, nScoop;
+};
+
+// DIGI-välilehti: samplet äänenvoimakkuusrekisterin kautta
+class DigiPanel : public juce::Component
+{
+public:
+    explicit DigiPanel (SidProcessor&);
+    void resized() override;
+    void poll();
+
+private:
+    SidProcessor& proc;
+    juce::GroupComponent gSet, gSlots;
+    InstrPanel::Choice src, mode;
+    InstrPanel::Knob rate, level, slot;
+    InstrPanel::Toggle gate, boost;
+    juce::Label help;
+    std::vector<std::unique_ptr<DigiSlot>> slots;
+    sd::ui::NewBadge badge;
 };
 
 class SidEditor : public juce::AudioProcessorEditor, private juce::Timer
@@ -100,9 +128,11 @@ private:
     std::map<juce::String, juce::Component*> byId;
     std::vector<std::unique_ptr<Stepper>> steppers;
     std::unique_ptr<InstrPanel> panels[3];
-    juce::TextButton tabs[3];
+    std::unique_ptr<DigiPanel> digiPanel;
+    juce::TextButton tabs[4];
     int current = 0;
-    juce::GroupComponent gChip, gPostA, gPostB, gEcho, gOut, gPlay, gDirt;
+    juce::GroupComponent gChip, gPostA, gPostB, gEcho, gOut, gPlay, gDirt, gStereo;
+    sd::ui::NewBadge nDigi, nStereo, nSplit, nChipOut;
     juce::ComboBox presetBox, themeBox;
     juce::Label themeLabel, status;
     juce::TooltipWindow tooltips { this, 500 };

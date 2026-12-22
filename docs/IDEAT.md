@@ -8,24 +8,37 @@
 
 ## Jono (ei toteutettu, odottaa lupaa)
 
-- **DIGI-kanava** (kehittäjän idea 18.12.2026, Turbo Outrunin innoittamana): samplet soitetaan SID:n äänenvoimakkuusrekisterin (`$D418`) kautta kuten C64-peleissä, 4 bittiä, valittava näytetaajuus, soi kolmen äänen rinnalla.
-
-- Pulssitaulukko: vapaasti kirjoitettava pulssinleveys, ei vain edestakainen pyyhkäisy.
+- 2SID: toisen piirin pulssi peilikuvana (toinen aukeaa kun toinen sulkeutuu), leveämpi stereo PWM-leadeille (Clauden ehdotus 22.12.2026).
+- Vibrato kolmioaaltona taajuusyksiköissä kuten soittorutiineissa (nyt sini puolisävelinä; ero on pieni, ks. sid-analyysi "PWM-leadit").
+- Nuottikohtainen scoop tai liuku (Telillä vain osa nuoteista liukuu): esim. velocityn tai legaton mukaan.
 - Arpeggion swing ja askelpituuskuvio, tahdistus DAW:n iskuun.
-- Digi-rummut äänenvoimakkuusrekisterin kautta (C64:n `$D418`-temppu).
-- 2SID/3SID stereona (esim. piiri per kanava).
+- 3SID, tai toinen piiri omilla MIDI-kanavillaan (nyt 2SID soittaa saman osan kahdella piirillä).
 - PAL/NTSC-kellon mikrosäätö: vanhojen kappaleiden huojuva viritys.
-- Velocity johonkin hengen mukaiseen kohteeseen (esim. sustain tai suodin), oletuksena pois.
 
 ## Toteutettu
 
+- 0.4.1 (kehittäjän lupa 22.12.2026: "voit tehdä muutoksia, toteuttaa uusia ideoita ja korjata bugeja"; NEW-merkit pidetään):
+  - Pulssitaulukko (`=n`, `+n`/`-n`, `xN`, `|`). Ilman silmukkaa nuppien pyyhkäisy jatkaa taulukon jälkeen: taulukkoon nopea alku,
+    nupeille hidas edestakainen. Clauden tulkinta jonon ideasta "vapaasti kirjoitettava pulssinleveys".
+  - New note: Restart / Keep running (pulssi jatkaa nuotista toiseen), Scoop (isku alkaa sivusta ja liukuu kohdalleen).
+  - Korjaukset: vibrato alkaa viiveen jälkeen nollasta (ennen sävel hyppäsi jopa 0,8 × syvyys), pyyhkäisyalueen ulkopuolelta
+    aloittava pulssi kulkee alueelle eikä hyppää reunaan, Width-nuppi vaikuttaa kun Sweep on 0, vibraton viive oikein NTSC:llä,
+    modulaatiopyörän vibrato ei odota viivettä.
+  - Neljä esiasetusta oikeiden kappaleiden rekisterilokeista (Cybernoid, Hawkeye, Commando, Ocean Loader 2).
+- 0.4.0 (kehittäjän lupa 21.12.2026; NEW-merkit pidetään, kunnes kehittäjä antaa luvan poistaa ne):
+  - DIGI-kanava `$D418`:n kautta: 8 paikkaa, tehdasrummut, omat tiedostot, 2–16 kHz, digiboost 8580:lle.
+  - 2SID-stereo, askelnäkymä taulukoille, sustain-pedaali, velocity (sustain tai suodin, oletuksena pois).
+  - Arpeggion häntä: kun sointu päästetään irti, se kiertää release-ajan. Osittain irrotetut nuotit poistuvat 60 ms:n päästä.
 - Suodintaulukko (0.3.0): per soitin, käynnistyy suodatetun soittimen nuotista ja ohjaa piirin suodinta (viimeisin voittaa, kuten C64-rutiineissa).
 
 ## Ratkaisut
 
 - Ääni: reSIDfp (libresidfp, GPLv2+), tuotu kansioon `lib/residfp` (ks. `TUONTI.md`). Siksi koko plugin on AGPLv3 ja ilmainen.
 - Arpeggio vaihtaa vain taajuusrekisteriä (ei uutta verhokäyrää) ja askeltaa näytetarkasti (~0,7 ms), ei vain kehysten välein.
-- Hard restart: verhokäyrä nollataan ~1,3 ms ennen uutta iskua (ADSR-bugin kierto, kuten C64-rutiineissa). Pois päältä = pehmeämmät, satunnaisemmat iskut.
+- Hard restart: gate pois ja ADSR nollaan ~1,3 ms:ksi, ja verhokäyrän tahtilaskuri nollataan (`restartRate`, oma lisäys reSIDfp:hen).
+  Oikea C64-rutiini odottaa laskuria noin kaksi kehystä, mikä kuuluisi koskettimilla viiveenä. Ennen 0.4.0:aa laskuria ei nollattu,
+  ja toistetut iskut myöhästyivät jopa 35 ms. Pois päältä = piirin oma bugi: pehmeämmät, satunnaisemmat iskut.
+- Kehyskello on äänikohtainen ja alkaa nuotista: taulukon ensimmäinen askel on aina yhtä pitkä.
 
 ## Puretut kappaleet (työkalut `tools/sidloki.py`, `tools/soittimet.py`, `tools/sidtoisto.cpp`)
 

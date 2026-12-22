@@ -130,6 +130,11 @@ void residfp::clockSilent(unsigned int cycles)
     sid.clockSilent(cycles);
 }
 
+void residfp::restartRate(int v)
+{
+    sid.restartRate(v);
+}
+
 void residfp::setFilter6581Curve(double filterCurve)
 {
     sid.setFilter6581Curve(filterCurve);

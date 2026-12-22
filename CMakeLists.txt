@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Sid VERSION 0.3.0)
+project(Sid VERSION 0.4.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -50,7 +50,7 @@ juce_add_binary_data(SidFonts SOURCES
     Resources/VT323-Regular.ttf)
 set_target_properties(SidFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-set(SD_SOURCES Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/ui/Theme.cpp)
+set(SD_SOURCES Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/TablePanels.cpp Source/ui/Theme.cpp)
 target_sources(Sid PRIVATE ${SD_SOURCES})
 target_include_directories(Sid PRIVATE Source lib/kirjasto/include)
 target_compile_definitions(Sid PUBLIC
@@ -64,6 +64,7 @@ target_link_libraries(Sid
         residfp
         SidFonts
         juce::juce_audio_utils
+        juce::juce_audio_formats
         juce::juce_dsp
     PUBLIC
         juce::juce_recommended_config_flags

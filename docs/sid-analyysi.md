@@ -53,3 +53,32 @@ Hülsbeckin R-Type-intro (purettu aiemmin) ei käytä suodinta, mutta muut häne
 2. **Kolmen kehyksen arpeggio tempo-riippumattomana** on jo (3 frames), mutta "arpeggio vain osalle nuotin kestosta"
    (esim. alku arpeggioi, loppu ei) puuttuu.
 3. **Monitaajuiset soittorutiinit** (2×, 4×) analyysityökaluun, jotta Matt Gray ja Whittaker saadaan mukaan.
+
+## PWM-leadit (22.12.2026)
+
+Kysymys: miten oikeat "mouruavat" PWM-leadit tehdään, ja pystyykö Sid samaan? Yhdeksästä kappaleesta purettiin 80 sekuntia
+(`tools/sidloki.py`) ja pitkät pulssinuotit tulostettiin kehys kehykseltä (`tools/pwmlead.py`).
+
+| Kappale (ääni) | Pulssin alku | Liike nuotin aikana | Nuotista toiseen | Vibrato | Liuku alussa |
+|---|---|---|---|---|---|
+| Cybernoid, Tel (3) | 1536 (37,5 %) | +192 ×2, +160 ×2, +80 ×12, sitten ±16 välillä 1536–3328 | alkaa alusta | 32 kehyksen viive, 5 Hz, noin ±0,5 st | osassa −1 tai −2 st, 12 kehystä |
+| Hawkeye, Tel (3) | 768 (18,8 %) | +96 ×3, +64 ×3, +32 ×3, sitten ±48 välillä 1248–2592 | alkaa alusta | 16 kehyksen viive, 5 Hz, ±0,3 st | osassa −2 st, 12 kehystä |
+| Ocean Loader 2, Galway (1) | 100 (2,4 %) | +70 ×20, sitten +25 ja kierros ympäri | alkaa alusta | 40 kehyksen viive, 4,2 Hz, ±0,2 st | – |
+| Great Giana Sisters, Hülsbeck (3) | 256 (6,3 %) | ±112 välillä 256–1936 | alkaa alusta | 9 kehyksen viive, 3,6 Hz, ±0,12 st | – |
+| Commando, Hubbard (1) | vaihtelee | ±224 välillä 2080–3648 | **jatkaa** (34/38 nuotista) | heti, 6,3 Hz, ±0,19 st | – |
+| Monty on the Run, Hubbard (1) | vaihtelee | ±256 tai paikallaan | **jatkaa** (33/38) | heti, 6,3 Hz, ±0,19 st | – |
+
+Last Ninja, Parallax ja Sanxion: liian vähän pitkiä pulssinuotteja ensimmäisessä 80 sekunnissa.
+
+Havainnot:
+
+- **Nopea alku, hidas jatko.** Tel ja Galway avaavat pulssin nopeasti nuotin alussa ja hidastavat sitten. Tämä on "mouru".
+  Sidin yksi pyyhkäisynopeus ei riittänyt: parhaallakin nopeudella 27 kehystä 30:stä poikkesi Cybernoidista.
+- **Kaksi koulukuntaa:** Tel, Galway ja Hülsbeck aloittavat pulssin joka nuotilla alusta, Hubbard antaa sen jatkaa.
+- **Pulssi voi alkaa pyyhkäisyalueen ulkopuolelta** (Hawkeye: alku 768, alue 1248–2592). Sid hyppäsi heti alueen reunaan.
+- **Vibrato** on kolmioaalto taajuusyksiköissä ja alkaa viiveen jälkeen nollasta. Sidissä sävel saattoi hypätä alkaessa.
+- **Liuku:** Telin lead alkaa osassa nuoteista 1–2 puolisäveltä alhaalta ja nousee 12 kehyksessä tasaisesti.
+
+Seuraukset Sidiin (0.4.1): pulssitaulukko, New note: Restart / Keep running, Scoop ja korjaukset. Testi (`RenderTest`)
+vertaa pulssirekisteriä kehys kehykseltä Cybernoidiin (30 kehystä) ja Hawkeyeen (38 kehystä): ei eroja.
+Vertaamatta jäi itse ääni (suodin, verhokäyrä, piirin yksilö): esiasetukset ovat tyylejä, eivät kopioita.

@@ -203,6 +203,9 @@ public:
      */
     void setChipModel(ChipModel model);
 
+    /// Sid: restart the envelope rate counter of voice v (0-2)
+    void restartRate(int v) { voice[v].envelope()->restartRate(); }
+
     /**
      * Get currently emulated chip model.
      */

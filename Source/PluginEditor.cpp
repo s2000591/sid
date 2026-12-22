@@ -4,18 +4,7 @@
 using namespace juce;
 namespace ui = sd::ui;
 
-namespace
-{
-ui::Pal palOf (const Component& c)
-{
-    for (auto* p = &c; p != nullptr; p = p->getParentComponent())
-        if (p->getProperties().contains ("area")) return ui::area ((int) p->getProperties()["area"]);
-    return ui::base();
-}
-Colour panelOf (const ui::Pal& p) { return p.bg.interpolatedWith (p.dim, ui::light() ? 0.18f : 0.22f); }
-void setArea (Component& c, int a) { c.getProperties().set ("area", a); }
-constexpr int kKnob = 58, kLabel = 15;
-}
+using ui::palOf; using ui::panelOf; using ui::setArea; using ui::kKnob; using ui::kLabel;
 
 // ===============================================================================================================
 SidLook::SidLook() { refresh(); }
@@ -223,7 +212,7 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
 {
     for (auto* gr : { &gWave, &gEnv, &gPulse, &gPitch, &gArp, &gVib, &gTable }) addAndMakeVisible (*gr);
     gWave.setText ("WAVEFORM"); gEnv.setText ("ENVELOPE (ADSR 0-15)"); gPulse.setText ("PULSE WIDTH");
-    gPitch.setText ("PITCH"); gArp.setText ("ARPEGGIO"); gVib.setText ("VIBRATO & FILTER ENV"); gTable.setText ("WAVE & FILTER TABLES (50 Hz)");
+    gPitch.setText ("PITCH"); gArp.setText ("ARPEGGIO"); gVib.setText ("VIBRATO & FILTER ENV"); gTable.setText ("WAVE, FILTER & PULSE TABLES (50 Hz)");
     setArea (gWave, 0); setArea (gEnv, 1); setArea (gPulse, 2); setArea (gPitch, 3); setArea (gArp, 4); setArea (gVib, 5); setArea (gTable, 0);
 
     toggle ("tri", "TRI", "Triangle wave. Several waves at once = the SID's combined (AND) waveforms.");
@@ -234,7 +223,7 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
     toggle ("sync", "SYNC", "Hard sync to the neighbouring voice (voice 1 to 3, 2 to 1, 3 to 2).");
     toggle ("filt", "FILTER", "Route this voice through the chip's filter (CHIP FILTER on the right).");
     toggle ("hr", "HARD RESTART", "Hard restart like C64 music routines: the envelope is zeroed for a moment before every new note, "
-                                  "so every attack is identical (avoids the SID's ADSR bug). Off = softer, more random attacks.");
+                                  "so every attack is identical (avoids the SID's ADSR bug). Off = the real chip's bug: repeated notes often start late and softer.");
     toggle ("hrtest", "TEST", "With HARD RESTART: also set the SID's test bit for a moment, which resets the oscillator. "
                               "Every note starts from exactly the same phase - a sharper, more machine-like attack "
                               "(used by Huelsbeck in about half of his notes and by Laxity in all of them).");
@@ -245,16 +234,20 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
     knob ("s", "Sustain", "Sustain level, 0-15.");
     knob ("r", "Release", "Release, 0-15 (0 = 6 ms ... 15 = 24 s).");
 
-    knob ("pw", "Width", "Pulse width at the start of a note.");
+    knob ("pw", "Width", "Pulse width. With a sweep this is where every note starts.");
     knob ("pwsweep", "Sweep", "PWM: how much the width moves every frame (50 times a second). Small values = slow moan, big = buzz.");
     knob ("pwmin", "Min", "Lowest width for the sweep.");
     knob ("pwmax", "Max", "Highest width for the sweep.");
     choice ("pwmode", "Sweep mode", "Bounce = back and forth between min and max (the classic). Loop = up, then jump back to min.");
+    choice ("pwnote", "New note", "Restart = every note starts from Width (Tel, Galway, Huelsbeck: each note opens the same way). "
+                                  "Keep running = the width carries on from note to note (Hubbard), so every note sounds a little different.");
 
     knob ("oct", "Octave", "Transpose in octaves.");
     knob ("fine", "Fine", "Fine tune in cents.");
     knob ("glide", "Glide", "Portamento time for mono voices.");
     knob ("sweep", "P.Sweep", "Pitch sweep in semitones per second from the note start (drums, zaps, dives).");
+    knob ("scoop", "Scoop", "Every new attack starts this many semitones off and slides to the note: -2 is Jeroen Tel's yowl. "
+                            "Takes the Glide time, or a quarter of a second when Glide is 0.");
 
     choice ("arp", "Mode", "Held notes = every held key is arpeggiated (play a chord). Chord = one key plays the chord below "
                            "(write intervals like 0 4 7 or tracker style J47). Off = plain mono / poly. "
@@ -269,6 +262,8 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
     knob ("vibdelay", "Delay", "Vibrato starts after this delay, like in C64 tunes.");
     knob ("fenv", "F.Env", "On each note, push the chip filter cutoff by this much, then glide back (voice must have FILTER on).");
     knob ("fenvtime", "F.Time", "How long the filter push takes to return.");
+    choice ("vel", "Velocity", "What key velocity does. Off = nothing, like the C64. Sustain = soft notes hold quieter. "
+                               "Filter env = hard notes push the filter further (needs F.Env and FILTER).");
     knob ("tblspeed", "Speed", "Frames per table step (1 = 50 steps a second).");
 
     // valmiit taulukot yhdellä napilla (korvaavat kentän sisällön)
@@ -329,7 +324,7 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
                            "Examples: sweep down =1800 -40x30 | wah |+30x12 -30x12 | zap =2047 -200x8 =300");
     ftableEdit.onTextChange = [this] { proc.setTextK (idx, 2, ftableEdit.getText()); };
     addAndMakeVisible (ftableEdit);
-    ftableHelp.setText (String::fromUTF8 ("L B H = filter mode \xc2\xb7 =n set cutoff 0-2047 \xc2\xb7 +n/-n move per tick \xc2\xb7 xN repeat \xc2\xb7 Rn reso \xc2\xb7 | loop"),
+    ftableHelp.setText (String::fromUTF8 ("LBH mode  =n set  +n/-n move  xN  Rn reso  | loop"),
                         dontSendNotification);
     ftableHelp.setFont (ui::mono (11.0f));
     addAndMakeVisible (ftableHelp);
@@ -338,11 +333,11 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
     {
         struct Ex { const char* name; const char* t; const char* tip; };
         static const Ex fx[] = {
-            { "SWEEP DOWN", "L=1900 -90x6 -25x20 |=380", "Fast drop, then a slower one: classic bass and lead pluck." },
+            { "SWEEP", "L=1900 -90x6 -25x20 |=380", "Fast drop, then a slower one: classic bass and lead pluck." },
             { "WAH", "LB=400 |+40x18 -40x18", "Up and down forever: a wah / LFO, like Laxity's ever-moving filter." },
             { "ZAP", "L=2000 -180x6 =700 |-4x50 +4x50", "Laser zap at the start, then a slow wobble." },
-            { "OPEN UP", "L=150 +30x40 |=1350", "Starts closed and opens: swells and pads." },
-            { "HP RISE", "H=200 +12x60 |BH+6x40 -6x40", "High pass rising, thin and hollow." },
+            { "OPEN", "L=150 +30x40 |=1350", "Starts closed and opens: swells and pads." },
+            { "HP", "H=200 +12x60 |BH+6x40 -6x40", "High pass rising, thin and hollow." },
             { "CLEAR", "", "No filter table: the Cutoff knob and Filter env only." } };
         for (auto& e : fx)
         {
@@ -355,6 +350,55 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
             fexamples.push_back (std::move (b));
         }
     }
+
+    // pulssitaulukko
+    ptableLabel.setText ("PULSE TABLE", dontSendNotification);
+    ptableLabel.setFont (ui::mono (11.5f, true));
+    addAndMakeVisible (ptableLabel);
+    ptableEdit.setFont (ui::mono (15.0f, true));
+    ptableEdit.setTooltip ("Moves the pulse width from the start of each note, at the table speed. Starts from the Width knob. "
+                           "Steps: =n sets the width (0-4095, 2048 = square), +n / -n moves it every tick, xN repeats, | = loop start.\n"
+                           "Without a loop the Sweep knobs carry on from where the table ends: write the fast opening here and let "
+                           "Sweep, Min and Max do the slow part. Example (Cybernoid): +192x2 +160x2 +80x12");
+    ptableEdit.onTextChange = [this] { proc.setTextK (idx, 3, ptableEdit.getText()); };
+    addAndMakeVisible (ptableEdit);
+    ptableHelp.setText ("=n set 0-4095  +n/-n move  xN  | loop  then Sweep", dontSendNotification);
+    ptableHelp.setFont (ui::mono (11.0f));
+    addAndMakeVisible (ptableHelp);
+    ptableError.setFont (ui::mono (11.5f, true));
+    addAndMakeVisible (ptableError);
+    {
+        struct Ex { const char* name; const char* t; const char* tip; };
+        static const Ex px[] = {
+            { "MIAOW", "+192x2 +160x2 +80x12", "Opens fast, then the Sweep knobs take over: Jeroen Tel's lead (Cybernoid)." },
+            { "OPEN", "+96x3 +64x3 +32x3", "A softer opening (Hawkeye)." },
+            { "SLOW", "+70x20", "A long steady opening before the sweep (Galway, Ocean Loader 2). Start from a thin Width." },
+            { "WOBBLE", "|+60x16 -60x16", "Loops forever, so the Sweep knobs are not used." },
+            { "CLEAR", "", "No pulse table: Width and the Sweep knobs only." } };
+        for (auto& e : px)
+        {
+            auto b = std::make_unique<TextButton> (e.name);
+            b->setTooltip (String (e.tip) + (e.t[0] ? "\n" + String (e.t) : String()));
+            const String t = e.t;
+            b->onClick = [this, t] { ptableEdit.setText (t, true); };
+            b->getProperties().set ("area", 2);
+            addAndMakeVisible (*b);
+            pexamples.push_back (std::move (b));
+        }
+    }
+    pulseSteps.onPick = [this] (int a, int n) { ptableEdit.grabKeyboardFocus(); ptableEdit.setHighlightedRegion ({ a, a + n }); };
+    setArea (pulseSteps, 2);
+    addAndMakeVisible (pulseSteps);
+    ptableEdit.getProperties().set ("area", 2);
+    for (auto* b : { &nPulse, &nPwNote, &nScoop }) addAndMakeVisible (*b);
+
+    waveSteps.onPick = [this] (int a, int n) { tableEdit.grabKeyboardFocus(); tableEdit.setHighlightedRegion ({ a, a + n }); };
+    filterSteps.onPick = [this] (int a, int n) { ftableEdit.grabKeyboardFocus(); ftableEdit.setHighlightedRegion ({ a, a + n }); };
+    setArea (waveSteps, 0); setArea (filterSteps, 1);
+    addAndMakeVisible (waveSteps);
+    addAndMakeVisible (filterSteps);
+    addAndMakeVisible (nSteps);
+    addAndMakeVisible (nVel);
 
     for (auto* c : std::initializer_list<Component*> { &chordEdit, &tableEdit }) c->getProperties().set ("area", 4);
     ftableEdit.getProperties().set ("area", 1);
@@ -399,7 +443,18 @@ void InstrPanel::refreshTexts()
 {
     const auto t = proc.getText (idx, true), c = proc.getText (idx, false), ftx = proc.getTextK (idx, 2);
     if (! ftableEdit.hasKeyboardFocus (true) && ftableEdit.getText() != ftx) ftableEdit.setText (ftx, false);
+    if (t != shownWave) { shownWave = t; waveSteps.setWave (t); }
+    if (ftx != shownFilter) { shownFilter = ftx; filterSteps.setFilter (ftx); }
+    const auto ptx = proc.getTextK (idx, 3);
+    if (! ptableEdit.hasKeyboardFocus (true) && ptableEdit.getText() != ptx) ptableEdit.setText (ptx, false);
+    if (ptx != shownPulse) { shownPulse = ptx; pulseSteps.setPulse (ptx); }
+    const auto pe = proc.textErrorK (idx, 3);
+    ptableHelp.setVisible (pe.isEmpty());
+    ptableError.setText (pe.isEmpty() ? String() : "! " + pe, dontSendNotification);
+    ptableError.setColour (Label::textColourId, Colour (0xffff6060));
     const auto fe = proc.textErrorK (idx, 2);
+    ftableHelp.setVisible (fe.isEmpty());
+    tableHelp.setVisible (proc.textErrorK (idx, 0).isEmpty());
     ftableError.setText (fe.isEmpty() ? String() : "! " + fe, dontSendNotification);
     ftableError.setColour (Label::textColourId, Colour (0xffff6060));
     if (! tableEdit.hasKeyboardFocus (true) && tableEdit.getText() != t) tableEdit.setText (t, false);
@@ -410,6 +465,13 @@ void InstrPanel::refreshTexts()
     tableError.setColour (Label::textColourId, Colour (0xffff6060));
     chordError.setColour (Label::textColourId, Colour (0xffff6060));
     refreshEnablement();
+}
+
+void InstrPanel::pollSteps()
+{
+    waveSteps.setPlaying (proc.shownTable[(size_t) idx].load());
+    filterSteps.setPlaying (proc.shownFilter[(size_t) idx].load());
+    pulseSteps.setPlaying (proc.shownPulse[(size_t) idx].load());
 }
 
 void InstrPanel::refreshEnablement()
@@ -470,11 +532,20 @@ void InstrPanel::resized()
     {
         auto in = a.reduced (14, 0).withTrimmedTop (22);
         knobRow (in, { "pw", "pwsweep", "pwmin", "pwmax" }, 10);
-        if (auto* c = choiceOf ("pwmode")) placeChoice (*c, Rectangle<int> (in.getX() + 4 * (kKnob + 10) + 2, in.getY() + 10, in.getRight() - (in.getX() + 4 * (kKnob + 10) + 2), 44));
+        auto col = in.withTrimmedLeft (4 * (kKnob + 10) + 2).withTrimmedTop (2);
+        if (auto* c = choiceOf ("pwmode")) placeChoice (*c, col.removeFromTop (42));
+        col.removeFromTop (4);
+        nPwNote.at (col.getRight() - ui::NewBadge::w, col.getY() + 1);
+        if (auto* c = choiceOf ("pwnote")) placeChoice (*c, col.removeFromTop (42));
     }
     row.removeFromLeft (6);
     gPitch.setBounds (row);
-    knobRow (row.reduced (14, 0).withTrimmedTop (22), { "oct", "fine", "glide", "sweep" }, 10);
+    {
+        const auto in = row.reduced (14, 0).withTrimmedTop (22);
+        const int gap = jlimit (2, 10, (in.getWidth() - 5 * kKnob) / 4);
+        knobRow (in, { "oct", "fine", "glide", "sweep", "scoop" }, gap);
+        nScoop.at (in.getX() + 4 * (kKnob + gap) + 38, in.getY() + 2);
+    }
     r.removeFromTop (4);
 
     // rivi 3: arpeggio + vibrato
@@ -500,36 +571,141 @@ void InstrPanel::resized()
     row.removeFromLeft (6);
     gVib.setBounds (row);
     knobRow (row.reduced (14, 0).withTrimmedTop (26), { "vibdepth", "vibrate", "vibdelay", "fenv", "fenvtime" }, 6);
+    if (auto* c = choiceOf ("vel"))
+    {
+        auto v = row.reduced (16, 0).removeFromBottom (36).withHeight (24);
+        c->label.setBounds (v.removeFromLeft (92));
+        nVel.at (v.getX(), v.getY() + 6);
+        v.removeFromLeft (ui::NewBadge::w + 10);
+        c->box.setBounds (v.removeFromLeft (150));
+    }
     r.removeFromTop (4);
 
     // rivi 4: taulukko
     gTable.setBounds (r);
     {
-        auto in = r.reduced (16, 0).withTrimmedTop (24).withTrimmedBottom (12);
+        auto in = r.reduced (16, 0).withTrimmedTop (24).withTrimmedBottom (8);
         auto right = in.removeFromRight (kKnob + 4);
         knobRow (right, { "tblspeed" }, 0);
         in.removeFromRight (12);
-        tableEdit.setBounds (in.removeFromTop (32));
-        in.removeFromTop (4);
+        auto buttons = [] (Rectangle<int> rowR, std::vector<std::unique_ptr<TextButton>>& bs)
+        {
+            const int n = (int) bs.size(), w = (rowR.getWidth() - (n - 1) * 6) / n;
+            for (int k = 0; k < n; ++k) bs[(size_t) k]->setBounds (rowR.getX() + k * (w + 6), rowR.getY(), w, 24);
+        };
+        // aaltotaulukko koko leveydellä: teksti, askelruudut, ohje (tai virhe) ja valmiit
+        tableEdit.setBounds (in.removeFromTop (28));
+        in.removeFromTop (3);
+        waveSteps.setBounds (in.removeFromTop (32));
+        in.removeFromTop (1);
         tableHelp.setBounds (in.removeFromTop (16));
-        tableError.setBounds (in.removeFromTop (18));
+        tableError.setBounds (tableHelp.getBounds());
         in.removeFromTop (2);
-        auto exRow = in.removeFromTop (28);
-        const int ew = (exRow.getWidth() - 7 * 6) / 8;
-        for (size_t k = 0; k < examples.size(); ++k) examples[k]->setBounds (exRow.getX() + (int) k * (ew + 6), exRow.getY(), ew, 26);
-        in.removeFromTop (10);
-        auto frow = in.removeFromTop (30);
-        ftableLabel.setBounds (frow.removeFromLeft (104));
-        ftableEdit.setBounds (frow);
-        in.removeFromTop (3);
-        auto fh = in.removeFromTop (16);
-        ftableError.setBounds (fh.removeFromRight (300));
-        ftableHelp.setBounds (fh);
-        in.removeFromTop (3);
-        auto fxRow = in.removeFromTop (28);
-        const int fw = (fxRow.getWidth() - 5 * 6) / 6;
-        for (size_t k = 0; k < fexamples.size(); ++k) fexamples[k]->setBounds (fxRow.getX() + (int) k * (fw + 6), fxRow.getY(), fw, 26);
+        buttons (in.removeFromTop (24), examples);
+        in.removeFromTop (8);
+        // suodin- ja pulssitaulukko rinnakkain
+        auto column = [&buttons] (Rectangle<int> c, Label& label, TextEditor& edit, StepStrip& strip, Label& help, Label& error,
+                                  std::vector<std::unique_ptr<TextButton>>& bs)
+        {
+            label.setBounds (c.removeFromTop (15));
+            c.removeFromTop (2);
+            edit.setBounds (c.removeFromTop (28));
+            c.removeFromTop (3);
+            strip.setBounds (c.removeFromTop (32));
+            c.removeFromTop (1);
+            help.setBounds (c.removeFromTop (16));
+            error.setBounds (help.getBounds());
+            c.removeFromTop (2);
+            buttons (c.removeFromTop (24), bs);
+        };
+        auto colF = in.removeFromLeft ((in.getWidth() - 14) / 2);
+        in.removeFromLeft (14);
+        column (colF, ftableLabel, ftableEdit, filterSteps, ftableHelp, ftableError, fexamples);
+        column (in, ptableLabel, ptableEdit, pulseSteps, ptableHelp, ptableError, pexamples);
+        nPulse.at (in.getX() + 96, in.getY() + 1);
+        nSteps.at (gTable.getX() + 246, gTable.getY() + 2);
     }
+}
+
+// ===============================================================================================================
+DigiPanel::DigiPanel (SidProcessor& p) : proc (p)
+{
+    gSet.setText ("DIGI: SAMPLES THROUGH THE VOLUME REGISTER ($D418)"); gSlots.setText ("SAMPLES (DROP FILES HERE)");
+    setArea (gSet, 0); setArea (gSlots, 1);
+    addAndMakeVisible (gSet); addAndMakeVisible (gSlots);
+    auto& st = proc.apvts;
+    auto ch = [&] (InstrPanel::Choice& c, const char* id, const char* label, const char* tip)
+    {
+        setupChoice (c, *this, label, tip);
+        if (auto* q = dynamic_cast<AudioParameterChoice*> (st.getParameter (id))) c.box.addItemList (q->choices, 1);
+        c.att = std::make_unique<AudioProcessorValueTreeState::ComboBoxAttachment> (st, id, c.box);
+    };
+    auto kn = [&] (InstrPanel::Knob& k, const char* id, const char* label, const char* tip)
+    {
+        setupKnob (k, *this, label, tip);
+        k.att = std::make_unique<AudioProcessorValueTreeState::SliderAttachment> (st, id, k.slider);
+    };
+    auto tg = [&] (InstrPanel::Toggle& t, const char* id, const char* label, const char* tip)
+    {
+        t.button.setButtonText (label);
+        t.button.setClickingTogglesState (true);
+        t.button.setTooltip (tip);
+        addAndMakeVisible (t.button);
+        t.att = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (st, id, t.button);
+    };
+    ch (src, "digi_src", "Play from", "Off = no digis. Channel 4 = MIDI channel 4 plays the samples. Ch 4 + C2-G2 = also the keys C2-G2 on every channel, "
+                                      "so you can play drums and arpeggios from one keyboard.");
+    ch (mode, "digi_mode", "Channel 4 keys", "Kit = each key plays its own slot (C2 = slot 1, repeats every 8 keys). Pitched = all keys play one slot, C4 = original pitch.");
+    kn (rate, "digi_rate", "Rate", "How often the volume register is written. C64 games used about 4-8 kHz: lower = rougher.");
+    kn (level, "digi_level", "Level", "Lower levels use fewer of the 16 volume steps, so they also get dirtier.");
+    kn (slot, "digi_slot", "Slot", "Pitched mode: which sample the keys play.");
+    tg (gate, "digi_gate", "STOP ON NOTE OFF", "On = the sample stops when the key is released. Off = always plays to the end.");
+    tg (boost, "digi_boost", "8580 DIGIBOOST", "The newer 8580 chip plays digis very quietly. This adds the classic fix: a constant voltage into the chip's audio input. No effect on the 6581.");
+    help.setText ("The samples play next to the three voices and shake their volume, as on the real chip.", dontSendNotification);
+    help.setFont (ui::mono (11.0f));
+    addAndMakeVisible (help);
+    for (int k = 0; k < sd::kDigiSlots; ++k)
+    {
+        auto sl = std::make_unique<DigiSlot> (proc, k);
+        sl->onFiles = [this] (int first, const StringArray& f)
+        {
+            for (int i = 0; i < f.size() && first + i < sd::kDigiSlots; ++i) slots[(size_t) (first + i)]->load (File (f[i]));
+        };
+        addAndMakeVisible (*sl);
+        slots.push_back (std::move (sl));
+    }
+    addAndMakeVisible (badge);
+}
+void DigiPanel::poll()
+{
+    const int s = proc.shownDigi.load();
+    for (auto& sl : slots) sl->poll (s);
+    slot.slider.setEnabled (mode.box.getSelectedItemIndex() == 1);
+    boost.button.setEnabled (proc.apvts.getRawParameterValue ("model")->load() > 0.5f);
+}
+void DigiPanel::resized()
+{
+    auto r = getLocalBounds();
+    auto a = r.removeFromTop (128);
+    gSet.setBounds (a);
+    badge.at (a.getRight() - 48, a.getY() + 2);
+    auto in = a.reduced (16, 0).withTrimmedTop (22);
+    auto col = in.removeFromLeft (180);
+    placeChoice (src, col.removeFromTop (42));
+    col.removeFromTop (4);
+    placeChoice (mode, col.removeFromTop (42));
+    in.removeFromLeft (24);
+    int x = in.getX();
+    for (auto* k : { &rate, &level, &slot }) { placeKnob (*k, x, in.getY()); x += kKnob + 14; }
+    auto side = in.withTrimmedLeft (x - in.getX() + 14).withTrimmedRight (4);
+    gate.button.setBounds (side.getX(), in.getY() + 6, side.getWidth(), 30);
+    boost.button.setBounds (side.getX(), in.getY() + 42, side.getWidth(), 30);
+    help.setBounds (a.getX() + 210, a.getBottom() - 24, a.getWidth() - 220, 16);
+    r.removeFromTop (4);
+    gSlots.setBounds (r);
+    auto g = r.reduced (14, 0).withTrimmedTop (22).withTrimmedBottom (12);
+    const int h = (g.getHeight() - 3 * 8) / 4, w = (g.getWidth() - 8) / 2;
+    for (int k = 0; k < (int) slots.size(); ++k) slots[(size_t) k]->setBounds (g.getX() + (k % 2) * (w + 8), g.getY() + (k / 2) * (h + 8), w, h);
 }
 
 // ===============================================================================================================
@@ -545,7 +721,14 @@ SidEditor::SidEditor (SidProcessor& p) : AudioProcessorEditor (p), proc (p)
         setArea (tabs[i], i);
         addAndMakeVisible (tabs[i]);
     }
-    for (auto* gr : { &gChip, &gPostA, &gPostB, &gEcho, &gOut, &gPlay, &gDirt }) addAndMakeVisible (*gr);
+    digiPanel = std::make_unique<DigiPanel> (proc);
+    addChildComponent (*digiPanel);
+    tabs[3].onClick = [this] { selectInstr (3); };
+    setArea (tabs[3], 3);
+    addAndMakeVisible (tabs[3]);
+    for (auto* gr : { &gChip, &gPostA, &gPostB, &gEcho, &gOut, &gPlay, &gDirt, &gStereo }) addAndMakeVisible (*gr);
+    gStereo.setText ("2SID STEREO");
+    setArea (gStereo, 3);
     gDirt.setText ("DIRT (C64 AUDIO PATH)");
     setArea (gDirt, 2);
     gPlay.setText ("PLAY"); gChip.setText ("CHIP FILTER"); gPostA.setText ("FILTER A (POST)"); gPostB.setText ("FILTER B (POST)");
@@ -561,6 +744,10 @@ SidEditor::SidEditor (SidProcessor& p) : AudioProcessorEditor (p), proc (p)
     choice ("combined", "Combined", "Strength of the combined waveforms (two or more waves at once).");
     knob ("chips", "Voices", "POLY mode: how many SID chips, 3 voices each (3-12 voices). Each chip costs about 5-7 % of one CPU core.");
     knob ("split", "Split", "SPLIT mode: keys below this note play instrument 2 (bass).");
+    choice ("stereo", "Chip output", "Mono = as before. 2SID stereo = two chips, left and right. In ARP and SPLIT both play the same part slightly detuned, "
+                                     "in POLY the chips are panned so chords spread (use 6 voices or more). Costs one more chip of CPU in ARP and SPLIT.");
+    knob ("width", "Width", "2SID: how far apart the two chips are.");
+    knob ("detune", "Detune", "2SID in ARP and SPLIT: tuning difference between the chips.");
     knob ("bend", "Bend", "Pitch bend range in semitones.");
 
     knob ("cutoff", "Cutoff", "The chip's filter cutoff (11 bits, 0-2047). Voices with FILTER on pass through it.");
@@ -612,10 +799,12 @@ SidEditor::SidEditor (SidProcessor& p) : AudioProcessorEditor (p), proc (p)
     status.setFont (ui::mono (13.0f, true));
     addAndMakeVisible (status);
 
+    for (auto* b : { &nDigi, &nStereo, &nSplit, &nChipOut }) addAndMakeVisible (*b);
+
     selectInstr (0);
-    setSize (1240, 836);
+    setSize (1340, 836);
     applyTheme();
-    startTimerHz (20);
+    startTimerHz (30);
 }
 
 SidEditor::~SidEditor() { setLookAndFeel (nullptr); }
@@ -687,10 +876,11 @@ void SidEditor::placeWithSteppers (ComboBox& box, Rectangle<int> r)
 
 void SidEditor::selectInstr (int i)
 {
-    current = jlimit (0, 2, i);
-    for (int k = 0; k < 3; ++k)
+    current = jlimit (0, 3, i);
+    digiPanel->setVisible (current == 3);
+    for (int k = 0; k < 4; ++k)
     {
-        panels[k]->setVisible (k == current);
+        if (k < 3) panels[k]->setVisible (k == current);
         tabs[k].setToggleState (k == current, dontSendNotification);
     }
     updateTabNames();
@@ -706,6 +896,10 @@ void SidEditor::updateTabNames()
         tabs[k].setButtonText (String::fromUTF8 (mode == sd::mPoly ? polyNames[k] : mode == sd::mSplit ? splitNames[k] : arpNames[k]));
     if (auto* c = byId["chips"]) c->setEnabled (mode == sd::mPoly);
     if (auto* c = byId["split"]) c->setEnabled (mode == sd::mSplit);
+    tabs[3].setButtonText (String::fromUTF8 (proc.apvts.getRawParameterValue ("digi_src")->load() > 0.5f ? "4 \xc2\xb7 DIGI (ch 4)" : "4 \xc2\xb7 DIGI (off)"));
+    const bool st = proc.apvts.getRawParameterValue ("stereo")->load() > 0.5f;
+    if (auto* c = byId["width"]) c->setEnabled (st);
+    if (auto* c = byId["detune"]) c->setEnabled (st && mode != sd::mPoly);
 }
 
 void SidEditor::applyTheme()
@@ -748,7 +942,7 @@ void SidEditor::resized()
     r.reduce (8, 4);
 
     // oikea sarake
-    auto right = r.removeFromRight (420);
+    auto right = r.removeFromRight (520);
     r.removeFromRight (6);
     auto knobRow = [this] (Rectangle<int> area, std::initializer_list<const char*> ids, int gap)
     {
@@ -774,9 +968,14 @@ void SidEditor::resized()
         if (auto* c = choiceOf ("quality")) placeChoice (*c, colB.removeFromTop (42));
         in.removeFromLeft (8);
         auto colC = in;
-        if (auto* c = choiceOf ("combined")) placeChoice (*c, colC.removeFromTop (42));
+        auto cTop = colC.removeFromTop (42);
+        if (auto* c = choiceOf ("combined")) placeChoice (*c, cTop.removeFromLeft (118));
+        cTop.removeFromLeft (8);
+        if (auto* c = choiceOf ("stereo")) placeChoice (*c, cTop);
+        nChipOut.at (cTop.getRight() - 28, cTop.getY());
         colC.removeFromTop (2);
-        knobRow (colC.withHeight (kKnob + kLabel), { "chips", "bend" }, 4);
+        knobRow (colC.withHeight (kKnob + kLabel), { "chips", "split", "bend" }, 24);
+        nSplit.at (colC.getX() + kKnob + 24 + 46, colC.getY() + 2);
     }
     right.removeFromTop (4);
 
@@ -795,8 +994,13 @@ void SidEditor::resized()
     }
     right.removeFromTop (4);
     a = right.removeFromTop (110);
+    auto two = a.removeFromRight (162);
+    a.removeFromRight (4);
+    gStereo.setBounds (two);
+    knobRow (two.reduced (18, 0).withTrimmedTop (22), { "width", "detune" }, 10);
+    nStereo.at (two.getRight() - 40, two.getY() + 2);
     gDirt.setBounds (a);
-    knobRow (a.reduced (14, 0).withTrimmedTop (22), { "dirt_grit", "dirt_hum", "dirt_noise", "dirt_tone", "dirt_crush" }, 20);
+    knobRow (a.reduced (14, 0).withTrimmedTop (22), { "dirt_grit", "dirt_hum", "dirt_noise", "dirt_tone", "dirt_crush" }, 8);
     right.removeFromTop (4);
     for (int k = 0; k < 2; ++k)
     {
@@ -810,28 +1014,25 @@ void SidEditor::resized()
         right.removeFromTop (4);
     }
     a = right;
-    auto echo = a.removeFromLeft (330);
+    auto echo = a.removeFromLeft (400);
     gEcho.setBounds (echo);
     {
         auto in = echo.reduced (14, 0).withTrimmedTop (22);
         if (auto* c = choiceOf ("dly_time")) placeChoice (*c, in.removeFromLeft (96).withTrimmedTop (8).withHeight (42));
         in.removeFromLeft (6);
-        knobRow (in, { "dly_fb", "dly_mix", "dly_spread" }, 4);
+        knobRow (in, { "dly_fb", "dly_mix", "dly_spread" }, 14);
     }
     a.removeFromLeft (4);
     gOut.setBounds (a);
     knobRow (a.reduced (14, 0).withTrimmedTop (22), { "gain" }, 0);
-    // split-nuppi lähdön alle on liian ahdas: PLAY-ryhmässä on bend, split tulee lähdön viereen
-    if (auto* sl = byId["split"])
-        for (auto& k : knobs)
-            if (&k->slider == sl) placeKnob (*k, gChip.getRight() + 2000, 0);   // piiloon, näytetään alla
-
     // vasen: välilehdet ja soitinpaneeli
     auto tabRow = r.removeFromTop (34);
-    const int tw = (tabRow.getWidth() - 12) / 3;
-    for (int k = 0; k < 3; ++k) tabs[k].setBounds (tabRow.getX() + k * (tw + 6), tabRow.getY(), tw, 30);
+    const int tw = (tabRow.getWidth() - 18) / 4;
+    for (int k = 0; k < 4; ++k) tabs[k].setBounds (tabRow.getX() + k * (tw + 6), tabRow.getY(), tw, 30);
     r.removeFromTop (4);
     for (auto& pn : panels) pn->setBounds (r);
+    digiPanel->setBounds (r);
+    nDigi.at (tabs[3].getRight() - 33, tabs[3].getY() + 2);
 }
 
 void SidEditor::timerCallback()
@@ -845,6 +1046,8 @@ void SidEditor::timerCallback()
     for (int i = 0; i < 3; ++i) { texts[(size_t) i * 2] = proc.getText (i, true) + proc.textError (i, true) + proc.getTextK (i, 2) + proc.textErrorK (i, 2); texts[(size_t) i * 2 + 1] = proc.getText (i, false) + proc.textError (i, false); }
     if (texts != lastTexts) { lastTexts = texts; for (auto& pn : panels) pn->refreshTexts(); }
     updateTabNames();
+    if (current < 3) panels[current]->pollSteps();
+    else digiPanel->poll();
 
     // tila: soivat äänet ja pohjassa olevat nuotit
     const int mode = roundToInt (proc.apvts.getRawParameterValue ("mode")->load());
