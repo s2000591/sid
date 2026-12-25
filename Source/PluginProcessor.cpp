@@ -283,6 +283,14 @@ void SidProcessor::setStateInformation (const void* data, int size)
         {
             auto st = juce::ValueTree::fromXml (*xml);
             currentProgram = st.getProperty ("program", 0);
+            // Vanha projekti voi aueta uuden presetin päälle. Puuttuva kytkin on aina pois.
+            for (int i = 0; i < 3; ++i)
+                for (auto key : { "vibtri", "pwmirror" })
+                {
+                    const auto id = sd::ip (i, key);
+                    if (! st.getChildWithProperty ("id", id).isValid())
+                        st.appendChild (juce::ValueTree ("PARAM", { { "id", id }, { "value", 0.0f } }), nullptr);
+                }
             apvts.replaceState (st);
             apvts.state.addListener (this);
             reparseTexts();

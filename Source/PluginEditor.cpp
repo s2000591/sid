@@ -227,6 +227,8 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
     toggle ("hrtest", "TEST", "With HARD RESTART: also set the SID's test bit for a moment, which resets the oscillator. "
                               "Every note starts from exactly the same phase - a sharper, more machine-like attack "
                               "(used by Huelsbeck in about half of his notes and by Laxity in all of them).");
+    toggle ("pwmirror", "PW MIR", "2SID stereo in ARP or SPLIT: mirror the second chip's pulse width around 50%.");
+    toggle ("vibtri", "TRI VIB", "Triangle vibrato in SID frequency units, clocked once per video frame. Off = sine in semitones.");
     toggle ("legato", "LEGATO", "Mono voices: a new note while another is held slides/changes pitch without a new attack.");
 
     knob ("a", "Attack", "Attack, 0-15 as on the SID (0 = 2 ms ... 15 = 8 s).");
@@ -509,9 +511,8 @@ void InstrPanel::resized()
         for (auto* n : { "tri", "saw", "pul", "noi" }) { btn (n)->setBounds (x, top.getY(), w4, 34); x += w4 + 6; }
         in.removeFromTop (12);
         auto bot = in.removeFromTop (34);
-        const int w3 = (bot.getWidth() - 12) / 3;
         x = bot.getX();
-        for (auto* n : { "ring", "sync", "filt" }) { btn (n)->setBounds (x, bot.getY(), w3, 34); x += w3 + 6; }
+        for (auto* n : { "ring", "sync", "filt", "pwmirror" }) { btn (n)->setBounds (x, bot.getY(), w4, 34); x += w4 + 6; }
     }
     row.removeFromLeft (6);
     gEnv.setBounds (row);
@@ -574,10 +575,11 @@ void InstrPanel::resized()
     if (auto* c = choiceOf ("vel"))
     {
         auto v = row.reduced (16, 0).removeFromBottom (36).withHeight (24);
-        c->label.setBounds (v.removeFromLeft (92));
+        c->label.setBounds (v.removeFromLeft (72));
         nVel.at (v.getX(), v.getY() + 6);
         v.removeFromLeft (ui::NewBadge::w + 10);
-        c->box.setBounds (v.removeFromLeft (150));
+        btn ("vibtri")->setBounds (v.removeFromRight (76));
+        c->box.setBounds (v.withTrimmedRight (6));
     }
     r.removeFromTop (4);
 

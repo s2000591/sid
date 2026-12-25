@@ -69,6 +69,7 @@ struct Instr
     FilterTable ftable;
     PulseTable ptable;
     Chord chord;
+    bool registerVib = false, mirrorPulse = false;
 };
 
 struct Global
@@ -836,7 +837,7 @@ private:
         if (! v.active) { wr (c, base + 4, c.reg[(size_t) base + 4] & ~1); return; }
         // aalto ja sävel taulukosta
         int wave = in.wave | (in.ring ? wRing : 0) | (in.sync ? wSync : 0);
-        double note;
+        double note, regMod = 0;
         const int playNote = v.seqN > 1 ? v.seq[(size_t) v.seqPos] : -1;
         const double baseNote = playNote >= 0 ? (double) playNote + (v.cur - v.target) : v.cur;
         note = baseNote;
@@ -852,17 +853,31 @@ private:
         {
             note += in.oct * 12 + in.fine / 100.0 + bend * glob.bendRange;
             const double depth = (v.frames >= in.vibDelayMs * 0.001 * frameHz() ? in.vibDepth : 0.0) + mod * 0.5;
-            if (depth > 0 && v.vibOn) note += depth * std::sin (2.0 * 3.14159265358979 * v.vibPh);
+            if (depth > 0 && v.vibOn)
+            {
+                if (in.registerVib)
+                {
+                    // Kolmio taajuusrekisterissä, keskikohdasta ylöspäin. Syvyys määrää ylähuipun.
+                    const double ph = v.vibPh;
+                    const double tri = ph < 0.25 ? 4 * ph : (ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4);
+                    regMod = tri * (std::exp2 (depth / 12.0) - 1.0);
+                }
+                else note += depth * std::sin (2.0 * 3.14159265358979 * v.vibPh);
+            }
             note += v.scoopOff;
         }
         note += v.sweepOff;
         if (glob.stereo && glob.mode != mPoly) note += (v.chip == 0 ? -0.005 : 0.005) * glob.detune;
         v.lastNote = (int) std::lround (baseNote);
         const double hz = 440.0 * std::pow (2.0, (note - 69.0) / 12.0);
-        const int f = std::clamp ((int) std::lround (hz * 16777216.0 / clockHz()), 0, 65535);
+        const int centre = (int) std::lround (hz * 16777216.0 / clockHz());
+        const int f = std::clamp (centre + (int) std::lround (centre * regMod), 0, 65535);
         wr (c, base + 0, f & 255);
         wr (c, base + 1, f >> 8);
-        const int pw = std::clamp ((int) std::lround (v.pw), 0, 4095);
+        int pw = std::clamp ((int) std::lround (v.pw), 0, 4095);
+        // Peilaa valmis 12-bittinen arvo. Molemmat piirit pitävät saman taulukon ja suunnan.
+        if (in.mirrorPulse && glob.stereo && glob.mode != mPoly && v.chip == 1)
+            pw = std::min (4095, 4096 - pw);
         wr (c, base + 2, pw & 255);
         wr (c, base + 3, pw >> 8);
         if (v.pendingGate == 0 || ! in.hardRestart)

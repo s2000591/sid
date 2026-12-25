@@ -8,8 +8,6 @@
 
 ## Jono (ei toteutettu, odottaa lupaa)
 
-- 2SID: toisen piirin pulssi peilikuvana (toinen aukeaa kun toinen sulkeutuu), leveämpi stereo PWM-leadeille (Clauden ehdotus 22.12.2026).
-- Vibrato kolmioaaltona taajuusyksiköissä kuten soittorutiineissa (nyt sini puolisävelinä; ero on pieni, ks. sid-analyysi "PWM-leadit").
 - Nuottikohtainen scoop tai liuku (Telillä vain osa nuoteista liukuu): esim. velocityn tai legaton mukaan.
 - Arpeggion swing ja askelpituuskuvio, tahdistus DAW:n iskuun.
 - 3SID, tai toinen piiri omilla MIDI-kanavillaan (nyt 2SID soittaa saman osan kahdella piirillä).
@@ -18,6 +16,10 @@
 
 ## Toteutettu
 
+- Kehityshaara `kehitys/sid-mouru` (25.12.2026), [ratkaisut ja mittaukset](pwm-mouru.md).
+  - Taajuusrekisterin kolmiovibrato ja 2SID-pulssin peilaus, soittimittain valittavissa.
+  - Neljä omaa PWM-leadia sekä saha, kolmio ja pulssibasso. Kaikki käyttävät reSIDfp:tä ilman lisättyä kohinaa tai kaikua.
+  - `RenderTest --lead-test` mittaa uudet soinnit ja valvoo vanhojen asetusten palautusta.
 - 0.4.1 (kehittäjän lupa 22.12.2026: "voit tehdä muutoksia, toteuttaa uusia ideoita ja korjata bugeja"; NEW-merkit pidetään):
   - Pulssitaulukko (`=n`, `+n`/`-n`, `xN`, `|`). Ilman silmukkaa nuppien pyyhkäisy jatkaa taulukon jälkeen: taulukkoon nopea alku,
     nupeille hidas edestakainen. Clauden tulkinta jonon ideasta "vapaasti kirjoitettava pulssinleveys".

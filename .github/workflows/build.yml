@@ -76,8 +76,13 @@ jobs:
         run: |
           cmake -B build -DSD_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target RenderTest --parallel
-          xvfb-run -a build/RenderTest_artefacts/Release/RenderTest render
+          if [[ "$GITHUB_REF" == "refs/heads/kehitys/sid-mouru" ]]; then
+            xvfb-run -a build/RenderTest_artefacts/Release/RenderTest --lead-test
+          else
+            xvfb-run -a build/RenderTest_artefacts/Release/RenderTest render
+          fi
       - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/kehitys/sid-mouru'
         with:
           name: Sid-demos
           path: render/
