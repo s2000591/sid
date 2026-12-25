@@ -14,6 +14,7 @@
 - Arpeggion swing ja askelpituuskuvio, tahdistus DAW:n iskuun.
 - 3SID, tai toinen piiri omilla MIDI-kanavillaan (nyt 2SID soittaa saman osan kahdella piirillä).
 - PAL/NTSC-kellon mikrosäätö: vanhojen kappaleiden huojuva viritys.
+- Pulssitaulukon valinnainen vapautuskohta. Pulssinleveys siirtyisi omaan häntään ilman uutta aluketta, kun viimeinen kosketin tai pedaali vapautuu. [Kokeen rajaus ja korjaushavainnot](katselmus-2026-12-25.md) (Codex 25.12.2026).
 
 ## Toteutettu
 
