@@ -1078,14 +1078,14 @@ void SidEditor::timerCallback()
 
     // tila: soivat äänet ja pohjassa olevat nuotit
     const int mode = roundToInt (proc.apvts.getRawParameterValue ("mode")->load());
-    String s = mode == sd::mPoly ? "VOICES " : "V1/V2/V3 ";
+    String s = proc.songCursor.load() >= 0 ? "PATTERN " : mode == sd::mPoly ? "VOICES " : "V1/V2/V3 ";
     const int nv = proc.shownVoices.load();
     for (int v = 0; v < nv; ++v)
     {
         const int n = proc.shownNote[(size_t) v].load();
         s << (v > 0 ? " " : "") << (n >= 0 ? sd::noteName (n).paddedRight (' ', 3) : String ("---"));
     }
-    if (mode != sd::mPoly)
+    if (mode != sd::mPoly && proc.songCursor.load() < 0)
     {
         s << String::fromUTF8 ("   \xc2\xb7   HELD ");
         const int hn = proc.shownHeldN.load();

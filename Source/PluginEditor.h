@@ -112,6 +112,22 @@ public:
     void applyTheme();
     void selectInstr (int i);
     void pollNow() { timerCallback(); }
+    bool keyPressed(const juce::KeyPress& k) override
+    {
+        if(k.getKeyCode()==juce::KeyPress::F2Key)
+        {
+            selectInstr(5);
+            patterns->grabKeyboardFocus();
+            return true;
+        }
+        if(k.getKeyCode()==juce::KeyPress::F8Key)
+        {
+            proc.songPreview=0;
+            proc.songCommand=-1;
+            return true;
+        }
+        return false;
+    }
 
 private:
     void timerCallback() override;

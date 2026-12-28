@@ -1,5 +1,7 @@
 # Sid
 
+**0.7.0** adds a [keyboard pattern editor](docs/pattern.md) for up to nine independent voices on three SID chips, with optional per-chip MS-20 low-pass filters. Try Trio Loiste, 6 PATTERN, DEMO and F5.
+
 A free SID (Commodore 64) synth plugin with **arpeggios you play from the keyboard**, the way C64 music did them:
 hold a chord and the voice cycles through the notes at the 50 Hz screen rate. Only the pitch changes, so there's
 no new attack on every step. That's the sound most SID plugins miss.

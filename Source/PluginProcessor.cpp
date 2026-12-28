@@ -319,7 +319,7 @@ void SidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
     }
 
     // näyttö
-    shownVoices = engine.global().mode == sd::mPoly ? engine.activeVoices() : 3;   // 2SID:n toinen piiri soittaa samat nuotit
+    shownVoices = (engine.patternPosition() >= 0 || engine.global().mode == sd::mPoly) ? engine.activeVoices() : 3;   // 2SID:n toinen piiri soittaa samat nuotit
     for (int i = 0; i < 3; ++i) { shownArp[(size_t) i] = engine.arpTablePos (i); shownTable[(size_t) i] = engine.tablePos (i); shownFilter[(size_t) i] = engine.filterPos (i); shownPulse[(size_t) i] = engine.pulsePos (i); }
     songCursor=engine.patternPosition();
     beatRow = engine.beatPosition();

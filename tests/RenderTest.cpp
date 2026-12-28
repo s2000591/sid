@@ -626,6 +626,38 @@ int main (int argc, char** argv)
         file.deleteFile();
         FileOutputStream patternStream(file);
         check(PNGImageFormat().writeImageToStream(patternShot,patternStream),"pattern snapshot");
+        bool testedKeys=false;
+        for(auto* child:ed.getChildren())
+            if(auto* panel=dynamic_cast<PatternPanel*>(child))
+            {
+                auto key=[&](int code,int mod=0)
+                {
+                    check(panel->keyPressed(KeyPress(code,ModifierKeys(mod),0)), "pattern key handled");
+                };
+                key('Z'); key('Q');
+                key(KeyPress::homeKey);
+                key(KeyPress::downKey,ModifierKeys::shiftModifier);
+                key('C',ModifierKeys::ctrlModifier);
+                key(KeyPress::rightKey);
+                key('V',ModifierKeys::ctrlModifier);
+                auto state=p.getPattern();
+                check(state.data[0][1][1].note==48 && state.data[0][2][1].note==60,"two row clipboard");
+                key('Z',ModifierKeys::ctrlModifier);
+                check(p.getPattern().data[0][1][1].note==0,"undo paste");
+                key('Y',ModifierKeys::ctrlModifier);
+                check(p.getPattern().encode()==state.encode(),"redo paste");
+                key(KeyPress::F7Key);
+                check(p.songCommand.load()==2,"play from cursor");
+                key(KeyPress::F8Key);
+                check(p.songCommand.load()==-1,"stop pattern");
+                MemoryBlock saved;
+                p.getStateInformation(saved);
+                p.setPattern({});
+                p.setStateInformation(saved.getData(),int(saved.getSize()));
+                check(p.getPattern().encode()==state.encode(),"pattern state round trip");
+                testedKeys=true;
+            }
+        check(testedKeys,"pattern panel");
         sd::ui::setTheme (orig);
     }
 

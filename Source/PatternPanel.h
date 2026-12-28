@@ -200,9 +200,11 @@ public:
             else return false;
             return true;
         }
-        if(k==K::F5 || k==K::F6 || k==K::F7 || k==K::F8)
-        { transport(k==K::F5 ? 0:k==K::F6 ? 1:k==K::F7 ? 2:3); return true; }
+        if(k==K::F2Key) return true;
+        if(k==K::F5Key || k==K::F6Key || k==K::F7Key || k==K::F8Key)
+        { transport(k==K::F5Key ? 0:k==K::F6Key ? 1:k==K::F7Key ? 2:3); return true; }
         if(k==K::spaceKey) { transport(play<0 ? 2:3); return true; }
+        if(shift) follow=false;
         if(k==K::escapeKey) { moveTo(row,col); return true; }
         if(k==K::upKey || k==K::downKey || k==K::pageUpKey || k==K::pageDownKey || k==K::homeKey || k==K::endKey)
         {
@@ -213,6 +215,7 @@ public:
         if(k==K::leftKey || k==K::rightKey || k==K::tabKey)
         { moveTo(row,col+(k==K::leftKey || (k==K::tabKey && shift) ? -1:1),shift && k!=K::tabKey); return true; }
         if(k==K::returnKey) { fx=!fx; repaint(); return true; }
+
         if(k==K::numberPadDivide || k==K::numberPadMultiply || k=='/' || k=='*')
         { adjust(1,4,k==K::numberPadDivide || k=='/' ? -1:1); return true; }
         if(k==K::numberPadAdd || k==K::numberPadSubtract)
@@ -235,7 +238,7 @@ public:
             save(); return true;
         }
         int value=-1;
-        if(k=='.') value=0;
+        if(k=='.' || key.getTextCharacter()=='.') value=0;
         else if(fx) value=Str(".GVRDFU").indexOfChar(juce::juce_wchar(k));
         else if(k=='1' || k=='-') value=128;
         else if(k>=K::numberPad1 && k<=K::numberPad5) value=129+k-K::numberPad1;
@@ -246,6 +249,7 @@ public:
             if(i>=0 || j>=0) value=std::min(127,12*(octave+1)+(i>=0?i:12+j));
         }
         if(value<0) return false;
+        follow=false;
         remember();
         auto& a=song.data[page][row][col];
         if(fx) a.fx=value;
