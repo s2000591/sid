@@ -395,7 +395,8 @@ void SidProcessor::setStateInformation (const void* data, int size)
             };
             ensure("hostsync",0); ensure("hostlpb",4); ensure("sidx",0); ensure("sidxfb",0); ensure("sidxtune",.48f);
             for(int i=0;i<3;++i)
-                for(auto key:{"swarm","xfm"}) ensure(sd::ip(i,key),0);
+                for(auto key:{"swarm","xfm","xram","xmorph"}) ensure(sd::ip(i,key),0);
+            for(int i=0;i<64;i++) ensure(sd::ramId(i),float(sd::WaveRam::factory(i)));
             songPreview=0;
             songCommand=-2;
             beatCommand = -1;

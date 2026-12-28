@@ -112,6 +112,7 @@ public:
     void resized() override;
     void applyTheme();
     void selectInstr (int i);
+    void showWaves(bool on) { sidxPanel->showWaves(on); }
     void pollNow() { timerCallback(); }
     bool keyPressed(const juce::KeyPress& k) override
     {

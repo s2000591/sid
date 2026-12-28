@@ -7,6 +7,7 @@
 
 namespace sd
 {
+inline juce::String ramId(int i) { return "xcell"+juce::String(i); }
 inline juce::String ip (int i, const char* name) { return "i" + juce::String (i + 1) + "_" + name; }
 
 inline juce::StringArray modeNames() { return { "POLY 3-12", "C64 ARP", "C64 SPLIT" }; }
@@ -169,6 +170,13 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     }
     f("sidxfb","SID-X feedback",0,1,0,0,1,pct);
     f("sidxtune","SID-X resonator",0,1,.48f,0,1,[](float v,int){return String(juce::roundToInt(110*std::exp2(5*v)))+" Hz";});
+    for(int i=0;i<3;i++)
+    {
+        f(ip(i,"xram"),"I"+String(i+1)+" Wave RAM",0,1,0,0,1,pct);
+        f(ip(i,"xmorph"),"I"+String(i+1)+" Morph",0,1,0,0,1,pct);
+    }
+    for(int i=0;i<64;i++)
+        in(ramId(i),String(i<32?"RAM A ":"RAM B ")+String(i%32+1),0,15,WaveRam::factory(i));
     return { p.begin(), p.end() };
 }
 
@@ -181,7 +189,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     X(digi_gate) X(digi_boost) X(sidx) X(sidxfb) X(sidxtune) X(hostsync) X(hostlpb)
 #define SD_INSTR_PARAMS(X) X(tri) X(saw) X(pul) X(noi) X(ring) X(sync) X(filt) X(a) X(d) X(s) X(r) X(pw) X(pwsweep) X(pwmin) \
     X(pwmax) X(pwmode) X(arp) X(arpspeed) X(arpdir) X(arpoct) X(tblspeed) X(oct) X(fine) X(glide) X(legato) X(hr) X(hrtest) \
-    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel) X(pwnote) X(scoop) X(vibtri) X(pwmirror) X(swarm) X(xfm)
+    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel) X(pwnote) X(scoop) X(vibtri) X(pwmirror) X(swarm) X(xfm) X(xram) X(xmorph)
 
 struct Reader
 {
@@ -197,6 +205,7 @@ struct Reader
     struct I { SD_INSTR_PARAMS (X) };
 #undef X
     std::array<I, 3> ins;
+    std::array<P,64> cells;
 
     explicit Reader (juce::AudioProcessorValueTreeState& st)
     {
@@ -206,12 +215,14 @@ struct Reader
 #undef X
 #define X(name) ins[(size_t) k].name = get (ip (k, #name));
         for (int k = 0; k < 3; ++k) { SD_INSTR_PARAMS (X) }
+        for(int i=0;i<64;i++) cells[i]=get(ramId(i));
 #undef X
     }
 
     Global global() const
     {
         Global o; o.sidxOn=g.sidx.b(); o.sidxFeedback=g.sidxfb; o.sidxTune=g.sidxtune;
+        for(int i=0;i<64;i++) o.waveRam.data[i]=cells[i].i();
         o.mode = g.mode.i(); o.chips = g.chips.i(); o.model = g.model.i(); o.ntsc = g.video.i();
         o.quality = g.quality.i(); o.combined = g.combined.i();
         o.cutoff = g.cutoff; o.reso = g.reso.i(); o.lp = g.flp.b(); o.bp = g.fbp.b(); o.hp = g.fhp.b();
@@ -233,7 +244,7 @@ struct Reader
         in.oct = q.oct.i(); in.fine = q.fine; in.glideMs = q.glide;
         in.legato = q.legato.b(); in.hardRestart = q.hr.b(); in.testBit = q.hrtest.b();
         in.vibDepth = q.vibdepth; in.vibRate = q.vibrate; in.vibDelayMs = q.vibdelay;
-        in.sidx={q.swarm,q.xfm};
+        in.sidx={q.swarm,q.xfm,q.xram,q.xmorph};
         in.registerVib = q.vibtri.b(); in.mirrorPulse = q.pwmirror.b();
         in.sweep = q.sweep; in.fEnv = q.fenv; in.fEnvMs = q.fenvtime; in.velDest = q.vel.i();
     }

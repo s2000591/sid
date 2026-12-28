@@ -80,6 +80,7 @@ struct Instr
 
 struct Global
 {
+    WaveRam waveRam;
     bool sidxOn=false;
     double sidxFeedback=0, sidxTune=.48;
     int mode = mArp, chips = 1, model = 0, ntsc = 0, quality = 0, combined = 1;
@@ -728,7 +729,7 @@ private:
                 const double width=(c.reg[k*7+2]+256*(c.reg[k*7+3]&15))/4096.;
                 Neighbour modulator { initialPhase[src],freqRegister(si)*clockHz()/16777216.,
                                      valid ? c.sid.voiceEnvelope(src)/255.:0.,width };
-                osc.add(extra,n,fs,pitch,env,in,glob.sidxOn,modulator);
+                osc.add(extra,n,fs,pitch,env,in,glob.sidxOn,modulator,&glob.waveRam);
             }
             const auto f=ci<3 ? pattern.lp[ci] : Pattern::LP{};
             const bool wet=f.mode!=0;

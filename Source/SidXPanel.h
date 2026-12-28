@@ -1,18 +1,31 @@
 #pragma once
 #include "PluginProcessor.h"
+#include "WavePanel.h"
 #include "ui/Theme.h"
 
 class SidXPanel final : public juce::Component
 {
     using State=juce::AudioProcessorValueTreeState;
-    juce::TextButton power;
+    juce::TextButton power, page;
+    WavePanel waves;
     juce::Slider controls[8];
     std::unique_ptr<State::SliderAttachment> bindings[8];
     std::unique_ptr<State::ButtonAttachment> powerBinding;
     int pitch() const { return (getHeight()-142)/4; }
 public:
-    explicit SidXPanel(SidProcessor& p)
+    void showWaves(bool on)
     {
+        waves.setVisible(on);
+        for(auto& c:controls) c.setVisible(!on);
+        page.setButtonText(on ? "CHIP" : "WAVE RAM");
+        repaint();
+    }
+    explicit SidXPanel(SidProcessor& p) : waves(p.apvts)
+    {
+        addChildComponent(waves);
+        addAndMakeVisible(page);
+        page.setButtonText("WAVE RAM");
+        page.onClick=[this]{ showWaves(!waves.isVisible()); };
         addAndMakeVisible(power);
         power.setClickingTogglesState(true);
         powerBinding=std::make_unique<State::ButtonAttachment>(p.apvts,"sidx",power);
@@ -35,6 +48,8 @@ public:
     }
     void resized() override
     {
+        page.setBounds(getWidth()-300,15,136,34);
+        waves.setBounds(0,72,getWidth(),getHeight()-72);
         power.setBounds(getWidth()-153,15,140,34);
         for(int i=0;i<8;++i)
             controls[i].setBounds(getWidth()-331+(i%2)*166,106+(i/2)*pitch(),144,94);
@@ -45,9 +60,14 @@ public:
         g.fillAll(p.bg);
         g.setColour(p.bright);
         g.setFont(sd::ui::title(32));
-        g.drawText("SID-X   /   EXPERIMENTAL CHIP",12,8,getWidth()-170,38,juce::Justification::centredLeft);
+        g.drawText(waves.isVisible()?"SID-X   /   WAVE RAM":"SID-X   /   EXPERIMENTAL CHIP",12,8,getWidth()-320,38,juce::Justification::centredLeft);
         g.setColour(p.mid);
         g.setFont(sd::ui::mono(14));
+        if(waves.isVisible())
+        {
+            g.drawText("Draw both waves. Raise RAM LEVEL and automate MORPH during a note.",12,46,getWidth()-24,24,juce::Justification::centredLeft);
+            return;
+        }
         g.drawText("Each chip has three coupled voices and one feedback loop.",12,46,getWidth()-24,24,juce::Justification::centredLeft);
         const char* names[]={"01   MAIN / ARP","02   BASS","03   LEAD","04   RESONATOR"};
         const char* notes[]={"LEAD modulates MAIN","MAIN modulates BASS","BASS modulates LEAD","Band-pass return before the MS-20"};

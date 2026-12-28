@@ -1,5 +1,5 @@
 // g++ -O3 -std=c++17 -ISource -Ilib/residfp tools/sidx.cpp lib/residfp/*.cpp lib/residfp/resample/*.cpp lib/residfp/residfp/*.cpp -o sidx
-// ./sidx 0..4 > take.raw (48 kHz stereo float32)
+// ./sidx 0..7 > take.raw (48 kHz stereo float32)
 #include "TrioBank.h"
 #include <cstdio>
 #include <cstdlib>
@@ -8,7 +8,7 @@ int main(int argc,char** argv)
 {
     if(argc!=2) return 1;
     int take=std::atoi(argv[1]);
-    if(take<0 || take>4) return 1;
+    if(take<0 || take>7) return 1;
     auto t=sd::trioBank()[0];
     sd::Pattern a;
     a.count=4;
@@ -27,6 +27,21 @@ int main(int argc,char** argv)
         else if(r%16==0) row[0]={128,0};
     }
     t.global.sidxOn=take!=0;
+    // Lasi RAM comparison: hold notes over a four-second morph.
+    if(take>=5)
+    {
+        const int tune[]={64,71,74,67,69,76};
+        a.count=3;
+        for(int i=0;i<96;i++)
+        {
+            auto& row=a.data[i/32][i%32];
+            row[0]={}; row[1]={}; row[2]={};
+            if(i%16==0) row[2]={tune[i/16],0};
+            if(i>=32 && i%8==0) row[1]={i<64?40:45,0};
+            if(i>=64 && i%2==0) row[0]={57+((i/2)%3==0?0:(i/2)%3==1?7:12),0};
+        }
+        t.parts[2].sidx.ram=.96;
+    }
     if(take==1 || take==4)
     {
         t.parts[0].sidx.swarm=.48;
@@ -43,12 +58,18 @@ int main(int argc,char** argv)
     e.prepare(48000);
     e.setPattern(a);
     for(int i=0;i<3;++i) e.setInstr(i,t.parts[i]);
-    const int frames=24*48000;
+    const int frames=(take>=5?12:24)*48000;
     float l[256],r[256];
     for(int pos=0;pos<frames;pos+=256)
     {
         int n=std::min(frames-pos,256);
         t.global.sidxTune=.51-.28*std::cos(pos*6.28318530718/(8*48000));
+        if(take>=5)
+        {
+            t.parts[2].sidx.morph=take==5 ? 0. : take==6 ? 1. :
+                .5-.5*std::cos(pos*6.28318530718/(4*48000));
+            e.setInstr(2,t.parts[2]);
+        }
         e.setGlobal(t.global);
         e.syncHost(pos/24000.,120,4,n);
         e.process(l,r,n,120);

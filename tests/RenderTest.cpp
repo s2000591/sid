@@ -680,11 +680,17 @@ int main (int argc, char** argv)
         setParam(p,"i3_swarm",.74f);
         setParam(p,"i3_xfm",.63f);
         setParam(p,"sidxfb",.45f);
+        setParam(p,"i3_xram",.85f);
+        setParam(p,"i3_xmorph",.41f);
+        setParam(p,"xcell31",12);
         sd::Reader xReader(p.apvts);
         sd::Instr leadX;
         xReader.instr(2,leadX);
         check(std::abs(leadX.sidx.swarm-.74)<.001 && std::abs(leadX.sidx.cross-.63)<.001
               && std::abs(xReader.global().sidxFeedback-.45)<.001,"SID-X automation mapping");
+        check(xReader.global().waveRam.data[31]==12 && std::abs(leadX.sidx.ram-.85)<.001
+              && std::abs(leadX.sidx.morph-.41)<.001,"Wave RAM mapping");
+        setParam(p,"xcell31",0);
         AudioBuffer<float> tmp(2,256);
         MidiBuffer midi;
         auto tick=[&] { p.processBlock(tmp,midi); };
@@ -693,11 +699,11 @@ int main (int argc, char** argv)
         host.info.setPpqPosition(2.5);
         tick();
         check(p.songCursor==10,"backward loop");
-        for(int tab:{5,6})
+        for(int tab:{5,6,7})
         {
-            ed.selectInstr(tab); ed.pollNow();
+            ed.selectInstr(std::min(tab,6)); ed.showWaves(tab==7); ed.pollNow();
             auto picture=ed.createComponentSnapshot(ed.getLocalBounds(),true,1.f);
-            auto png=dir.getChildFile(tab==5?"ui_host.png":"ui_sidx.png");
+            auto png=dir.getChildFile(tab==5?"ui_host.png":tab==6?"ui_sidx.png":"ui_wave.png");
             png.deleteFile();
             FileOutputStream output(png);
             check(PNGImageFormat().writeImageToStream(picture,output),"host and oscillator snapshots");
