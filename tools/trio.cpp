@@ -1,0 +1,49 @@
+// g++ -O3 -std=c++17 -ISource -Ilib/residfp tools/trio.cpp lib/residfp/*.cpp lib/residfp/resample/*.cpp lib/residfp/residfp/*.cpp -o trio
+// Input: patch index, tempo, beats, then rows of start beat, length, MIDI channel, key.
+// Output: interleaved stereo float32 at 48 kHz on stdout (little-endian Linux).
+#include "TrioBank.h"
+#include <iostream>
+#include <cstdio>
+struct Event { int frame, channel, key; bool on; };
+int main()
+{
+    int preset, bpm, beats;
+    if (!(std::cin >> preset >> bpm >> beats) || preset < 0 || preset >= int(sd::trioBank().size())
+        || bpm < 30 || bpm > 300 || beats < 1 || beats > 1024) return 2;
+    const auto& t = sd::trioBank()[preset];
+    sd::Engine e;
+    e.prepare(48000);
+    e.setGlobal(t.global);
+    for (int i=0; i<3; ++i) e.setInstr(i,t.parts[i]);
+    const auto at = [bpm](double beat) { return int(std::round(beat*2880000/bpm)); };
+    double start, len;
+    int channel, key;
+    std::vector<Event> notes;
+    while (std::cin >> start >> len >> channel >> key)
+    {
+        if (!(start>=0 && len>0 && start+len<=beats) || channel<1 || channel>3 || key<0 || key>127
+            || at(start)==at(start+len)) return 2;
+        notes.push_back({at(start),channel,key,true});
+        notes.push_back({at(start+len),channel,key,false});
+    }
+    if (!std::cin.eof() || notes.empty()) return 2;
+    std::stable_sort(notes.begin(),notes.end(),[](auto a,auto b) {
+        return a.frame==b.frame ? a.on<b.on : a.frame<b.frame;
+    });
+    auto it=notes.begin();
+    for (int pos=0, stop=at(beats)+72000; pos<stop;)
+    {
+        while (it!=notes.end() && it->frame==pos)
+        {
+            if (it->on) e.noteOn(it->channel,it->key,.85f);
+            else e.noteOff(it->channel,it->key);
+            ++it;
+        }
+        const int n=std::min(240,(it==notes.end()?stop:it->frame)-pos);
+        float l[240],r[240],lr[480];
+        e.process(l,r,n,bpm);
+        for (int i=0;i<n;++i) { lr[2*i]=l[i]; lr[2*i+1]=r[i]; }
+        if (std::fwrite(lr,sizeof(float)*2,n,stdout)!=size_t(n)) return 1;
+        pos+=n;
+    }
+}

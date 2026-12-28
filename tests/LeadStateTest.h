@@ -40,6 +40,28 @@ inline void state()
             && reader.global().stereo == patch.global.stereo, "parameter mapping");
     }
 
+    const int trioStart = first + (int) bank.size();
+    check (p.getNumPrograms() >= trioStart + (int) sd::trioBank().size(), "missing trios");
+    for (size_t k = 0; k < sd::trioBank().size(); ++k)
+    {
+        const auto& t = sd::trioBank()[k];
+        p.setCurrentProgram (trioStart + (int) k);
+        check (p.getProgramName (trioStart + (int) k) == t.name, "trio name");
+        check (reader.global().stereo == t.global.stereo && reader.global().model == t.global.model, "trio chip");
+        for (int j = 0; j < 3; ++j)
+        {
+            sd::Instr actual;
+            reader.instr (j, actual);
+            const auto& part = t.parts[j];
+            check (actual.wave == part.wave && actual.filter == part.filter && actual.arpMode == part.arpMode
+                && actual.arpSpeed == part.arpSpeed && actual.arpDir == part.arpDir && actual.arpOct == part.arpOct
+                && actual.mirrorPulse == part.mirrorPulse && actual.legato == part.legato, "trio voice");
+        }
+        check (p.apvts.state["i3_table"].toString() == t.leadWave
+            && p.apvts.state["i3_ftable"].toString() == t.leadFilter
+            && p.apvts.state["i3_ptable"].toString() == t.leadPulse, "trio tables");
+    }
+
     // Prosessorin oikea MIDI-polku, yksi erillinen testiääni per esiasetus.
     for (size_t k = 0; k < bank.size(); ++k)
     {

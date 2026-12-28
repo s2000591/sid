@@ -4,7 +4,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <vector>
 #include <utility>
-#include "LeadBank.h"
+#include "TrioBank.h"
 
 namespace sd
 {
@@ -252,6 +252,38 @@ inline const std::vector<Preset>& presets()
                 { "i1_vibtri", (float) i.registerVib }, { "i1_pwmirror", (float) i.mirrorPulse },
                 { "dirt_grit", 0 }, { "dirt_hum", 0 }, { "dirt_noise", 0 }, { "dirt_tone", 20000 } },
               { patch.wave, "", "" }, { "", "", "" }, { patch.filter, "", "" }, { patch.pulse, "", "" } });
+        }
+        // Keep existing program indices. Each trio uses the same settings as the offline player.
+        for (const auto& t : trioBank())
+        {
+            const auto& g = t.global;
+            Preset pr { t.name, { { "mode", 1 }, { "model", (float) g.model }, { "cutoff", (float) g.cutoff },
+                { "reso", (float) g.reso }, { "stereo", (float) g.stereo }, { "detune", (float) g.detune },
+                { "width", (float) g.width }, { "dirt_grit", 0 }, { "dirt_hum", 0 }, { "dirt_noise", 0 },
+                { "dirt_tone", 20000 } }, { "", "", t.leadWave }, { "", "", "" },
+                { "", "", t.leadFilter }, { "", "", t.leadPulse } };
+            const auto& arp = t.parts[0];
+            const auto& bass = t.parts[1];
+            const auto& lead = t.parts[2];
+            pr.values.insert (pr.values.end(), {
+                { "i1_pul", float(arp.wave == wPulse) }, { "i1_tri", float(arp.wave == wTri) },
+                { "i1_saw", float(arp.wave == wSaw) }, { "i1_arpspeed", float(arp.arpSpeed) },
+                { "i1_arpdir", float(arp.arpDir) }, { "i1_arpoct", float(arp.arpOct) },
+                { "i1_pw", float(arp.pw) }, { "i1_pwmin", float(arp.pwMin) }, { "i1_pwmax", float(arp.pwMax) },
+                { "i1_pwmode", float(arp.pwMode) }, { "i1_pwsweep", float(arp.pwSweep) }, { "i1_pwnote", 1 },
+                { "i1_a", float(arp.a) }, { "i1_d", float(arp.d) }, { "i1_s", float(arp.s) }, { "i1_r", float(arp.r) },
+                { "i2_legato", 0 }, { "i2_pw", float(bass.pw) }, { "i2_filt", float(bass.filter) },
+                { "i2_d", float(bass.d) }, { "i2_s", float(bass.s) }, { "i2_r", float(bass.r) },
+                { "i3_pul", float(lead.wave == wPulse) }, { "i3_tri", float(lead.wave == wTri) },
+                { "i3_saw", float(lead.wave == wSaw) }, { "i3_filt", float(lead.filter) },
+                { "i3_a", float(lead.a) }, { "i3_d", float(lead.d) }, { "i3_s", float(lead.s) }, { "i3_r", float(lead.r) },
+                { "i3_pw", float(lead.pw) }, { "i3_pwmin", float(lead.pwMin) }, { "i3_pwmax", float(lead.pwMax) },
+                { "i3_pwmode", float(lead.pwMode) }, { "i3_pwsweep", float(lead.pwSweep) },
+                { "i3_scoop", float(lead.scoop) }, { "i3_glide", float(lead.glideMs) },
+                { "i3_vibdepth", float(lead.vibDepth) }, { "i3_vibrate", float(lead.vibRate) },
+                { "i3_vibdelay", float(lead.vibDelayMs) }, { "i3_vibtri", float(lead.registerVib) },
+                { "i3_pwmirror", float(lead.mirrorPulse) } });
+            v.push_back (std::move (pr));
         }
         return v;
     }();
