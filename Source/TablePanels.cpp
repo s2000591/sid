@@ -171,3 +171,163 @@ void DigiSlot::paint (Graphics& g)
         g.fillRect ((float) (in.getX() + x), y0 - 0.5f, 1.0f, jmax (1.0f, y1 - y0));
     }
 }
+
+InstrumentDesk::InstrumentDesk (SidProcessor& p, int i) : proc (p), index (i)
+{
+    setOpaque (true);
+    for (auto* b : { &close, &prev, &next }) addAndMakeVisible (*b);
+    prev.onClick = [this] { showPage (page - 1); };
+    next.onClick = [this] { showPage (page + 1); };
+    addAndMakeVisible (arpSpeed);
+    addAndMakeVisible (tableSpeed);
+    arpSpeed.addItemList (sd::arpSpeedNames(), 1);
+    for (int n = 1; n <= 8; ++n) tableSpeed.addItem (String (n) + (n == 1 ? " frame" : " frames"), n);
+    using Link = AudioProcessorValueTreeState::ComboBoxAttachment;
+    arpLink = std::make_unique<Link> (proc.apvts, sd::ip (index, "arpspeed"), arpSpeed);
+    tableLink = std::make_unique<Link> (proc.apvts, sd::ip (index, "tblspeed"), tableSpeed);
+    const char* hints[] = { "S |Px8 Tx2", "=420 |+70x16 -70x16", "|0 7 12x2 -5", "=600 |+30x12 -30x12" };
+    for (int k = 0; k < 4; ++k)
+    {
+        auto& e = lanes[k].editor;
+        addAndMakeVisible (e);
+        e.setFont (ui::mono (14));
+        e.setTextToShowWhenEmpty (hints[k], Colours::grey);
+        e.setTooltip ("Example: " + String (hints[k]));
+        e.onTextChange = [this, k]
+        {
+            proc.setTextK (index, kinds[k], lanes[k].editor.getText());
+            read (k);
+        };
+    }
+    showPage (0);
+    refresh();
+}
+
+void InstrumentDesk::showPage (int n)
+{
+    page = jlimit (0, 3, n);
+    prev.setEnabled (page > 0);
+    next.setEnabled (page < 3);
+    repaint();
+}
+
+void InstrumentDesk::read (int k)
+{
+    auto& lane = lanes[k];
+    lane.error = proc.textErrorK (index, kinds[k]);
+    lane.editor.setTooltip (lane.error.isEmpty() ? lane.editor.getText() : lane.error);
+    lane.tokens.clear();
+    lane.starts.clear();
+    lane.loop = -1;
+    const auto text = lane.editor.getText();
+    for (int pos = 0; pos < text.length();)
+    {
+        const auto c = text[pos];
+        if (c == '|') { lane.loop = lane.tokens.size(); ++pos; continue; }
+        if (CharacterFunctions::isWhitespace (c) || c == ',') { ++pos; continue; }
+        int start = pos++;
+        while (pos < text.length() && text[pos] != '|' && text[pos] != ',' &&
+               ! CharacterFunctions::isWhitespace (text[pos])) ++pos;
+        lane.starts.push_back (start);
+        lane.tokens.add (text.substring (start, pos));
+        if (lane.tokens.size() == 64) break;
+    }
+    repaint();
+}
+
+void InstrumentDesk::refresh()
+{
+    for (int k = 0; k < 4; ++k)
+    {
+        auto& e = lanes[k].editor;
+        auto text = proc.getTextK (index, kinds[k]);
+        if (text != e.getText()) { e.setText (text, false); read (k); }
+    }
+}
+
+void InstrumentDesk::poll()
+{
+    if (! isVisible()) return;
+    lanes[0].playing = proc.shownTable[index].load();
+    lanes[1].playing = proc.shownPulse[index].load();
+    lanes[2].playing = proc.shownArp[index].load();
+    lanes[3].playing = proc.shownFilter[index].load();
+    repaint();
+}
+
+void InstrumentDesk::resized()
+{
+    close.setBounds (getWidth() - 92, 12, 80, 28);
+    arpSpeed.setBounds (181, 12, 114, 28);
+    tableSpeed.setBounds (366, 12, 112, 28);
+    prev.setBounds (getWidth() - 278, 12, 36, 28);
+    next.setBounds (getWidth() - 143, 12, 36, 28);
+    for (int k = 0; k < 4; ++k)
+        lanes[k].editor.setBounds (38 + k * columnWidth(), 81, columnWidth() - 8, 29);
+}
+
+void InstrumentDesk::paint (Graphics& g)
+{
+    const auto p = ui::palOf (*this);
+    g.fillAll (p.bg);
+    g.setColour (p.bright);
+    g.setFont (ui::mono (14, true));
+    g.drawText ("DESK / I" + String (index + 1), 14, 12, 165, 28, Justification::centredLeft);
+    g.drawText ("ARP", 132, 12, 48, 28, Justification::centred);
+    g.drawText ("TABLE", 299, 12, 64, 28, Justification::centred);
+    g.drawText (String (page * rows + 1) + " - " + String ((page + 1) * rows),
+                getWidth() - 242, 12, 99, 28, Justification::centred);
+    const char* names[] = { "WAVE", "PULSE", "ARP / SEMITONES", "FILTER" };
+    const char* hints[] = { "P S T N  /  =60 fixed", "=width  +/-delta", "0 +7 -5  /  xN hold", "Enable Filter on voice" };
+    const int w = columnWidth(), h = rowHeight();
+    for (int k = 0; k < 4; ++k)
+    {
+        auto& lane = lanes[k];
+        const int x = 38 + w * k;
+        g.setColour (p.bright);
+        g.setFont (ui::mono (14, true));
+        g.drawText (String (names[k]) + "  " + String (lane.tokens.size()), x, 50, w - 8, 27, Justification::centredLeft);
+        g.setColour (lane.error.isEmpty() ? p.mid : Colour (0xffff6868));
+        g.setFont (ui::mono (12));
+        g.drawFittedText (lane.error.isEmpty() ? String (hints[k]) : lane.error, x, 111, w - 8, 32, Justification::centredLeft, 2);
+        for (int r = 0; r < rows; ++r)
+        {
+            const int n = page * rows + r, y = top + r * h;
+            const bool playing = n == lane.playing;
+            g.setColour (r % 4 ? p.dim : p.bright);
+            if (! k) g.drawText (String (n + 1), 1, y, 31, h, Justification::centredRight);
+            g.setColour (playing ? p.bright : ui::panelOf (p).interpolatedWith (p.bg, r % 4 ? .35f : .0f));
+            g.fillRect (x, y, w - 8, h - 2);
+            if (n >= lane.tokens.size()) continue;
+            g.setColour (playing ? p.bg : p.bright);
+            g.setFont (ui::mono (14, true));
+            g.drawText ((lane.loop == n ? "| " : "  ") + lane.tokens[n], x + 7, y, w - 20, h - 2, Justification::centredLeft);
+        }
+    }
+    g.setColour (p.mid);
+    g.setFont (ui::mono (13));
+    g.drawText ("Click a step to edit above. Double-click to set or remove its loop. Empty lane = off.",
+                12, getHeight() - 35, getWidth() - 24, 28, Justification::centred);
+}
+
+void InstrumentDesk::mouseDown (const MouseEvent& e)
+{
+    if (e.x < 38 || e.y < top || e.y >= top + rows * rowHeight()) return;
+    const int k = (e.x - 38) / columnWidth();
+    if (k >= 4) return;
+    auto& lane = lanes[k];
+    const int row = page * rows + (e.y - top) / rowHeight();
+    auto& edit = lane.editor;
+    edit.grabKeyboardFocus();
+    if (row >= lane.tokens.size()) { edit.moveCaretToEnd(); return; }
+    if (e.getNumberOfClicks() == 2)
+    {
+        if (lane.error.isNotEmpty()) return;
+        StringArray tokens = lane.tokens;
+        if (lane.loop != row) tokens.set (row, "|" + tokens[row]);
+        edit.setText (tokens.joinIntoString (" "));
+        return;
+    }
+    const auto start = lane.starts[(size_t) row];
+    edit.setHighlightedRegion ({ start, start + lane.tokens[row].length() });
+}

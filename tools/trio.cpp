@@ -1,16 +1,30 @@
 // g++ -O3 -std=c++17 -ISource -Ilib/residfp tools/trio.cpp lib/residfp/*.cpp lib/residfp/resample/*.cpp lib/residfp/residfp/*.cpp -o trio
 // Input: patch index, tempo, beats, then rows of start beat, length, MIDI channel, key.
 // Output: interleaved stereo float32 at 48 kHz on stdout (little-endian Linux).
-#include "TrioBank.h"
+#include "DeskBank.h"
 #include <iostream>
 #include <cstdio>
 struct Event { int frame, channel, key; bool on; };
 int main()
 {
     int preset, bpm, beats;
-    if (!(std::cin >> preset >> bpm >> beats) || preset < 0 || preset >= int(sd::trioBank().size())
+    if (!(std::cin >> preset >> bpm >> beats) || preset < 0 || preset >= int(sd::trioBank().size()+sd::deskBank.size())
         || bpm < 30 || bpm > 300 || beats < 1 || beats > 1024) return 2;
-    const auto& t = sd::trioBank()[preset];
+    const int desk = preset - int(sd::trioBank().size());
+    auto t = sd::trioBank()[desk < 0 ? preset : sd::deskBank[desk].trio];
+    if (desk >= 0)
+    {
+        const auto& d = sd::deskBank[desk];
+        auto& i = t.parts[0];
+        i.arpMode=sd::aOff; i.arpSpeed=d.speed; i.pwKeep=false;
+        i.filter=true; i.s=8; t.parts[1].filter=false;
+        i.table=sd::parseTable(d.wave);
+        i.ptable=sd::parsePulseTable(d.pulse);
+        i.ftable=sd::parseFilterTable(d.filter);
+        std::string err;
+        i.atable=sd::parseArpTable(d.arp,err);
+        if (!err.empty() || !i.table.ok || !i.ptable.ok || !i.ftable.ok) return 2;
+    }
     sd::Engine e;
     e.prepare(48000);
     e.setGlobal(t.global);

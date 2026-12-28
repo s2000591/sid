@@ -4,7 +4,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <vector>
 #include <utility>
-#include "TrioBank.h"
+#include "DeskBank.h"
 
 namespace sd
 {
@@ -16,6 +16,7 @@ struct Preset
     const char* chord[3];
     const char* ftable[3] = { "", "", "" };   // suodintaulukot (valinnainen)
     const char* ptable[3] = { "", "", "" };   // pulssitaulukot (valinnainen)
+    const char* atable[3] = { "", "", "" };
 };
 
 // i1_… = soitin 1 (ARP-tilassa pääkanava ja arpeggio), i2_… = soitin 2 (basso), i3_… = soitin 3 (lead)
@@ -254,6 +255,7 @@ inline const std::vector<Preset>& presets()
               { patch.wave, "", "" }, { "", "", "" }, { patch.filter, "", "" }, { patch.pulse, "", "" } });
         }
         // Keep existing program indices. Each trio uses the same settings as the offline player.
+        const auto firstTrio = v.size();
         for (const auto& t : trioBank())
         {
             const auto& g = t.global;
@@ -285,6 +287,22 @@ inline const std::vector<Preset>& presets()
                 { "i3_pwmirror", float(lead.mirrorPulse) } });
             v.push_back (std::move (pr));
         }
+        for (const auto& d : deskBank)
+        {
+            auto pr = v[firstTrio + (size_t) d.trio];
+            pr.name = d.name;
+            pr.table[0] = d.wave; pr.ptable[0] = d.pulse;
+            pr.atable[0] = d.arp; pr.ftable[0] = d.filter;
+            for (auto& pair : pr.values)
+            {
+                if (std::string (pair.first) == "i1_arpspeed") pair.second = (float) d.speed;
+                if (std::string (pair.first) == "i1_s") pair.second = 8;
+                if (std::string (pair.first) == "i1_pwnote") pair.second = 0;
+                if (std::string (pair.first) == "i2_filt") pair.second = 0;
+            }
+            pr.values.insert (pr.values.end(), { { "i1_arp", 0 }, { "i1_filt", 1 } });
+            v.push_back (std::move (pr));
+        }
         return v;
     }();
     return p;
@@ -306,6 +324,7 @@ inline void applyPreset (juce::AudioProcessorValueTreeState& s, int index)
         s.state.setProperty ("i" + juce::String (i + 1) + "_table", juce::String (pr.table[i]), nullptr);
         s.state.setProperty ("i" + juce::String (i + 1) + "_chord", juce::String (pr.chord[i][0] ? pr.chord[i] : "0 4 7"), nullptr);
         s.state.setProperty ("i" + juce::String (i + 1) + "_ftable", juce::String (pr.ftable[i]), nullptr);
+        s.state.setProperty ("i" + juce::String (i + 1) + "_atable", juce::String (pr.atable[i]), nullptr);
         s.state.setProperty ("i" + juce::String (i + 1) + "_ptable", juce::String (pr.ptable[i]), nullptr);
     }
 }

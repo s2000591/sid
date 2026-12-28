@@ -93,8 +93,55 @@ inline void vibrato (bool ntsc, bool triangle)
     e.noteOff (1, 69);
 }
 
+inline void desk()
+{
+    std::string error;
+    for (const char* bad : { "0 |", "7x", "2x0", "-49", "0 +7 | 4 | 5", "++7", "12x256", "0+5" })
+    {
+        const auto invalid = sd::parseArpTable (bad, error);
+        check (! error.empty() && invalid.count == 0, "arp syntax");
+    }
+    std::string full;
+    for (int i = 0; i < 64; ++i) full += "0 ";
+    check (sd::parseArpTable (full, error).count == 64, "full arp table");
+    check (sd::parseArpTable (full + "0", error).count == 0 && ! error.empty(), "arp overflow");
+    sd::Engine e;
+    e.prepare (48000);
+    sd::Instr in;
+    in.arpMode = sd::aOff; in.arpSpeed = 8; in.hardRestart = false;
+    in.atable = sd::parseArpTable ("0 |+12x2 -5", error);
+    check (error.empty() && in.atable.loop == 1, "arp loop");
+    e.setInstr (0, in);
+    e.noteOn (1, 60, .85f);
+    auto render = [&] (int samples)
+    {
+        float l[240], r[240];
+        for (int pos = 0; pos < samples; pos += 240)
+            e.process (l, r, std::min (240, samples - pos), 120);
+    };
+    render (240);
+    const int base = e.freqRegister (0);
+    check (base > 0 && e.arpTablePos (0) == 0, "arp start");
+    for (int pos : { 1, 1, 2, 1, 1, 2 })
+    {
+        render (6000);
+        check (e.arpTablePos (0) == pos && e.voiceGate (0), "arp cursor and continuous gate");
+        check (std::abs (e.freqRegister (0) - base * std::exp2 ((pos == 1 ? 12 : -5) / 12.0)) < 2, "arp frequency");
+    }
+    in.atable = sd::parseArpTable ("7", error);
+    e.setInstr (0, in); render (240);
+    check (e.arpTablePos (0) == 0 && e.lastNote (0) == 67, "live shortening");
+    in.table = sd::parseTable ("P=60");
+    e.setInstr (0, in); render (240);
+    check (e.freqRegister (0) == base, "absolute pitch wins");
+    in.atable = {}; in.table = {};
+    e.setInstr (0, in); render (240);
+    check (e.arpTablePos (0) == -1 && e.freqRegister (0) == base, "empty arp bypass");
+}
+
 inline void run()
 {
+    desk();
     for (const auto& p : sd::leadBank()) measure (p);
     for (bool ntsc : { false, true })
         for (bool triangle : { false, true }) vibrato (ntsc, triangle);

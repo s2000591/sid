@@ -48,3 +48,37 @@ private:
     juce::TextButton play { "PLAY" }, open { "LOAD" }, reset { "RESET" };
     std::unique_ptr<juce::FileChooser> chooser;
 };
+
+// A shared view of the four text programs, with independent playback cursors.
+class InstrumentDesk final : public juce::Component
+{
+public:
+    InstrumentDesk (SidProcessor&, int);
+    void refresh();
+    void poll();
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    juce::TextButton close { "BACK" };
+private:
+    struct Lane
+    {
+        juce::TextEditor editor;
+        juce::StringArray tokens;
+        std::vector<int> starts;
+        int loop = -1, playing = -1;
+        juce::String error;
+    };
+    static constexpr int kinds[4] = { 0, 3, 4, 2 };
+    static constexpr int rows = 16, top = 146;
+    SidProcessor& proc;
+    int index, page = 0;
+    Lane lanes[4];
+    juce::TextButton prev { "<" }, next { ">" };
+    juce::ComboBox arpSpeed, tableSpeed;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> arpLink, tableLink;
+    void read (int);
+    void showPage (int);
+    int columnWidth() const { return (getWidth() - 48) / 4; }
+    int rowHeight() const { return juce::jmax (1, (getHeight() - top - 40) / rows); }
+};

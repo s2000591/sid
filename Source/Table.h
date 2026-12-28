@@ -129,6 +129,59 @@ inline Table parseTable (const std::string& text)
     return t;
 }
 
+// Fixed-size playback data only. Parsing and diagnostics stay off the audio thread.
+struct ArpTable
+{
+    struct Step { int pitch = 0, repeat = 1, src = 0, srcLen = 0; };
+    std::array<Step, 64> steps {};
+    int count = 0, loop = -1;
+};
+
+inline ArpTable parseArpTable (const std::string& text, std::string& error)
+{
+    ArpTable t;
+    error.clear();
+    auto fail = [&] (const char* reason) { error = reason; return ArpTable {}; };
+    size_t i = 0;
+    auto digit = [&] { return i < text.size() && std::isdigit ((unsigned char) text[i]); };
+    auto number = [&]
+    {
+        int n = 0;
+        while (digit()) n = std::min (1000, n * 10 + text[i++] - '0');
+        return n;
+    };
+    while (i < text.size())
+    {
+        const char c = text[i];
+        if (std::isspace ((unsigned char) c) || c == ',') { ++i; continue; }
+        if (c == '|')
+        {
+            if (t.loop >= 0) return fail ("only one loop marker");
+            t.loop = t.count;
+            ++i;
+            continue;
+        }
+        if (t.count >= (int) t.steps.size()) return fail ("max 64 steps");
+        auto& step = t.steps[(size_t) t.count++];
+        step.src = (int) i;
+        if (c == '+' || c == '-') ++i;
+        if (! digit()) return fail ("use semitones, e.g. 0 +7 -5");
+        step.pitch = (c == '-' ? -1 : 1) * number();
+        if (std::abs (step.pitch) > 48) return fail ("range -48 to +48");
+        if (i < text.size() && (text[i] == 'x' || text[i] == 'X'))
+        {
+            ++i;
+            step.repeat = number();
+            if (step.repeat < 1 || step.repeat > 255) return fail ("repeat x1 to x255");
+        }
+        step.srcLen = (int) i - step.src;
+        if (i < text.size() && text[i] != '|' && text[i] != ',' && ! std::isspace ((unsigned char) text[i]))
+            return fail ("separate steps with spaces");
+    }
+    if (t.loop == t.count) return fail ("missing loop step");
+    return t;
+}
+
 struct FilterStep
 {
     int mode = -1;        // -1 = ei muutosta, muuten bitit 1 LP, 2 BP, 4 HP

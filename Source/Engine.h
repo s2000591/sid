@@ -69,6 +69,7 @@ struct Instr
     FilterTable ftable;
     PulseTable ptable;
     Chord chord;
+    ArpTable atable;
     bool registerVib = false, mirrorPulse = false;
 };
 
@@ -257,6 +258,11 @@ public:
         const auto* v = shownVoice (i);
         return v != nullptr && instr[(size_t) i].table.count > 0 ? v->tPos : -1;
     }
+    int arpTablePos (int i) const
+    {
+        const auto* v = shownVoice (i);
+        return v && v->aPos < instr[(size_t) i].atable.count ? v->aPos : -1;
+    }
     int pulsePos (int i) const
     {
         const auto* v = shownVoice (i);
@@ -324,6 +330,7 @@ private:
         std::array<int, 64> seq {};
         int seqN = 0, seqPos = 0, seqDir = 1;
         double arpAcc = 0;
+        int aPos = 0, aRep = 0;
         // taulukko ja modulaatiot
         int tPos = 0, tTick = 0, tRep = 0;
         bool tGateOff = false;
@@ -571,6 +578,7 @@ private:
         const int restart = in.hardRestart ? std::max (1, (int) std::lround (kRestartMs * 0.001 * fs)) : 0;
         v.frameAcc = -restart;
         v.arpAcc = -restart;
+        v.aPos = v.aRep = 0;
         auto& c = *chips[(size_t) v.chip];
         const double fEnv = in.fEnv * (in.velDest == vFilterEnv ? v.vel : 1.0);
         if (in.filter && (fEnv != 0 || in.ftable.count > 0)) c.frameAcc = -restart;
@@ -648,12 +656,25 @@ private:
         for (int i = 0; i < nv; ++i)
         {
             auto& v = voices[(size_t) i];
-            if (! v.active || v.seqN <= 1) continue;
+            if (! v.active) continue;
             const auto& in = instr[(size_t) v.instr];
+            const auto& t = in.atable;
+            if (v.aPos >= t.count) v.aPos = v.aRep = 0;
+            if (v.seqN <= 1 && ! t.count) continue;
             const auto& sp = arpSpeeds()[(size_t) std::clamp (in.arpSpeed, 0, (int) arpSpeeds().size() - 1)];
             const double stepLen = sp.frames > 0 ? sp.frames * framePeriod : sp.beats * 60.0 / bpm * fs;
             v.arpAcc += len;
-            while (v.arpAcc >= stepLen) { v.arpAcc -= stepLen; stepArp (v, in.arpDir); }
+            while (v.arpAcc >= stepLen)
+            {
+                v.arpAcc -= stepLen;
+                if (v.seqN > 1) stepArp (v, in.arpDir);
+                if (t.count && ++v.aRep >= t.steps[(size_t) v.aPos].repeat)
+                {
+                    v.aRep = 0;
+                    if (v.aPos + 1 < t.count) ++v.aPos;
+                    else if (t.loop >= 0) v.aPos = t.loop;
+                }
+            }
         }
     }
     void stepArp (Voice& v, int dir)
@@ -840,6 +861,7 @@ private:
         double note, regMod = 0;
         const int playNote = v.seqN > 1 ? v.seq[(size_t) v.seqPos] : -1;
         const double baseNote = playNote >= 0 ? (double) playNote + (v.cur - v.target) : v.cur;
+        const int offset = v.aPos < in.atable.count ? in.atable.steps[(size_t) v.aPos].pitch : 0;
         note = baseNote;
         if (in.table.count > 0)
         {
@@ -851,7 +873,7 @@ private:
         }
         if (! (in.table.count > 0 && in.table.steps[(size_t) v.tPos].absolute))
         {
-            note += in.oct * 12 + in.fine / 100.0 + bend * glob.bendRange;
+            note += offset + in.oct * 12 + in.fine / 100.0 + bend * glob.bendRange;
             const double depth = (v.frames >= in.vibDelayMs * 0.001 * frameHz() ? in.vibDepth : 0.0) + mod * 0.5;
             if (depth > 0 && v.vibOn)
             {
@@ -868,7 +890,7 @@ private:
         }
         note += v.sweepOff;
         if (glob.stereo && glob.mode != mPoly) note += (v.chip == 0 ? -0.005 : 0.005) * glob.detune;
-        v.lastNote = (int) std::lround (baseNote);
+        v.lastNote = (int) std::lround (baseNote) + ((in.table.count && in.table.steps[(size_t) v.tPos].absolute) ? 0 : offset);
         const double hz = 440.0 * std::pow (2.0, (note - 69.0) / 12.0);
         const int centre = (int) std::lround (hz * 16777216.0 / clockHz());
         const int f = std::clamp (centre + (int) std::lround (centre * regMod), 0, 65535);

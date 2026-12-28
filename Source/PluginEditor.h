@@ -73,6 +73,8 @@ private:
     juce::Label chordLabel, tableHelp, tableError, chordError, ftableLabel, ftableHelp, ftableError;
     std::vector<std::unique_ptr<juce::TextButton>> examples, fexamples;
     StepStrip waveSteps, filterSteps, pulseSteps;
+    juce::TextButton openDesk { "INSTRUMENT DESK" };
+    InstrumentDesk desk;
     juce::String shownWave { "?" }, shownFilter { "?" }, shownPulse { "?" };
     juce::Label ptableLabel, ptableHelp, ptableError;
     juce::TextEditor ptableEdit;

@@ -50,6 +50,14 @@ Examples: sweep down `L=1900 -90x6 -25x20 |=380`, wah `LB=400 |+40x18 -40x18`, z
 Half of the classic composers analysed (Tel, Hülsbeck, Follin, Rowlands, Ouwehand, Laxity) move the cutoff almost
 constantly: see `docs/sid-analyysi.md`.
 
+## Instrument Desk (0.5.0)
+
+Choose **Desk: Lyhty**, hold a key on MIDI channel 1, then open **Instrument Desk** in the
+table section. Click a step to edit its text above. Double-click to move or clear the loop.
+Try `|0 7 12x2 -5` in ARP. Each number transposes the current note by that many semitones.
+ARP speed follows frames or host tempo. TABLE sets the frame speed for the other three lanes.
+Clear ARP to return to the original pitch. [Design and listening notes](docs/instrumenttipoyta.md).
+
 ## Trio bank (0.4.2)
 
 Try *Trio: Loiste*, *Kide*, *Kajo 2SID* and *Kipina 6581*. Hold chords on MIDI channel 1,
