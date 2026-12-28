@@ -293,7 +293,7 @@ void InstrumentDesk::paint (Graphics& g)
         for (int r = 0; r < rows; ++r)
         {
             const int n = page * rows + r, y = top + r * h;
-            const bool playing = n == lane.playing;
+            const bool playing = n == lane.playing && n < lane.tokens.size();
             g.setColour (r % 4 ? p.dim : p.bright);
             if (! k) g.drawText (String (n + 1), 1, y, 31, h, Justification::centredRight);
             g.setColour (playing ? p.bright : ui::panelOf (p).interpolatedWith (p.bg, r % 4 ? .35f : .0f));

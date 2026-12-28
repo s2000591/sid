@@ -585,6 +585,8 @@ int main (int argc, char** argv)
             PNGImageFormat().writeImageToStream (img, fo);
         }
         p.setCurrentProgram (presetIndex ("Desk: Lyhty"));
+        render (p, { { 0.0, 1, 50, true } }, 0.40);
+        check (p.shownArp[0].load() == 2, "Lyhty step after 400 ms at 120 BPM");
         ed.selectInstr (0);
         ed.pollNow();
         bool foundDesk = false;
