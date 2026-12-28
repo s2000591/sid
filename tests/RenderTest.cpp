@@ -324,6 +324,8 @@ int main (int argc, char** argv)
         leadtest::run();
         return 0;
     }
+    leadtest::desk();
+    leadtest::state();
     const File dir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getCurrentWorkingDirectory().getChildFile ("render");
     dir.createDirectory();
 
@@ -582,6 +584,26 @@ int main (int argc, char** argv)
             FileOutputStream fo (f);
             PNGImageFormat().writeImageToStream (img, fo);
         }
+        p.setCurrentProgram (presetIndex ("Desk: Lyhty"));
+        ed.selectInstr (0);
+        ed.pollNow();
+        bool foundDesk = false;
+        for (auto* panel : ed.getChildren())
+            if (panel->isVisible() && dynamic_cast<InstrPanel*> (panel))
+                for (auto* child : panel->getChildren())
+                    if (auto* desk = dynamic_cast<InstrumentDesk*> (child))
+                    {
+                        desk->setVisible (true);
+                        desk->refresh();
+                        desk->poll();
+                        foundDesk = desk->getWidth() > 750 && desk->getHeight() > 500;
+                    }
+        check (foundDesk, "instrument desk layout");
+        const auto shot = ed.createComponentSnapshot (ed.getLocalBounds(), true, 1.0f);
+        const auto target = dir.getChildFile ("ui_c64_desk.png");
+        target.deleteFile();
+        FileOutputStream stream (target);
+        check (PNGImageFormat().writeImageToStream (shot, stream), "desk snapshot");
         sd::ui::setTheme (orig);
     }
 
