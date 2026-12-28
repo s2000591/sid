@@ -1,3 +1,4 @@
+#include "ChipMixerTest.h"
 #include "BitTest.h"
 #include "HostTest.h"
 #include "PatternTest.h"
@@ -337,6 +338,7 @@ int main (int argc, char** argv)
     testPattern();
     testHost();
     testBits();
+    testChipMixer();
     leadtest::desk();
     leadtest::state();
     const File dir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getCurrentWorkingDirectory().getChildFile ("render");

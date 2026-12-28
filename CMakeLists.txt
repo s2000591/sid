@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Sid VERSION 0.11.0)
+project(Sid VERSION 0.11.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -52,7 +52,15 @@ juce_add_binary_data(SidFonts SOURCES
     Resources/VT323-Regular.ttf)
 set_target_properties(SidFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-set(SD_SOURCES Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/TablePanels.cpp Source/ui/Theme.cpp)
+set(SD_SOURCES
+    Source/PluginProcessor.cpp
+    Source/PluginEditor.cpp
+    Source/InstrPanel.cpp
+    Source/DigiPanel.cpp
+    Source/TablePanels.cpp
+    Source/ui/Controls.cpp
+    Source/ui/SidLook.cpp
+    Source/ui/Theme.cpp)
 target_sources(Sid PRIVATE ${SD_SOURCES})
 target_include_directories(Sid PRIVATE Source lib/kirjasto/include)
 target_compile_definitions(Sid PUBLIC
@@ -74,6 +82,10 @@ target_link_libraries(Sid
         juce::juce_recommended_warning_flags)
 
 if(SD_BUILD_TESTS)
+    add_executable(MixMatrix EXCLUDE_FROM_ALL tests/MixMatrix.cpp)
+    target_include_directories(MixMatrix PRIVATE Source)
+    target_link_libraries(MixMatrix PRIVATE residfp)
+
     juce_add_console_app(RenderTest PRODUCT_NAME "RenderTest")
     target_sources(RenderTest PRIVATE tests/RenderTest.cpp ${SD_SOURCES})
     target_include_directories(RenderTest PRIVATE Source lib/kirjasto/include)

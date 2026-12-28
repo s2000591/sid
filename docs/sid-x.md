@@ -1,4 +1,4 @@
-# SID-X 0.11.0 · itsenäinen piirikoe
+# SID-X 0.11.1 · itsenäinen piirikoe
 
 Pohja on 0.7.0:n näppäimistötracker, commit 69ab3914. Piiri käyttää alkuperäistä reSIDfp:tä ja omaa SidXVoice-laskentaa. SID+ ja sen subi sekä FM-oskillaattori eivät kuulu tähän haaraan. Isäntätahdistus on siirretty erikseen. VST3-tunniste Sdx9 on eri kuin alkuperäisen Sid1. Rakennusputken tuottamat tiedostot ovat edelleen Sid.vst3 ja Sid.exe. Säilytä ne SID-X-alikansiossa, jotta vanha asennus ei korvaudu.
 
@@ -66,3 +66,15 @@ Engine.h vastaa yhä ajoituksesta, äänijaosta, SID-rekistereistä ja miksaukse
 tests/BitTest.h kattaa komentojen rajat, hypyt, muistien säilymisen ja äärisäädöt kolmella näytetaajuudella. tools/bitlab.cpp tuottaa Häiriö-vertailun 0–5 (A–F) samalla käännöstavalla kuin tools/sidx.cpp. Kolme piiriä, 135 BPM, 48 kHz stereo float32. A on lähtöääni, B XOR, C SPIN, D PHASE, E rappeutuminen ja F yhdistelmä. Demo käyttää parametriliikkeitä, joita ei tallenneta neljään ohjelmapainikkeeseen.
 
 Paikallinen Linux-koe 28.12.2026 (g++ -O3, 48 kHz, 256 näytteen lohko, tuloste /dev/null, järjestys A F F A) tuotti 21,33 s kolmipiiristä ääntä A-asetuksella 6,86 ja 6,93 sekunnissa, F-asetuksella 7,70 ja 9,21 sekunnissa. A sisältää jo Wave RAMin ja Super PWM:n. Luvut kuvaavat näitä kahta sovitusta, eivät yksittäisen ominaisuuden hintaa tai lyhyiden äänipuskureiden pahinta suoritusaikaa.
+
+## 0.11.1 · Moottorin ja editorin vastuut
+
+Muutos on tarkoitettu ylläpitoa varten. Uusia säätimiä, projektikenttiä tai ääniä ei lisätty.
+
+- EngineSettings.h sisältää soittimien ja koko syntetisaattorin asetukset. Engine.h vastaa kellotuksesta, äänijaosta, trackerista ja SID-rekistereistä. DIGI-kirjoitukset pysyvät piirin kellotuksen yhteydessä.
+- ChipMixer.h omistaa kunkin piirin lisä-äänet, syöttöjännitteen mallin, takaisinkytkennän ja MS-20-suotimen. Mikseri lukee oskillaattorin vaiheen alilohkon alusta ja verhokäyrän lopusta kuten aiemmin. Näiden mittaushetkien vaihtaminen muuttaisi Cross FM:n ääntä. Piirin välipuskurin koko tunnetaan käännösaikana, joten se on nyt kiinteä taulukko.
+- PluginEditor.cpp kokoaa välilehdet ja yhteiset säädöt. InstrPanel ja DigiPanel vastaavat omista näkymistään. ui/Controls kytkee samat säädintyypit isäntäparametreihin kaikilla kolmella sivulla. ui/SidLook piirtää säätimet.
+- ChipMixerTest.h testaa panoroinnin, summaamisen ja nollauksen RenderTestissä. MixMatrix on erillinen vertailuohjelma. Käännä sama tests/MixMatrix.cpp kahdesti samoilla kääntäjäasetuksilla ja reSIDfp-objekteilla, ensin 0.11.0:n ja sitten nykyisen Source-hakemiston kanssa. Ohjaa kummankin ohjelman stdout eri tiedostoon ja vertaa niitä cmp-komennolla Linuxissa. Vaihtoehtoisesti käytä nykyisessä puussa SD_BUILD_TESTS=ON ja käännä kohde MixMatrix. Tuloste on liukulukuja, vasen ja oikea kanava peräkkäin kunkin lohkon sisällä.
+- Paikalliset vertailut täsmäsivät tavuittain 90 yhdistelmällä (44,1/48/96 kHz, 1/31/32/257/1024 näytettä, POLY/ARP/SPLIT ja 1–3 tracker-piiriä) ja kaikilla kuudella Häiriö-otolla. Vertailu koskee samaa kokoonpanoa eri versioissa. Eri lohkokokojen ei oleteta tuottavan keskenään samaa tulosta.
+
+Seuraavaksi kannattaa erottaa trackerin ajanlasku ja äänten varaus toisistaan. Isännän ilmoittamaa enimmäislohkoa suuremman puskurin varakäsittely PluginProcessorissa jäi ennalleen.

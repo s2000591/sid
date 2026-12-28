@@ -16,87 +16,15 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
-#include <vector>
 #include "residfp/residfp.h"
-#include "Table.h"
+#include "EngineSettings.h"
+#include "ChipMixer.h"
 #include "Beat.h"
 #include "Pattern.h"
-#include "SidX.h"
-#include "../lib/kirjasto/include/Classics.h"
 #include "Digi.h"
 
 namespace sd
 {
-constexpr int kMaxChips = 4;
-constexpr int kMaxVoices = kMaxChips * 3;
-constexpr int kMaxHeld = 16;
-
-enum Mode { mPoly = 0, mArp, mSplit };
-enum ArpMode { aOff = 0, aHeld, aChord };
-enum ArpDir { dUp = 0, dDown, dUpDown, dPlayed, dRandom };
-enum VelDest { vOff = 0, vSustain, vFilterEnv };
-enum DigiSrc { gOff = 0, gCh4, gCh4Keys };
-enum PwMode { pwOff = 0, pwBounce, pwLoop };
-
-// Arpeggion nopeusvalinnat: kehyksiä askeleelle tai nuottiarvo tempoon (neljäsosina)
-struct ArpSpeed { const char* name; int frames; double beats; };
-inline const std::array<ArpSpeed, 13>& arpSpeeds()
-{
-    static const std::array<ArpSpeed, 13> s { {
-        { "1 frame", 1, 0 }, { "2 frames", 2, 0 }, { "3 frames", 3, 0 }, { "4 frames", 4, 0 }, { "6 frames", 6, 0 },
-        { "8 frames", 8, 0 }, { "1/8", 0, 0.5 }, { "1/12", 0, 1.0 / 3.0 }, { "1/16", 0, 0.25 }, { "1/24", 0, 1.0 / 6.0 },
-        { "1/32", 0, 0.125 }, { "1/48", 0, 1.0 / 12.0 }, { "1/64", 0, 0.0625 } } };
-    return s;
-}
-
-struct Instr
-{
-    SidXSettings sidx;
-    int wave = wPulse;          // T/S/P/N-bitit (0x10..0x80)
-    bool ring = false, sync = false, filter = false;
-    int a = 0, d = 8, s = 10, r = 6;
-    double pw = 0.5, pwSweep = 0.0, pwMin = 0.1, pwMax = 0.9;   // pw 0..1, sweep = yksikköä (0..4095) kehyksessä
-    int pwMode = pwOff;
-    bool pwKeep = false;        // pulssi jatkaa nuotista toiseen (Hubbard); muuten jokainen nuotti alkaa alusta (Tel, Galway)
-    int arpMode = aHeld, arpSpeed = 0, arpDir = dUp, arpOct = 1;
-    int tableSpeed = 1;
-    int oct = 0;
-    double fine = 0;            // sentteinä
-    double glideMs = 0;
-    bool legato = true, hardRestart = true, testBit = false;   // testBit: hard restart myös testibitillä (Hülsbeck, Laxity)
-    double vibDepth = 0, vibRate = 5, vibDelayMs = 300;   // vibDepth puolisävelinä
-    double sweep = 0;           // puolisäveliä sekunnissa (rummut, liu'ut)
-    double scoop = 0;           // nuotti alkaa näin monta puolisäveltä sivusta ja liukuu kohdalleen
-    double fEnv = 0;            // suotimen cutoffin lisäys nuotin alussa (-1..1 koko alueesta)
-    double fEnvMs = 200;        // ...ja sen paluuaika
-    int velDest = vOff;         // mihin velocity vaikuttaa
-    Table table;
-    FilterTable ftable;
-    PulseTable ptable;
-    Chord chord;
-    ArpTable atable;
-    bool registerVib = false, mirrorPulse = false;
-};
-
-struct Global
-{
-    WaveRam waveRam;
-    ChipWear wear;
-    bool sidxOn=false;
-    double sidxFeedback=0, sidxTune=.48;
-    int mode = mArp, chips = 1, model = 0, ntsc = 0, quality = 0, combined = 1;
-    double cutoff = 0.5, curve = 0.5;          // 0..1
-    int reso = 8, vol = 15;
-    bool lp = true, bp = false, hp = false;
-    int split = 60;
-    double bendRange = 2;
-    bool stereo = false;                       // 2SID: kaksi piiriä vasemmalle ja oikealle
-    double width = 1, detune = 6;              // 0..1; piirien viritysero sentteinä (ARP ja SPLIT)
-    int digiSrc = gOff, digiSlot = 0;
-    bool digiPitched = false, digiGate = false, digiBoost = true;
-    double digiRate = 8000, digiLevel = 1;
-};
-
 // ---------------------------------------------------------------------------------------------------------------
 class Engine
 {
@@ -111,9 +39,7 @@ public:
         for (int i=0;i<kMaxChips;++i)
         {
             auto& c=*chips[i];
-            c.extra={}; c.feedback={}; c.supply={};
-            c.lp.prepare (fs, 750u+i);
-            c.mix=0;
+            c.mixer.prepare(fs,750u+i);
         }
         configureChips (true);
         for (auto& v : voices) v = Voice();
@@ -334,7 +260,7 @@ public:
             for (auto& c : chips)
             {
                 c->sid.reset();
-                c->lp.reset(); c->mix=0; c->extra={}; c->feedback={}; c->supply={};
+                c->mixer.reset();
                 c->reg.fill (0);
                 c->written.fill (-1);   // piirin rekisterit nollautuivat: kaikki kirjoitetaan uudelleen (muuten voimakkuus jäi nollaan)
                 c->ftInstr = -1; c->fsweep = 0;
@@ -450,7 +376,7 @@ public:
     bool isStereo() const { return (seq.on || glob.stereo) && activeChips() > 1; }
 
 private:
-    static constexpr int kSub = 32;   // alilohko: MIDI ja arpeggio tällä tarkkuudella (~0,7 ms)
+    static constexpr int kSub = ChipMixer::blockSize;   // alilohko: MIDI ja arpeggio tällä tarkkuudella (~0,7 ms)
     static constexpr int8_t kDigiOwner = 9;
     static constexpr double kRestartMs = 1.3;   // hard restart: gate pois näin kauan
     static constexpr double kCollapseMs = 60;   // arpeggion nuotit irtoavat vasta tämän jälkeen (häntä soi sointuna)
@@ -464,13 +390,8 @@ private:
         // suodintaulukko: viimeksi soitetun suodatetun soittimen taulukko ohjaa piirin suodinta
         int ftInstr = -1, ftPos = 0, ftTick = 0, ftRep = 0, ftMode = -1, ftReso = -1;
         double ftCut = 0;
-        std::vector<short> buf;
-        std::array<SidXVoice,3> extra {};
-        FilterReturn feedback;
-        Supply supply;
-        kh::Korg35 lp;
-        float mix=0;
-        double hz=2000;
+        std::array<short, kSub + 16> buf {};
+        ChipMixer mixer;
     };
     Pattern pattern;
     struct Transport
@@ -659,7 +580,7 @@ private:
             if (reset) c->sid.reset();
             c->written.fill (-1);
             c->curveSet = -1;
-            c->buf.assign (kSub + 16, 0);
+            c->buf.fill(0);
         }
     }
     void wr (Chip& c, int r, int v) { c.reg[(size_t) r] = v & 255; }
@@ -672,95 +593,57 @@ private:
                 c.written[(size_t) r] = c.reg[(size_t) r];
             }
     }
-    void render (float* outL, float* outR, int n)
+    // Clock the emulated hardware between sample-accurate volume writes.
+    void clockChip(Chip& c, int ci, int n)
     {
-        std::fill (outL, outL + n, 0.0f);
-        std::fill (outR, outR + n, 0.0f);
+        int done = 0;
+        if (digiOnChip(ci))
+            for (int k = 0; k < digiEvN; ++k)
+            {
+                const auto& e = digiEv[(size_t) k];
+                if (e.at > done) { c.sid.clock(c.buf.data() + done, e.at - done); done = e.at; }
+                const int r = (c.reg[0x18] & 0xf0) | e.val;
+                c.reg[0x18] = c.written[0x18] = r;
+                c.sid.write(0x18, (unsigned char) r);
+            }
+        if (done < n) c.sid.clock(c.buf.data() + done, n - done);
+    }
+
+    void render(float* outL, float* outR, int n)
+    {
+        std::fill_n(outL, n, 0.f);
+        std::fill_n(outR, n, 0.f);
         const int nc = activeChips();
-        const bool st = isStereo();
-        const float w = (float) std::clamp (glob.width, 0.0, 1.0);
+        const bool ext = glob.digiSrc != gOff && glob.model == 1 && glob.digiBoost;
         for (int ci = 0; ci < nc; ++ci)
         {
             auto& c = *chips[(size_t) ci];
-            flush (c);
-            const bool ext = glob.digiSrc != gOff && glob.model == 1 && glob.digiBoost;
-            c.sid.input (ext ? -32000 : 0);   // digiboost: tasajännite EXT IN -tuloon, kuten 8580-koneisiin tehtiin
-            double initialPhase[3] {};
-            for(int k=0;k<3;++k)
-                if(glob.sidxOn || c.extra[k].crossLevel>0)
-                    initialPhase[k]=c.sid.voicePhase(k)/16777216.;
-            // DIGI kirjoittaa $D418:n kesken alilohkon
-            int done = 0;
-            if (digiOnChip (ci))
-                for (int k = 0; k < digiEvN; ++k)
+            flush(c);
+            c.sid.input(ext ? -32000 : 0);
+
+            // Cross modulation needs the starting phase but the ending envelope.
+            ChipMixer::Taps taps {};
+            for (int k = 0; k < 3; ++k)
+                if (c.mixer.needsPhase(k, glob.sidxOn))
+                    taps[k].phase = c.sid.voicePhase(k) / 16777216.;
+            clockChip(c, ci, n);
+
+            if (glob.sidxOn || c.mixer.hasTail())
+                for (int k = 0; k < 3; ++k)
                 {
-                    const auto& e = digiEv[(size_t) k];
-                    if (e.at > done) { c.sid.clock (c.buf.data() + done, e.at - done); done = e.at; }
-                    const int r = (c.reg[0x18] & 0xf0) | e.val;
-                    c.reg[0x18] = c.written[0x18] = r;
-                    c.sid.write (0x18, (unsigned char) r);
+                    const int vi = 3 * ci + k;
+                    const auto& v = voices[vi];
+                    const bool hit = (seq.on ? seq.hits[vi] : borrowed[k]).kit >= 0;
+                    auto& tap = taps[k];
+                    tap.settings = &instr[v.instr].sidx;
+                    tap.hz = freqRegister(vi) * clockHz() / 16777216.;
+                    tap.env = v.active && !hit ? c.sid.voiceEnvelope(k) / 255. : 0.;
+                    tap.width = (c.reg[k*7+2] + 256*(c.reg[k*7+3]&15)) / 4096.;
                 }
-            if (done < n) c.sid.clock (c.buf.data() + done, n - done);
-            // ARP/SPLIT: sama soitto kahdella piirillä, summa pitää yhden piirin tason. POLY: piirit vuorotellen laidoille.
-            float gl = 1, gr = 1;
-            if (seq.on && nc>1)
-            {
-                const float pan=ci==0 ? -.38f : ci==1 ? .38f : 0.f;
-                const float gain=1.f/std::sqrt(float(nc));
-                gl=gain*(1-pan); gr=gain*(1+pan);
-            }
-            else if (st)
-            {
-                const float near = glob.mode == mPoly ? 1.0f : 0.5f * (1.0f + w), far = glob.mode == mPoly ? 1.0f - w : 0.5f * (1.0f - w);
-                gl = (ci & 1) == 0 ? near : far;
-                gr = (ci & 1) == 0 ? far : near;
-            }
-            float extra[kSub] {};
-            for(int k=0;k<3;++k)
-            {
-                auto& osc=c.extra[k];
-                if(!glob.sidxOn && osc.silent()) continue;
-                const int vi=3*ci+k;
-                const auto& v=voices[vi];
-                const auto& in=instr[v.instr].sidx;
-                const bool hit=(seq.on ? seq.hits[vi] : borrowed[k]).kit>=0;
-                const double pitch=freqRegister(vi)*clockHz()/16777216.0;
-                const double env=v.active && !hit ? c.sid.voiceEnvelope(k)/255.*glob.vol/15. : 0.;
-                const int src=(k+2)%3, si=3*ci+src;
-                const bool valid=voices[si].active && (seq.on ? seq.hits[si] : borrowed[src]).kit<0;
-                const double width=(c.reg[k*7+2]+256*(c.reg[k*7+3]&15))/4096.;
-                Neighbour modulator { initialPhase[src],freqRegister(si)*clockHz()/16777216.,
-                                     valid ? c.sid.voiceEnvelope(src)/255.:0.,width };
-                osc.add(extra,n,fs,pitch,env,in,glob.sidxOn,modulator,&glob.waveRam,glob.wear);
-            }
-            const auto f=ci<3 ? pattern.lp[ci] : Pattern::LP{};
-            const bool wet=f.mode!=0;
-            const double send=glob.sidxOn ? glob.sidxFeedback:0;
-            const double tune=110*std::exp2(5*glob.sidxTune);
-            const double slew=1-std::exp(-200/fs), pole=1-std::exp(-220/fs);
-            const double hz=60*std::exp2(f.cutoff*.08);
-            if(wet)
-            {
-                if(c.mix==0) { c.lp.reset(); c.hz=hz; }
-                c.lp.setVariant(f.mode-1);
-                c.lp.setResonance(f.resonance*.008);
-                c.lp.setDrive(f.drive*.01);
-            }
-            for (int i = 0; i < n; ++i)
-            {
-                float x = (float) c.buf[(size_t) i] * (1.0f / 32768.0f) + extra[i];
-                x=c.supply.process(x,glob.wear,glob.sidxOn,slew);
-                if(send>0 || c.feedback.gain>0)
-                    x=c.feedback.process(x,send,tune,fs,slew,pole);
-                if(wet || c.mix>0)
-                {
-                    c.mix=std::clamp(c.mix+float((wet?200:-200)/fs),0.f,1.f);
-                    c.hz+=(hz-c.hz)*(1-std::exp(-200/fs));
-                    c.lp.setCutoff(c.hz);
-                    x+=c.mix*(.5f*c.lp.process(2*x)-x);
-                }
-                outL[i] += x * gl; outR[i] += x * gr;
-            }
+
+            const auto f = ci < 3 ? pattern.lp[ci] : Pattern::LP{};
+            const auto pan = ChipMixer::gains(ci, nc, seq.on, isStereo(), glob);
+            c.mixer.mix(c.buf.data(), taps, glob, f, pan, outL, outR, n);
         }
     }
 

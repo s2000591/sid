@@ -1,4 +1,4 @@
-# SID-X 0.11.0
+# SID-X 0.11.1
 
 Open **7 SID-X → BITS** and enable SID-X. Raise RAM LEVEL and BIT MIX on the sounding part and try XOR, SPIN, MIRROR or WRAP. See [the command reference](docs/sid-x.md).
 
