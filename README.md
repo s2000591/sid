@@ -1,4 +1,6 @@
-# SID-X 0.10.0
+# SID-X 0.11.0
+
+Open **7 SID-X → BITS** and enable SID-X. Raise RAM LEVEL and BIT MIX on the sounding part and try XOR, SPIN, MIRROR or WRAP. See [the command reference](docs/sid-x.md).
 
 Independent experimental branch based on 0.7.0. See [SID-X design and host sync](docs/sid-x.md). Install this build in its own SID-X subdirectory. Do not overwrite an existing Sid.vst3 or Sid.exe.
 
