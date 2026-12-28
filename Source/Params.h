@@ -177,6 +177,20 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     }
     for(int i=0;i<64;i++)
         in(ramId(i),String(i<32?"RAM A ":"RAM B ")+String(i%32+1),0,15,WaveRam::factory(i));
+    for(int i=0;i<3;i++)
+    {
+        const String prefix="I"+String(i+1)+" ";
+        f(ip(i,"xrate"),prefix+"Bit rate",1,400,8,.01f,24,
+          [](float v,int){return String(v,2)+" Hz";});
+        f(ip(i,"xdepth"),prefix+"Bit depth mix",0,1,0,0,1,pct);
+        f(ip(i,"xbend"),prefix+"Phase distortion",0,1,0,0,1,pct);
+        f(ip(i,"xrot"),prefix+"Bit rot",0,1,0,0,1,pct);
+    }
+    f("xdrift","RAM clock drift",0,1,0,0,1,pct);
+    f("xbleed","Voice bleed",0,1,0,0,1,pct);
+    f("xdac","DAC error",0,1,0,0,1,pct);
+    f("xsag","Voltage sag",0,1,0,0,1,pct);
+    f("xclock","RAM overclock",0,1,0,0,1,pct);
     return { p.begin(), p.end() };
 }
 
@@ -186,10 +200,10 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     X(vol) X(curve) X(split) X(bend) X(fa_type) X(fa_cut) X(fa_res) X(fa_drive) X(fa_char) X(fb_type) X(fb_cut) X(fb_res) \
     X(fb_drive) X(fb_char) X(dirt_grit) X(dirt_hum) X(dirt_noise) X(dirt_tone) X(dirt_crush) X(dly_time) X(dly_fb) X(dly_mix) \
     X(dly_spread) X(gain) X(stereo) X(width) X(detune) X(digi_src) X(digi_mode) X(digi_rate) X(digi_level) X(digi_slot) \
-    X(digi_gate) X(digi_boost) X(sidx) X(sidxfb) X(sidxtune) X(hostsync) X(hostlpb)
+    X(digi_gate) X(digi_boost) X(sidx) X(sidxfb) X(sidxtune) X(hostsync) X(hostlpb) X(xdrift) X(xbleed) X(xdac) X(xsag) X(xclock)
 #define SD_INSTR_PARAMS(X) X(tri) X(saw) X(pul) X(noi) X(ring) X(sync) X(filt) X(a) X(d) X(s) X(r) X(pw) X(pwsweep) X(pwmin) \
     X(pwmax) X(pwmode) X(arp) X(arpspeed) X(arpdir) X(arpoct) X(tblspeed) X(oct) X(fine) X(glide) X(legato) X(hr) X(hrtest) \
-    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel) X(pwnote) X(scoop) X(vibtri) X(pwmirror) X(swarm) X(xfm) X(xram) X(xmorph)
+    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel) X(pwnote) X(scoop) X(vibtri) X(pwmirror) X(swarm) X(xfm) X(xram) X(xmorph) X(xrate) X(xdepth) X(xbend) X(xrot)
 
 struct Reader
 {
@@ -221,7 +235,7 @@ struct Reader
 
     Global global() const
     {
-        Global o; o.sidxOn=g.sidx.b(); o.sidxFeedback=g.sidxfb; o.sidxTune=g.sidxtune;
+        Global o; o.wear={g.xdrift,g.xbleed,g.xdac,g.xsag,g.xclock}; o.sidxOn=g.sidx.b(); o.sidxFeedback=g.sidxfb; o.sidxTune=g.sidxtune;
         for(int i=0;i<64;i++) o.waveRam.data[i]=cells[i].i();
         o.mode = g.mode.i(); o.chips = g.chips.i(); o.model = g.model.i(); o.ntsc = g.video.i();
         o.quality = g.quality.i(); o.combined = g.combined.i();
@@ -244,7 +258,9 @@ struct Reader
         in.oct = q.oct.i(); in.fine = q.fine; in.glideMs = q.glide;
         in.legato = q.legato.b(); in.hardRestart = q.hr.b(); in.testBit = q.hrtest.b();
         in.vibDepth = q.vibdepth; in.vibRate = q.vibrate; in.vibDelayMs = q.vibdelay;
-        in.sidx={q.swarm,q.xfm,q.xram,q.xmorph};
+        auto& x=in.sidx;
+        x.swarm=q.swarm; x.cross=q.xfm; x.ram=q.xram; x.morph=q.xmorph;
+        x.bits.rate=q.xrate; x.bits.depth=q.xdepth; x.bits.bend=q.xbend; x.bits.rot=q.xrot;
         in.registerVib = q.vibtri.b(); in.mirrorPulse = q.pwmirror.b();
         in.sweep = q.sweep; in.fEnv = q.fenv; in.fEnvMs = q.fenvtime; in.velDest = q.vel.i();
     }

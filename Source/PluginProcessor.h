@@ -53,6 +53,10 @@ public:
     void auditionDigi (int slot) { audition = slot; }
 
     juce::AudioProcessorValueTreeState apvts;
+    juce::String bitText(int part) const
+    {
+        return apvts.state.getProperty(sd::ip(part,"bits"),sd::BitProgram::presets[part]).toString();
+    }
 
     sd::Pattern getPattern() const;
     void setPattern (const sd::Pattern&);
@@ -84,6 +88,7 @@ private:
     sd::Engine engine;
     std::array<sd::Instr, 3> instr;
     juce::SpinLock textLock;
+    std::array<sd::BitProgram,3> pendingBits;
     std::array<sd::Table, 3> pendingTable;
     std::array<sd::Chord, 3> pendingChord;
     std::array<sd::ArpTable, 3> pendingArp;

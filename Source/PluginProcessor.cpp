@@ -84,7 +84,7 @@ void SidProcessor::valueTreePropertyChanged (juce::ValueTree& t, const juce::Ide
     if (t == apvts.state && n == "song") readPattern();
     if (t == apvts.state && n == "tracker") readBeat();
     if (t == apvts.state && n.startsWith ("digi") && n.endsWith ("_data")) rebuildDigi (n.substring (4).getIntValue() - 1);
-    if (t == apvts.state && (n.endsWith ("_table") || n.endsWith ("_chord") || n.endsWith ("_ftable") || n.endsWith ("_ptable") || n.endsWith ("_atable"))) reparseTexts();
+    if (t == apvts.state && (n.endsWith ("_bits") || n.endsWith ("_table") || n.endsWith ("_chord") || n.endsWith ("_ftable") || n.endsWith ("_ptable") || n.endsWith ("_atable"))) reparseTexts();
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -153,6 +153,7 @@ static const char* kTextSuffix[] = { "_table", "_chord", "_ftable", "_ptable", "
 
 void SidProcessor::reparseTexts()
 {
+    std::array<sd::BitProgram,3> bits;
     std::array<sd::Table, 3> tb;
     std::array<sd::ArpTable, 3> at;
     std::array<sd::Chord, 3> ch;
@@ -161,6 +162,7 @@ void SidProcessor::reparseTexts()
     for (int i = 0; i < 3; ++i)
     {
         std::string error;
+        sd::BitProgram::parse(bitText(i).toStdString(),bits[i]);
         at[(size_t) i] = sd::parseArpTable (getTextK (i, 4).toStdString(), error);
         errors[(size_t) i * 5 + 4] = juce::String (error);
         tb[(size_t) i] = sd::parseTable (getTextK (i, 0).toStdString());
@@ -173,6 +175,7 @@ void SidProcessor::reparseTexts()
         errors[(size_t) i * 5 + 3] = pt[(size_t) i].ok ? juce::String() : juce::String (pt[(size_t) i].error);
     }
     const juce::SpinLock::ScopedLockType l (textLock);
+    pendingBits=bits;
     pendingTable = tb;
     pendingArp = at;
     pendingChord = ch;
@@ -202,7 +205,7 @@ void SidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
         const juce::SpinLock::ScopedTryLockType l (textLock);
         if (l.isLocked())
         {
-            for (int i = 0; i < 3; ++i) { instr[(size_t) i].atable = pendingArp[(size_t) i]; instr[(size_t) i].table = pendingTable[(size_t) i]; instr[(size_t) i].chord = pendingChord[(size_t) i]; instr[(size_t) i].ftable = pendingFilter[(size_t) i]; instr[(size_t) i].ptable = pendingPulse[(size_t) i]; }
+            for (int i = 0; i < 3; ++i) { instr[i].sidx.bits.program=pendingBits[i]; instr[(size_t) i].atable = pendingArp[(size_t) i]; instr[(size_t) i].table = pendingTable[(size_t) i]; instr[(size_t) i].chord = pendingChord[(size_t) i]; instr[(size_t) i].ftable = pendingFilter[(size_t) i]; instr[(size_t) i].ptable = pendingPulse[(size_t) i]; }
             textsDirty = false;
         }
     }
@@ -397,6 +400,12 @@ void SidProcessor::setStateInformation (const void* data, int size)
             for(int i=0;i<3;++i)
                 for(auto key:{"swarm","xfm","xram","xmorph"}) ensure(sd::ip(i,key),0);
             for(int i=0;i<64;i++) ensure(sd::ramId(i),float(sd::WaveRam::factory(i)));
+            for(auto key:{"xdrift","xbleed","xdac","xsag","xclock"}) ensure(key,0);
+            for(int i=0;i<3;i++)
+            {
+                ensure(sd::ip(i,"xrate"),8);
+                for(auto key:{"xdepth","xbend","xrot"}) ensure(sd::ip(i,key),0);
+            }
             songPreview=0;
             songCommand=-2;
             beatCommand = -1;

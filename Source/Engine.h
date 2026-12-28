@@ -81,6 +81,7 @@ struct Instr
 struct Global
 {
     WaveRam waveRam;
+    ChipWear wear;
     bool sidxOn=false;
     double sidxFeedback=0, sidxTune=.48;
     int mode = mArp, chips = 1, model = 0, ntsc = 0, quality = 0, combined = 1;
@@ -110,7 +111,7 @@ public:
         for (int i=0;i<kMaxChips;++i)
         {
             auto& c=*chips[i];
-            c.extra={}; c.feedback={};
+            c.extra={}; c.feedback={}; c.supply={};
             c.lp.prepare (fs, 750u+i);
             c.mix=0;
         }
@@ -333,7 +334,7 @@ public:
             for (auto& c : chips)
             {
                 c->sid.reset();
-                c->lp.reset(); c->mix=0; c->extra={}; c->feedback={};
+                c->lp.reset(); c->mix=0; c->extra={}; c->feedback={}; c->supply={};
                 c->reg.fill (0);
                 c->written.fill (-1);   // piirin rekisterit nollautuivat: kaikki kirjoitetaan uudelleen (muuten voimakkuus jäi nollaan)
                 c->ftInstr = -1; c->fsweep = 0;
@@ -466,6 +467,7 @@ private:
         std::vector<short> buf;
         std::array<SidXVoice,3> extra {};
         FilterReturn feedback;
+        Supply supply;
         kh::Korg35 lp;
         float mix=0;
         double hz=2000;
@@ -729,7 +731,7 @@ private:
                 const double width=(c.reg[k*7+2]+256*(c.reg[k*7+3]&15))/4096.;
                 Neighbour modulator { initialPhase[src],freqRegister(si)*clockHz()/16777216.,
                                      valid ? c.sid.voiceEnvelope(src)/255.:0.,width };
-                osc.add(extra,n,fs,pitch,env,in,glob.sidxOn,modulator,&glob.waveRam);
+                osc.add(extra,n,fs,pitch,env,in,glob.sidxOn,modulator,&glob.waveRam,glob.wear);
             }
             const auto f=ci<3 ? pattern.lp[ci] : Pattern::LP{};
             const bool wet=f.mode!=0;
@@ -747,6 +749,7 @@ private:
             for (int i = 0; i < n; ++i)
             {
                 float x = (float) c.buf[(size_t) i] * (1.0f / 32768.0f) + extra[i];
+                x=c.supply.process(x,glob.wear,glob.sidxOn,slew);
                 if(send>0 || c.feedback.gain>0)
                     x=c.feedback.process(x,send,tune,fs,slew,pole);
                 if(wet || c.mix>0)

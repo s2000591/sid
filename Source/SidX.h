@@ -1,27 +1,15 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
-#include <array>
+#include "RamVoice.h"
 
 namespace sd
 {
 // Optional parallel signal. No writes to SID memory or additional SID voices.
-struct WaveRam
-{
-    // One mirrored triangle and one brighter, folded cycle.
-    static constexpr int factory(int i)
-    {
-        constexpr int folded[]={8,12,15,15,10,5,4,8,14,15,13,7,5,6,9,10};
-        if(i<32) return i<16 ? i : 31-i;
-        return i<48 ? folded[i-32] : 15-folded[i-48];
-    }
-    std::array<int,64> data{};
-    WaveRam() { for(int i=0;i<64;i++) data[i]=factory(i); }
-};
-
 struct SidXSettings
 {
     double swarm=0, cross=0, ram=0, morph=0;
+    BitSettings bits;
 };
 
 // One tap per receiving voice. Phase is sampled before clocking the SID,
@@ -61,9 +49,9 @@ struct SidXVoice
     static constexpr double tau=6.283185307179586;
     double pwmLevel=0, crossLevel=0, sourceEnv=0, width=.5;
     double left=.15, right=.72, drift=0;
-    double ramLevel=0, blend=0;
-    std::array<double,64> table{};
-    bool silent() const { return pwmLevel==0 && crossLevel==0 && ramLevel==0; }
+    RamVoice wave;
+    double leak=0;
+    bool silent() const { return leak<1.e-7 && pwmLevel==0 && crossLevel==0 && wave.level==0; }
 
     static double edge(double t,double d)
     {
@@ -81,32 +69,21 @@ struct SidXVoice
         return v;
     }
     void add(float* out,int n,double fs,double hz,double target,const SidXSettings& s,bool enable,
-             Neighbour src={},const WaveRam* bank=nullptr)
+             Neighbour src={},const WaveRam* bank=nullptr,const ChipWear& wear={})
     {
+        if(n<=0) return;
         const double pwm=enable ? s.swarm:0, cross=enable ? s.cross:0;
         const double ram=enable && bank ? s.ram : 0.;
-        if(pwm==0 && cross==0 && ram==0 && ramLevel<1.e-6
+        if((!enable || wear.bleed==0) && leak<1.e-7 && pwm==0 && cross==0 && ram==0 && wave.level<1.e-6
            && pwmLevel<1.e-6 && crossLevel<1.e-6)
         {
             env=target;
-            pwmLevel=crossLevel=sourceEnv=ramLevel=0;
+            pwmLevel=crossLevel=sourceEnv=wave.level=0;
             return;
         }
         const double slew=1-std::exp(-250/fs);
-        const bool reading=ram>0 || ramLevel>0;
-        if(reading && bank)
-        {
-            // Centre each drawing independently. Smooth live edits once per sub-block.
-            const double coeff=ramLevel==0 ? 1. : 1-std::exp(-250*n/fs);
-            for(int base : {0,32})
-            {
-                double mean=0;
-                for(int j=base;j<base+32;++j) mean+=bank->data[j]/32.;
-                for(int j=base;j<base+32;++j)
-                    table[j]+=coeff*((bank->data[j]-mean)/7.5-table[j]);
-            }
-            if(ramLevel==0) blend=s.morph;
-        }
+        const bool reading=ram>0 || wave.level>0;
+        if(reading && bank) wave.prepare(*bank,s.bits,s.morph,n,fs);
         const double step=hz/fs;
         const double envStep=(target-env)/n;
         const double srcStep=(src.env-sourceEnv)/n;
@@ -117,15 +94,14 @@ struct SidXVoice
             env+=envStep;
             if(reading)
             {
-                ramLevel+=(ram-ramLevel)*slew;
-                blend+=(s.morph-blend)*slew;
-                const double pos=32*phase;
-                const int j=int(pos), k=(j+1)&31;
-                const double t=pos-j;
-                const double a=table[j]+t*(table[k]-table[j]);
-                const double b=table[j+32]+t*(table[k+32]-table[j+32]);
-                out[i]+=float(.235*env*ramLevel*(a+blend*(b-a)));
+                out[i]+=float(env*wave.process(phase,step,fs,ram,s.morph,s.bits,wear,slew));
+                if(s.bits.depth>0 || s.bits.rot>0)
+                    wave.lane.advance(s.bits.program,s.bits.rate/fs);
             }
+            leak+=slew*((enable?wear.bleed:0)-leak);
+            if(leak>1.e-7)
+                out[i]+=float(.085*env*leak*src.env*std::sin(tau*src.phase));
+            if(!crossActive && leak>1.e-7) src.phase+=src.hz/fs;
             if(pwmActive)
             {
                 pwmLevel+=(pwm-pwmLevel)*slew;
@@ -153,7 +129,7 @@ struct SidXVoice
         }
         env=target;
         sourceEnv=src.env;
-        if(!ram && ramLevel<1.e-6) ramLevel=0;
+        if(!ram && wave.level<1.e-6) wave.level=0;
         if(!pwm && pwmLevel<1.e-6) pwmLevel=0;
         if(!cross && crossLevel<1.e-6) crossLevel=0;
     }

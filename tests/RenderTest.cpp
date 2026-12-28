@@ -1,3 +1,4 @@
+#include "BitTest.h"
 #include "HostTest.h"
 #include "PatternTest.h"
 // Offline-renderöinti oikean prosessorin läpi: kaikki esiasetukset + kuunneltavat demot WAViksi
@@ -335,6 +336,7 @@ int main (int argc, char** argv)
     leadtest::beatTest();
     testPattern();
     testHost();
+    testBits();
     leadtest::desk();
     leadtest::state();
     const File dir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getCurrentWorkingDirectory().getChildFile ("render");
@@ -699,11 +701,17 @@ int main (int argc, char** argv)
         host.info.setPpqPosition(2.5);
         tick();
         check(p.songCursor==10,"backward loop");
-        for(int tab:{5,6,7})
+        setParam(p,"i3_xdepth",.78f);
+        setParam(p,"i3_xbend",.39f);
+        setParam(p,"i3_xrot",.22f);
+        setParam(p,"xsag",.45f);
+        xReader.instr(2,leadX);
+        check(std::abs(leadX.sidx.bits.depth-.78)<.001 && std::abs(xReader.global().wear.sag-.45)<.001,"Bit lab mapping");
+        for(int tab:{5,6,7,8})
         {
-            ed.selectInstr(std::min(tab,6)); ed.showWaves(tab==7); ed.pollNow();
+            ed.selectInstr(std::min(tab,6)); ed.showWaves(tab==7); if(tab==8) ed.showBits(true); ed.pollNow();
             auto picture=ed.createComponentSnapshot(ed.getLocalBounds(),true,1.f);
-            auto png=dir.getChildFile(tab==5?"ui_host.png":tab==6?"ui_sidx.png":"ui_wave.png");
+            auto png=dir.getChildFile(tab==5?"ui_host.png":tab==6?"ui_sidx.png":tab==7?"ui_wave.png":"ui_bits.png");
             png.deleteFile();
             FileOutputStream output(png);
             check(PNGImageFormat().writeImageToStream(picture,output),"host and oscillator snapshots");

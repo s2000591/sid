@@ -1,6 +1,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include "WavePanel.h"
+#include "BitPanel.h"
 #include "ui/Theme.h"
 
 class SidXPanel final : public juce::Component
@@ -8,21 +9,37 @@ class SidXPanel final : public juce::Component
     using State=juce::AudioProcessorValueTreeState;
     juce::TextButton power, page;
     WavePanel waves;
+    BitPanel bits;
+    juce::TextButton bitPage;
     juce::Slider controls[8];
     std::unique_ptr<State::SliderAttachment> bindings[8];
     std::unique_ptr<State::ButtonAttachment> powerBinding;
     int pitch() const { return (getHeight()-142)/4; }
 public:
+    void showBits(bool on)
+    {
+        showWaves(false);
+        bits.setVisible(on);
+        bitPage.setButtonText(on?"CHIP":"BITS");
+        for(auto& c:controls) c.setVisible(!on);
+        repaint();
+    }
     void showWaves(bool on)
     {
+        bits.setVisible(false);
+        bitPage.setButtonText("BITS");
         waves.setVisible(on);
         for(auto& c:controls) c.setVisible(!on);
         page.setButtonText(on ? "CHIP" : "WAVE RAM");
         repaint();
     }
-    explicit SidXPanel(SidProcessor& p) : waves(p.apvts)
+    explicit SidXPanel(SidProcessor& p) : waves(p.apvts), bits(p)
     {
         addChildComponent(waves);
+        addChildComponent(bits);
+        addAndMakeVisible(bitPage);
+        bitPage.setButtonText("BITS");
+        bitPage.onClick=[this]{ showBits(!bits.isVisible()); };
         addAndMakeVisible(page);
         page.setButtonText("WAVE RAM");
         page.onClick=[this]{ showWaves(!waves.isVisible()); };
@@ -48,8 +65,10 @@ public:
     }
     void resized() override
     {
+        bitPage.setBounds(getWidth()-394,15,84,34);
         page.setBounds(getWidth()-300,15,136,34);
         waves.setBounds(0,72,getWidth(),getHeight()-72);
+        bits.setBounds(waves.getBounds());
         power.setBounds(getWidth()-153,15,140,34);
         for(int i=0;i<8;++i)
             controls[i].setBounds(getWidth()-331+(i%2)*166,106+(i/2)*pitch(),144,94);
@@ -60,9 +79,14 @@ public:
         g.fillAll(p.bg);
         g.setColour(p.bright);
         g.setFont(sd::ui::title(32));
-        g.drawText(waves.isVisible()?"SID-X   /   WAVE RAM":"SID-X   /   EXPERIMENTAL CHIP",12,8,getWidth()-320,38,juce::Justification::centredLeft);
+        g.drawText(bits.isVisible()?"SID-X   /   BIT LAB":waves.isVisible()?"SID-X   /   WAVE RAM":"SID-X   /   EXPERIMENTAL CHIP",12,8,getWidth()-410,38,juce::Justification::centredLeft);
         g.setColour(p.mid);
         g.setFont(sd::ui::mono(14));
+        if(bits.isVisible())
+        {
+            g.drawText("Raise RAM LEVEL and BIT MIX. Select a hex pair to replace it, then APPLY.",12,46,getWidth()-24,24,juce::Justification::centredLeft);
+            return;
+        }
         if(waves.isVisible())
         {
             g.drawText("Draw both waves. Raise RAM LEVEL and automate MORPH during a note.",12,46,getWidth()-24,24,juce::Justification::centredLeft);
