@@ -6,6 +6,7 @@
 #include "ui/Tooltip.h"
 #include "ui/Area.h"
 #include "TablePanels.h"
+#include "PatternPanel.h"
 
 // Ulkoasu Vinegarista (Pumin teemamoottori ja vektorinupit). Komponentin "area" valitsee väriteemoissa korostusvärin.
 class SidLook : public juce::LookAndFeel_V4
@@ -132,7 +133,8 @@ private:
     std::unique_ptr<InstrPanel> panels[3];
     std::unique_ptr<DigiPanel> digiPanel;
     std::unique_ptr<BeatPanel> beats;
-    juce::TextButton tabs[5];
+    std::unique_ptr<PatternPanel> patterns;
+    juce::TextButton tabs[6];
     int current = 0;
     juce::GroupComponent gChip, gPostA, gPostB, gEcho, gOut, gPlay, gDirt, gStereo;
     sd::ui::NewBadge nDigi, nStereo, nSplit, nChipOut;

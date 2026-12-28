@@ -54,6 +54,12 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
+    sd::Pattern getPattern() const;
+    void setPattern (const sd::Pattern&);
+    // 1..256 = loop, 257..512 = chain. Negative stops the tracker.
+    std::atomic<int> songCommand {0}, songCursor {-1}, songPreview {0};
+    std::atomic<unsigned> songRevision {0};
+
     sd::Beat getBeat() const;
     void setBeat (const sd::Beat&);
     std::atomic<int> beatCommand { 0 }, previewDrum { -1 }, beatRow { -1 };
@@ -82,6 +88,9 @@ private:
     std::array<sd::ArpTable, 3> pendingArp;
     std::array<sd::FilterTable, 3> pendingFilter;
     std::array<sd::PulseTable, 3> pendingPulse;
+    sd::Pattern pendingPattern;
+    std::atomic<bool> songDirty {true};
+    void readPattern();
     sd::Beat pendingBeat;
     std::atomic<bool> beatDirty { true };
     void readBeat();

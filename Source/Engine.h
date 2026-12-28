@@ -20,6 +20,8 @@
 #include "residfp/residfp.h"
 #include "Table.h"
 #include "Beat.h"
+#include "Pattern.h"
+#include "../lib/kirjasto/include/Classics.h"
 #include "Digi.h"
 
 namespace sd
@@ -99,6 +101,13 @@ public:
     {
         resetBeat();
         fs = sampleRate;
+        seq = {};
+        for (int i=0;i<kMaxChips;++i)
+        {
+            auto& c=*chips[i];
+            c.lp.prepare (fs, 750u+i);
+            c.mix=0;
+        }
         configureChips (true);
         for (auto& v : voices) v = Voice();
         for (int i = 0; i < kMaxVoices; ++i) { voices[(size_t) i].chip = i / 3; voices[(size_t) i].idx = i % 3; }
@@ -120,6 +129,32 @@ public:
         if (reconf) configureChips (false);
         if (modeChanged) allNotesOff (true);
     }
+    void setPattern (const Pattern& a)
+    {
+        if (seq.on && pattern.chips!=a.chips) stopPattern();
+        pattern=a;
+    }
+    void stopPattern()
+    {
+        if (seq.on) allNotesOff (true);
+    }
+    void startPattern (int page, int row, bool chain)
+    {
+        allNotesOff (true);
+        seq.on=true; seq.chain=chain;
+        seq.page=std::clamp(page,0,pattern.count-1);
+        seq.next=std::clamp(row,0,pattern.length-1);
+        assignInstruments();
+    }
+    int patternPosition() const { return seq.on && !seq.preview ? seq.page*64+seq.row : -1; }
+    void previewCell (int lane, int key)
+    {
+        if ((seq.on && !seq.preview) || lane<0 || lane>=3*pattern.chips || key<1 || key>133) return;
+        startPattern(0,0,false);
+        seq.preview=true;
+        seq.left=fs*.27;
+        playCell(lane,{key,0});
+    }
     void setBeat (const Beat& b)
     {
         if (b.enabled != beat.enabled) resetBeat();
@@ -128,6 +163,7 @@ public:
     }
     void runBeat (bool on)
     {
+        if (on) stopPattern();
         if (! on)
         {
             resetBeat();
@@ -147,6 +183,7 @@ public:
     // Jokainen nuotti muistaa, mihin osaan se meni: note off löytää perille, vaikka jakopiste tai asetukset muuttuisivat.
     void noteOn (int channel, int note, float vel)
     {
+        if (seq.on) return;
         const int ch = std::clamp (channel, 0, 16);
         note = std::clamp (note, 0, 127);
         auto& own = owner[(size_t) ch][(size_t) note];
@@ -176,6 +213,7 @@ public:
     }
     void noteOff (int channel, int note)
     {
+        if (seq.on) return;
         const int ch = std::clamp (channel, 0, 16);
         note = std::clamp (note, 0, 127);
         const int own = owner[(size_t) ch][(size_t) note];
@@ -192,6 +230,7 @@ public:
     // sustain-pedaali (CC 64) kanavittain: nostettaessa vapautuvat nuotit, joiden kosketin on jo ylhäällä
     void sustain (int channel, bool down)
     {
+        if (seq.on) return;
         const int ch = std::clamp (channel, 0, 16);
         pedal[(size_t) ch] = down;
         if (down) return;
@@ -221,6 +260,8 @@ public:
     void modWheel (double v) { mod = std::clamp (v, 0.0, 1.0); }
     void allNotesOff (bool hard = false)
     {
+        hard = hard || seq.on;
+        seq = {};
         resetBeat();
         clearKeys();
         digiPlay.on = false;
@@ -236,6 +277,7 @@ public:
             for (auto& c : chips)
             {
                 c->sid.reset();
+                c->lp.reset(); c->mix=0;
                 c->reg.fill (0);
                 c->written.fill (-1);   // piirin rekisterit nollautuivat: kaikki kirjoitetaan uudelleen (muuten voimakkuus jäi nollaan)
                 c->ftInstr = -1; c->fsweep = 0;
@@ -249,11 +291,21 @@ public:
         bpm = std::isfinite (bpmIn) && bpmIn > 1.0 && bpmIn < 10000 ? bpmIn : 120.0;
         const double frameRate = frameHz();
         const double framePeriod = fs / frameRate;
-        const int nv = activeVoices();
         int pos = 0;
         while (pos < n)
         {
             int len = std::min (kSub, n - pos);
+            if(seq.on && seq.left<=0)
+            {
+                if(seq.preview) stopPattern();
+                else nextRow();
+            }
+            const int nv=activeVoices();
+            if(seq.on)
+            {
+                len=std::min(len,int(std::ceil(seq.left)));
+                for(auto& h:seq.hits) if(h.kit>=0) len=std::min(len,h.length-h.age);
+            }
             if (beatOn())
             {
                 beatTick();
@@ -282,6 +334,11 @@ public:
             writeAll();
             render (outL + pos, outR + pos, len);
             if (beatOn()) beatAdvance (len);
+            if(seq.on)
+            {
+                seq.left-=len;
+                for(auto& h:seq.hits) if(h.kit>=0 && (h.age+=len)>=h.length) h={};
+            }
             for (int i = 0; i < nv; ++i)
             {
                 auto& v = voices[(size_t) i];
@@ -331,9 +388,9 @@ public:
     int numHeld (int part) const { return held[(size_t) std::clamp (part, 0, 2)].n; }
     int heldNote (int part, int i) const { return held[(size_t) std::clamp (part, 0, 2)].v[(size_t) std::clamp (i, 0, kMaxHeld - 1)]; }
     bool voiceGate (int v) const { return voices[(size_t) std::clamp (v, 0, kMaxVoices - 1)].gate; }
-    int activeChips() const { return glob.mode == mPoly ? glob.chips : glob.stereo ? 2 : 1; }
+    int activeChips() const { return seq.on ? pattern.chips : glob.mode == mPoly ? glob.chips : glob.stereo ? 2 : 1; }
     int activeVoices() const { return activeChips() * 3; }
-    bool isStereo() const { return glob.stereo && activeChips() > 1; }
+    bool isStereo() const { return (seq.on || glob.stereo) && activeChips() > 1; }
 
 private:
     static constexpr int kSub = 32;   // alilohko: MIDI ja arpeggio tällä tarkkuudella (~0,7 ms)
@@ -351,7 +408,51 @@ private:
         int ftInstr = -1, ftPos = 0, ftTick = 0, ftRep = 0, ftMode = -1, ftReso = -1;
         double ftCut = 0;
         std::vector<short> buf;
+        kh::Korg35 lp;
+        float mix=0;
+        double hz=2000;
     };
+    Pattern pattern;
+    struct Transport
+    {
+        bool on=false, chain=false, preview=false;
+        int page=0, row=0, next=0;
+        double left=0, period=1;
+        std::array<int,9> effects {}, last {}, from {};
+        std::array<Borrow,9> hits {};
+    } seq;
+    void playCell (int i, Pattern::Cell cell)
+    {
+        auto& v=voices[i];
+        seq.effects[i]=cell.fx;
+        seq.from[i]=seq.last[i];
+        if (!cell.note) return;
+        seq.hits[i]={};
+        v.notes.clear();
+        if (cell.note>=Pattern::off)
+        {
+            release(v);
+            if(cell.note>=Pattern::drum)
+                seq.hits[i].start(cell.note-Pattern::drum,3,fs);
+            return;
+        }
+        v.notes.push(cell.note);
+        v.vel=1;
+        trigger(v,true);
+    }
+    void nextRow()
+    {
+        if(seq.next>=pattern.length)
+        {
+            seq.next=0;
+            if(seq.chain) ++seq.page;
+        }
+        seq.page%=pattern.count;
+        seq.row=seq.next++;
+        seq.period=fs*15.0/(pattern.tempo ? pattern.tempo : bpm);
+        seq.left+=seq.period;
+        for(int i=0;i<pattern.chips*3;++i) playCell(i,pattern.data[seq.page][seq.row][i]);
+    }
     Beat beat;
     std::array<Borrow, 3> borrowed {};
     std::array<int, 3> fx {}, previousPitch {}, startPitch {};
@@ -360,7 +461,7 @@ private:
     int beatStep = -1, beatAge = 0, idleSamples = 0;
     double remaining = 0, stepSamples = 1;
 
-    bool beatOn() const { return beat.enabled && glob.mode != mPoly; }
+    bool beatOn() const { return !seq.on && beat.enabled && glob.mode != mPoly; }
     void resetBeat()
     {
         borrowed = {}; fx = {}; previousPitch = {}; startPitch = {};
@@ -427,9 +528,8 @@ private:
             if (hit.kit >= 0 && (hit.age += n) >= hit.length) hit = {};
     }
     double progress() const { return std::min (1.0, beatAge / stepSamples); }
-    void writeHit (Chip& c, int k)
+    void writeHit (Chip& c, int k, const Borrow& hit)
     {
-        const auto& hit = borrowed[k];
         int wave, pw;
         const int reg = 7 * k;
         const int freq = std::clamp (int (std::lround (hit.voice (fs, wave, pw) * 16777216.0 / clockHz())), 1, 65535);
@@ -486,7 +586,7 @@ private:
     double clockHz() const { return glob.ntsc ? 1022727.0 : 985248.0; }
     double frameHz() const { return clockHz() / (glob.ntsc ? 17095.0 : 19656.0); }
     // tilassa ARP ja SPLIT ääni k soittaa aina soitinta k, POLY:ssa kaikki soitinta 1 (myös hiljaisen äänen suodinreititys)
-    void assignInstruments() { for (auto& v : voices) v.instr = glob.mode == mPoly ? 0 : v.idx; }
+    void assignInstruments() { for (auto& v : voices) v.instr = !seq.on && glob.mode == mPoly ? 0 : v.idx; }
     void configureChips (bool reset)
     {
         for (auto& c : chips)
@@ -537,15 +637,38 @@ private:
             if (done < n) c.sid.clock (c.buf.data() + done, n - done);
             // ARP/SPLIT: sama soitto kahdella piirillä, summa pitää yhden piirin tason. POLY: piirit vuorotellen laidoille.
             float gl = 1, gr = 1;
-            if (st)
+            if (seq.on && nc>1)
+            {
+                const float pan=ci==0 ? -.38f : ci==1 ? .38f : 0.f;
+                const float gain=1.f/std::sqrt(float(nc));
+                gl=gain*(1-pan); gr=gain*(1+pan);
+            }
+            else if (st)
             {
                 const float near = glob.mode == mPoly ? 1.0f : 0.5f * (1.0f + w), far = glob.mode == mPoly ? 1.0f - w : 0.5f * (1.0f - w);
                 gl = (ci & 1) == 0 ? near : far;
                 gr = (ci & 1) == 0 ? far : near;
             }
+            const auto f=ci<3 ? pattern.lp[ci] : Pattern::LP{};
+            const bool wet=f.mode!=0;
+            const double hz=60*std::exp2(f.cutoff*.08);
+            if(wet)
+            {
+                if(c.mix==0) { c.lp.reset(); c.hz=hz; }
+                c.lp.setVariant(f.mode-1);
+                c.lp.setResonance(f.resonance*.008);
+                c.lp.setDrive(f.drive*.01);
+            }
             for (int i = 0; i < n; ++i)
             {
-                const float x = (float) c.buf[(size_t) i] * (1.0f / 32768.0f);
+                float x = (float) c.buf[(size_t) i] * (1.0f / 32768.0f);
+                if(wet || c.mix>0)
+                {
+                    c.mix=std::clamp(c.mix+float((wet?200:-200)/fs),0.f,1.f);
+                    c.hz+=(hz-c.hz)*(1-std::exp(-200/fs));
+                    c.lp.setCutoff(c.hz);
+                    x+=c.mix*(.5f*c.lp.process(2*x)-x);
+                }
                 outL[i] += x * gl; outR[i] += x * gr;
             }
         }
@@ -950,13 +1073,14 @@ private:
                 const int vi = ci * 3 + k;
                 if (vi >= nv) continue;
                 auto& v = voices[(size_t) vi];
-                v.instr = glob.mode == mPoly ? 0 : v.idx;
+                v.instr = !seq.on && glob.mode == mPoly ? 0 : v.idx;
                 const auto& in = instr[(size_t) v.instr];
                 // Keep all musical clocks running while replacing only the physical registers.
-                const bool onLoan = borrowed[k].kit >= 0;
+                const auto& hit=seq.on ? seq.hits[vi] : borrowed[k];
+                const bool onLoan = hit.kit >= 0;
                 if (in.filter && ! onLoan) route |= 1 << k;
                 writeVoice (c, v, in);
-                if (onLoan) writeHit (c, k);
+                if (onLoan) writeHit (c, k, hit);
             }
             const double baseCut = c.ftInstr >= 0 ? c.ftCut : glob.cutoff * 2047.0;
             const int cut = std::clamp ((int) std::lround (baseCut + c.fsweep), 0, 2047);
@@ -1027,13 +1151,16 @@ private:
             note += v.scoopOff;
         }
         note += v.sweepOff;
-        if (glob.stereo && glob.mode != mPoly) note += (v.chip == 0 ? -0.005 : 0.005) * glob.detune;
+        if (!seq.on && glob.stereo && glob.mode != mPoly) note += (v.chip == 0 ? -0.005 : 0.005) * glob.detune;
         v.lastNote = (int) std::lround (baseNote) + ((in.table.count && in.table.steps[(size_t) v.tPos].absolute) ? 0 : offset);
-        const int effect = fx[v.idx];
-        const double t = progress();
+        const int lane=v.chip*3+v.idx;
+        const int effect = seq.on ? seq.effects[lane] : fx[v.idx];
+        const double t = seq.on ? std::clamp(1-seq.left/seq.period,0.0,1.0) : progress();
+        if(seq.on) seq.last[lane]=int(std::lround(note));
+        const int from=seq.on ? seq.from[lane] : startPitch[v.idx];
         if (beatOn() && v.chip == 0) previousPitch[v.idx] = (int) std::lround (note);
-        if (effect == Beat::portamento && startPitch[v.idx] > 0)
-            note += std::clamp (startPitch[v.idx] - note, -12.0, 12.0) * (1 - t);
+        if (effect == Beat::portamento && from > 0)
+            note += std::clamp (from - note, -12.0, 12.0) * (1 - t);
         if (effect == Beat::vibrato) note += .48 * std::sin (t * 6.28318530718);
         if (effect == Beat::drop) note -= 12 * t * t;
         if (effect == Beat::rise) note += 7 * t;
@@ -1044,7 +1171,7 @@ private:
         wr (c, base + 1, f >> 8);
         int pw = std::clamp ((int) std::lround (v.pw), 0, 4095);
         // Peilaa valmis 12-bittinen arvo. Molemmat piirit pitävät saman taulukon ja suunnan.
-        if (in.mirrorPulse && glob.stereo && glob.mode != mPoly && v.chip == 1)
+        if (!seq.on && in.mirrorPulse && glob.stereo && glob.mode != mPoly && v.chip == 1)
             pw = std::min (4095, 4096 - pw);
         wr (c, base + 2, pw & 255);
         wr (c, base + 3, pw >> 8);

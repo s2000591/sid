@@ -41,6 +41,23 @@ void SidProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     textsDirty = true;
 }
 
+sd::Pattern SidProcessor::getPattern() const
+{
+    return sd::Pattern::decode (apvts.state.getProperty ("song").toString().toStdString());
+}
+void SidProcessor::setPattern (const sd::Pattern& a)
+{
+    apvts.state.setProperty ("song", juce::String (a.encode()), nullptr);
+}
+void SidProcessor::readPattern()
+{
+    const auto a=getPattern();
+    const juce::SpinLock::ScopedLockType lock (textLock);
+    pendingPattern=a;
+    songDirty=true;
+    ++songRevision;
+}
+
 sd::Beat SidProcessor::getBeat() const
 {
     return sd::Beat::decode (apvts.state.getProperty ("tracker").toString().toStdString());
@@ -62,6 +79,7 @@ void SidProcessor::readBeat()
 void SidProcessor::valueTreePropertyChanged (juce::ValueTree& t, const juce::Identifier& id)
 {
     const auto n = id.toString();
+    if (t == apvts.state && n == "song") readPattern();
     if (t == apvts.state && n == "tracker") readBeat();
     if (t == apvts.state && n.startsWith ("digi") && n.endsWith ("_data")) rebuildDigi (n.substring (4).getIntValue() - 1);
     if (t == apvts.state && (n.endsWith ("_table") || n.endsWith ("_chord") || n.endsWith ("_ftable") || n.endsWith ("_ptable") || n.endsWith ("_atable"))) reparseTexts();
@@ -211,6 +229,18 @@ void SidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
     }
     for (int i = 0; i < 3; ++i) { rd.instr (i, instr[(size_t) i]); engine.setInstr (i, instr[(size_t) i]); }
 
+    if(songDirty)
+    {
+        const juce::SpinLock::ScopedTryLockType lock (textLock);
+        if(lock.isLocked()) { engine.setPattern(pendingPattern); songDirty=false; }
+    }
+    if(!songDirty)
+    {
+        int cmd=songCommand.exchange(0), preview=songPreview.exchange(0);
+        if(cmd<0) engine.stopPattern();
+        else if(cmd>0) engine.startPattern(((cmd-1)/64)%4,(cmd-1)%64,cmd>256);
+        else if(preview>0) engine.previewCell(preview/256,preview%256);
+    }
     double bpm = 120.0;
     if (auto* ph = getPlayHead())
         if (auto pos = ph->getPosition())
@@ -291,6 +321,7 @@ void SidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
     // näyttö
     shownVoices = engine.global().mode == sd::mPoly ? engine.activeVoices() : 3;   // 2SID:n toinen piiri soittaa samat nuotit
     for (int i = 0; i < 3; ++i) { shownArp[(size_t) i] = engine.arpTablePos (i); shownTable[(size_t) i] = engine.tablePos (i); shownFilter[(size_t) i] = engine.filterPos (i); shownPulse[(size_t) i] = engine.pulsePos (i); }
+    songCursor=engine.patternPosition();
     beatRow = engine.beatPosition();
     beatRunning = engine.manualRunning();
     for (int k = 0; k < 3; ++k) borrowedKit[k] = engine.borrowedKit (k);
@@ -333,10 +364,13 @@ void SidProcessor::setStateInformation (const void* data, int size)
                     if (! st.getChildWithProperty ("id", id).isValid())
                         st.appendChild (juce::ValueTree ("PARAM", { { "id", id }, { "value", 0.0f } }), nullptr);
                 }
+            songPreview=0;
+            songCommand=-1;
             beatCommand = -1;
             previewDrum = -1;
             apvts.replaceState (st);
             readBeat();
+            readPattern();
             apvts.state.addListener (this);
             reparseTexts();
             for (int k = 0; k < sd::kDigiSlots; ++k) rebuildDigi (k);

@@ -1,3 +1,4 @@
+#include "PatternTest.h"
 // Offline-renderöinti oikean prosessorin läpi: kaikki esiasetukset + kuunneltavat demot WAViksi
 // ja käyttöliittymän kuvakaappaukset. SD_BUILD_TESTS=ON; ajo: RenderTest [kansio] (Linuxilla xvfb-run)
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -325,6 +326,7 @@ int main (int argc, char** argv)
         return 0;
     }
     leadtest::beatTest();
+    testPattern();
     leadtest::desk();
     leadtest::state();
     const File dir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getCurrentWorkingDirectory().getChildFile ("render");
@@ -616,6 +618,14 @@ int main (int argc, char** argv)
         beatFile.deleteFile();
         FileOutputStream beatStream (beatFile);
         check (PNGImageFormat().writeImageToStream (beatShot, beatStream), "tracker snapshot");
+        p.setPattern(sd::Pattern::example());
+        ed.selectInstr(5);
+        ed.pollNow();
+        const auto patternShot=ed.createComponentSnapshot(ed.getLocalBounds(),true,1.0f);
+        const auto file=dir.getChildFile("ui_pattern.png");
+        file.deleteFile();
+        FileOutputStream patternStream(file);
+        check(PNGImageFormat().writeImageToStream(patternShot,patternStream),"pattern snapshot");
         sd::ui::setTheme (orig);
     }
 
