@@ -4,6 +4,8 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "Presets.h"
+#include "LeadTest.h"
+#include "LeadStateTest.h"
 
 #include <set>
 
@@ -316,6 +318,12 @@ void digiStateTest (const File& dir)
 int main (int argc, char** argv)
 {
     ScopedJuceInitialiser_GUI gui;
+    if (argc > 1 && String (argv[1]) == "--lead-test")
+    {
+        leadtest::state();
+        leadtest::run();
+        return 0;
+    }
     const File dir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getCurrentWorkingDirectory().getChildFile ("render");
     dir.createDirectory();
 

@@ -4,6 +4,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <vector>
 #include <utility>
+#include "LeadBank.h"
 
 namespace sd
 {
@@ -233,6 +234,25 @@ inline const std::vector<Preset>& presets()
             { "i1_pwsweep", 25 }, { "i1_pwmin", 0.01f }, { "i1_pwmax", 0.99f }, { "i1_pwmode", 2 }, { "i1_arp", 0 }, { "i1_legato", 0 },
             { "i1_vibdepth", 0.2f }, { "i1_vibrate", 4.2f }, { "i1_vibdelay", 800 } },
           { "", "", "" }, { "", "", "" }, { "", "", "" }, { "+70x20", "", "" } });
+        // Uusi pankki aina loppuun. Ensimmäinen soitin toimii yksin, ilman jälkikäsittelyä.
+        for (const auto& patch : leadBank())
+        {
+            const auto& g = patch.global;
+            const auto& i = patch.instrument;
+            v.push_back (Preset { patch.name,
+              { { "mode", (float) g.mode }, { "model", (float) g.model }, { "cutoff", (float) g.cutoff }, { "reso", (float) g.reso },
+                { "stereo", (float) g.stereo }, { "width", (float) g.width }, { "detune", (float) g.detune },
+                { "i1_arp", (float) i.arpMode }, { "i1_filt", (float) i.filter }, { "i2_filt", 0 },
+                { "i1_pul", (float) (i.wave == wPulse) }, { "i1_tri", (float) (i.wave == wTri) }, { "i1_saw", (float) (i.wave == wSaw) },
+                { "i1_a", (float) i.a }, { "i1_d", (float) i.d }, { "i1_s", (float) i.s }, { "i1_r", (float) i.r },
+                { "i1_pw", (float) i.pw }, { "i1_pwmin", (float) i.pwMin }, { "i1_pwmax", (float) i.pwMax },
+                { "i1_pwsweep", (float) i.pwSweep }, { "i1_pwmode", (float) i.pwMode }, { "i1_pwnote", (float) i.pwKeep },
+                { "i1_scoop", (float) i.scoop }, { "i1_glide", (float) i.glideMs },
+                { "i1_vibdepth", (float) i.vibDepth }, { "i1_vibrate", (float) i.vibRate }, { "i1_vibdelay", (float) i.vibDelayMs },
+                { "i1_vibtri", (float) i.registerVib }, { "i1_pwmirror", (float) i.mirrorPulse },
+                { "dirt_grit", 0 }, { "dirt_hum", 0 }, { "dirt_noise", 0 }, { "dirt_tone", 20000 } },
+              { patch.wave, "", "" }, { "", "", "" }, { patch.filter, "", "" }, { patch.pulse, "", "" } });
+        }
         return v;
     }();
     return p;

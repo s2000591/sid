@@ -52,6 +52,16 @@ constantly: see `docs/sid-analyysi.md`.
 
 ## Pulse table and PWM leads
 
+**Try the last seven presets on MIDI channel 1.** Hold one key for a few seconds. *PWM: Mouru* opens fast
+and bends into pitch. *Ilves* adds a moving 6581 filter, *Yosumu* takes a slower sweep, and *Kaksoset*
+uses two 8580s. *Vaski*, *Huilu* and *Routa* cover saw, triangle and pulse bass. These use C64 ARP with
+the instrument's arpeggiator off. Echo and added dirt are off too.
+
+- **TRI VIB** switches from a sine in semitones to a triangle in SID frequency units.
+- **PW MIR** mirrors the second chip's pulse width around 50% in 2SID stereo (ARP and SPLIT only).
+
+See [design notes and measurements](docs/pwm-mouru.md) for details.
+
 The moaning C64 lead is a pulse wave whose width opens quickly at the start of each note and then drifts slowly.
 PULSE WIDTH does the slow part (Sweep, Min, Max). The pulse table does the opening: `=n` sets the width (0–4095,
 2048 = square), `+n` / `-n` moves it every tick, `xN` repeats, `|` = loop start. It starts from the Width knob, and
@@ -98,3 +108,5 @@ Sid is free software under the **GNU Affero General Public License v3** (see `LI
 - [JUCE](https://juce.com) under its AGPLv3 licence
 - Filters and effects: the Attic Workshop library (`lib/kirjasto`), used here under the AGPLv3
 - Fonts: IBM Plex Mono and VT323, SIL Open Font License (`Resources/`)
+
+For the isolated lead and state checks, use `RenderTest --lead-test`. It writes no audio files.

@@ -151,6 +151,13 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         c (ip (i, "vel"), n + "Velocity to", velNames(), 0);
         f (ip (i, "fenvtime"), n + "Filter env time", 10.0f, 2000.0f, 200.0f, 0.0f, 250.0f, ms);
     }
+    // Lisäykset loppuun, jotta entiset parametri-indeksit säilyvät myös soittimille 2 ja 3.
+    for (int i = 0; i < 3; ++i)
+    {
+        const String n = "I" + String (i + 1) + " ";
+        b (ip (i, "vibtri"), n + "Register vibrato", false);
+        b (ip (i, "pwmirror"), n + "Mirror pulse on second SID", false);
+    }
     return { p.begin(), p.end() };
 }
 
@@ -163,7 +170,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     X(digi_gate) X(digi_boost)
 #define SD_INSTR_PARAMS(X) X(tri) X(saw) X(pul) X(noi) X(ring) X(sync) X(filt) X(a) X(d) X(s) X(r) X(pw) X(pwsweep) X(pwmin) \
     X(pwmax) X(pwmode) X(arp) X(arpspeed) X(arpdir) X(arpoct) X(tblspeed) X(oct) X(fine) X(glide) X(legato) X(hr) X(hrtest) \
-    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel) X(pwnote) X(scoop)
+    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel) X(pwnote) X(scoop) X(vibtri) X(pwmirror)
 
 struct Reader
 {
@@ -215,6 +222,7 @@ struct Reader
         in.oct = q.oct.i(); in.fine = q.fine; in.glideMs = q.glide;
         in.legato = q.legato.b(); in.hardRestart = q.hr.b(); in.testBit = q.hrtest.b();
         in.vibDepth = q.vibdepth; in.vibRate = q.vibrate; in.vibDelayMs = q.vibdelay;
+        in.registerVib = q.vibtri.b(); in.mirrorPulse = q.pwmirror.b();
         in.sweep = q.sweep; in.fEnv = q.fenv; in.fEnvMs = q.fenvtime; in.velDest = q.vel.i();
     }
 };
