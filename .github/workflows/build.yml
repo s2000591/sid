@@ -75,6 +75,10 @@ jobs:
       - name: Build and run
         run: |
           cmake -B build -DSD_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target TablePlayback --parallel
+          build/TablePlayback
+          g++ -std=c++17 -ISource tests/table_clocks.cpp -o build/table_clocks
+          build/table_clocks
           cmake --build build --target RenderTest --parallel
           if [[ "$GITHUB_REF" == "refs/heads/kehitys/sid-mouru" ]]; then
             xvfb-run -a build/RenderTest_artefacts/Release/RenderTest --lead-test

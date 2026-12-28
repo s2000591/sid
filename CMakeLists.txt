@@ -82,6 +82,10 @@ target_link_libraries(Sid
         juce::juce_recommended_warning_flags)
 
 if(SD_BUILD_TESTS)
+    add_executable(TablePlayback tests/table_playback.cpp)
+    target_include_directories(TablePlayback PRIVATE Source lib/kirjasto/include)
+    target_link_libraries(TablePlayback PRIVATE residfp)
+
     add_executable(MixMatrix EXCLUDE_FROM_ALL tests/MixMatrix.cpp)
     target_include_directories(MixMatrix PRIVATE Source)
     target_link_libraries(MixMatrix PRIVATE residfp)
