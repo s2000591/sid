@@ -204,6 +204,9 @@ public:
     void setChipModel(ChipModel model);
 
     /// Sid: restart the envelope rate counter of voice v (0-2)
+    // Read-only tap for parallel oscillators. Does not touch the bus.
+    unsigned voicePhase(int v) const { return voice[v].wave()->readAccumulator(); }
+    int voiceEnvelope(int v) const { return voice[v].envelope()->output(); }
     void restartRate(int v) { voice[v].envelope()->restartRate(); }
 
     /**

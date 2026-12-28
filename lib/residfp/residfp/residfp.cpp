@@ -130,6 +130,16 @@ void residfp::clockSilent(unsigned int cycles)
     sid.clockSilent(cycles);
 }
 
+unsigned residfp::voicePhase(int v) const
+{
+    return v>=0 && v<3 ? sid.voicePhase(v) : 0;
+}
+
+int residfp::voiceEnvelope(int v) const
+{
+    return v>=0 && v<3 ? sid.voiceEnvelope(v) : 0;
+}
+
 void residfp::restartRate(int v)
 {
     sid.restartRate(v);

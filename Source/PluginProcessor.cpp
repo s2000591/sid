@@ -29,6 +29,8 @@ bool SidProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 void SidProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     fs = sampleRate;
+    hostMuted=false;
+    fallbackBeat=0;
     engine.prepare (sampleRate);
     beatDirty = true;
     for (int k = 0; k < 2; ++k) { for (int ch = 0; ch < 2; ++ch) post[k][ch].prepare (sampleRate, 0x51d0u + (uint32_t) (k + 2 * ch)); postType[k] = -2; }
@@ -234,17 +236,39 @@ void SidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
         const juce::SpinLock::ScopedTryLockType lock (textLock);
         if(lock.isLocked()) { engine.setPattern(pendingPattern); songDirty=false; }
     }
-    if(!songDirty)
+    double bpm=120, ppq=0;
+    bool running=false, positioned=false, connected=false;
+    if(auto* ph=getPlayHead())
+        if(auto pos=ph->getPosition())
+        {
+            connected=true;
+            running=pos->getIsPlaying();
+            if(auto b=pos->getBpm(); b && std::isfinite(*b) && *b>1 && *b<=999) bpm=*b;
+            if(auto q=pos->getPpqPosition(); q && std::isfinite(*q) && std::abs(*q)<1.e10)
+            { ppq=*q; positioned=true; }
+        }
+    const bool sync=rd.g.hostsync.b();
+    const int cmd=songDirty ? 0:songCommand.exchange(0);
+    const int preview=songDirty ? 0:songPreview.exchange(0);
+    if(sync && running)
     {
-        int cmd=songCommand.exchange(0), preview=songPreview.exchange(0);
-        if(cmd<0) engine.stopPattern();
-        else if(cmd>0) engine.startPattern(((cmd-1)/64)%4,(cmd-1)%64,cmd>256);
+        if(cmd==-1) hostMuted=true;
+        if(cmd>0 || cmd==-2) hostMuted=false;
+        if(hostMuted) engine.stopPattern();
+        else if(!songDirty || engine.hosted())
+            engine.syncHost(positioned ? ppq:fallbackBeat,bpm,rd.g.hostlpb.i(),n);
+        fallbackBeat=(positioned ? ppq:fallbackBeat)+n*bpm/(60*fs);
+    }
+    else
+    {
+        if(engine.hosted() || cmd<0) engine.stopPattern();
+        hostMuted=false;
+        fallbackBeat=0;
+        if(cmd>0) engine.startPattern(((cmd-1)/64)%4,(cmd-1)%64,cmd>256);
         else if(preview>0) engine.previewCell(preview/256,preview%256);
     }
-    double bpm = 120.0;
-    if (auto* ph = getPlayHead())
-        if (auto pos = ph->getPosition())
-            if (auto b = pos->getBpm()) bpm = *b;
+    clockState=!sync ? 0:!connected ? 1:!running ? 2:hostMuted ? 3:positioned ? 4:5;
+    clockBpm=juce::roundToInt(bpm*10);
 
     if (const int a = audition.exchange (-1); a >= 0) engine.playDigi (a);
 
@@ -364,8 +388,16 @@ void SidProcessor::setStateInformation (const void* data, int size)
                     if (! st.getChildWithProperty ("id", id).isValid())
                         st.appendChild (juce::ValueTree ("PARAM", { { "id", id }, { "value", 0.0f } }), nullptr);
                 }
+            auto ensure=[&](juce::String id,float value)
+            {
+                if(!st.getChildWithProperty("id",id).isValid())
+                    st.appendChild(juce::ValueTree("PARAM",{{"id",id},{"value",value}}),nullptr);
+            };
+            ensure("hostsync",0); ensure("hostlpb",4); ensure("sidx",0); ensure("sidxfb",0); ensure("sidxtune",.48f);
+            for(int i=0;i<3;++i)
+                for(auto key:{"swarm","xfm"}) ensure(sd::ip(i,key),0);
             songPreview=0;
-            songCommand=-1;
+            songCommand=-2;
             beatCommand = -1;
             previewDrum = -1;
             apvts.replaceState (st);

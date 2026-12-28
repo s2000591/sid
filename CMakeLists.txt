@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Sid VERSION 0.7.0)
+project(Sid VERSION 0.9.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,7 +39,9 @@ juce_add_plugin(Sid
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD FALSE
     PLUGIN_MANUFACTURER_CODE S2k5
-    PLUGIN_CODE Sid1
+    PLUGIN_CODE Sdx9
+    PLUGIN_NAME "Sid X"
+    BUNDLE_ID "fi.atticworkshop.sidx"
     VST3_CATEGORIES Instrument Synth
     FORMATS VST3 Standalone)
 

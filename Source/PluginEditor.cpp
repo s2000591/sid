@@ -747,6 +747,11 @@ SidEditor::SidEditor (SidProcessor& p) : AudioProcessorEditor (p), proc (p)
     tabs[5].setButtonText("6  PATTERN");
     tabs[5].onClick=[this] { selectInstr(5); patterns->grabKeyboardFocus(); };
     addAndMakeVisible(tabs[5]);
+    sidxPanel=std::make_unique<SidXPanel>(proc);
+    addChildComponent(*sidxPanel);
+    tabs[6].setButtonText("7  SID-X");
+    tabs[6].onClick=[this] { selectInstr(6); };
+    addAndMakeVisible(tabs[6]);
     for (auto* gr : { &gChip, &gPostA, &gPostB, &gEcho, &gOut, &gPlay, &gDirt, &gStereo }) addAndMakeVisible (*gr);
     gStereo.setText ("2SID STEREO");
     setArea (gStereo, 3);
@@ -897,11 +902,12 @@ void SidEditor::placeWithSteppers (ComboBox& box, Rectangle<int> r)
 
 void SidEditor::selectInstr (int i)
 {
-    current = jlimit (0, 5, i);
+    current = jlimit (0, 6, i);
+    sidxPanel->setVisible(current==6);
     patterns->setVisible(current == 5);
     beats->setVisible (current == 4);
     digiPanel->setVisible (current == 3);
-    for (int k = 0; k < 6; ++k)
+    for (int k = 0; k < 7; ++k)
     {
         if (k < 3) panels[k]->setVisible (k == current);
         tabs[k].setToggleState (k == current, dontSendNotification);
@@ -912,14 +918,14 @@ void SidEditor::selectInstr (int i)
 void SidEditor::updateTabNames()
 {
     const int mode = roundToInt (proc.apvts.getRawParameterValue ("mode")->load());
-    static const char* arpNames[] = { "1 \xc2\xb7 MAIN / ARP", "2 \xc2\xb7 BASS (ch 2)", "3 \xc2\xb7 LEAD (ch 3)" };
-    static const char* splitNames[] = { "1 \xc2\xb7 UPPER / ARP", "2 \xc2\xb7 LOWER / BASS", "3 \xc2\xb7 LEAD (ch 3)" };
+    static const char* arpNames[] = { "1 MAIN / ARP", "2 BASS", "3 LEAD" };
+    static const char* splitNames[] = { "1 \xc2\xb7 UPPER / ARP", "2 \xc2\xb7 LOWER / BASS", "3 LEAD" };
     static const char* polyNames[] = { "1 \xc2\xb7 POLY", "2 \xc2\xb7 (unused in POLY)", "3 \xc2\xb7 (unused in POLY)" };
     for (int k = 0; k < 3; ++k)
         tabs[k].setButtonText (String::fromUTF8 (mode == sd::mPoly ? polyNames[k] : mode == sd::mSplit ? splitNames[k] : arpNames[k]));
     if (auto* c = byId["chips"]) c->setEnabled (mode == sd::mPoly);
     if (auto* c = byId["split"]) c->setEnabled (mode == sd::mSplit);
-    tabs[3].setButtonText (String::fromUTF8 (proc.apvts.getRawParameterValue ("digi_src")->load() > 0.5f ? "4 \xc2\xb7 DIGI (ch 4)" : "4 \xc2\xb7 DIGI (off)"));
+    tabs[3].setButtonText (String::fromUTF8 (proc.apvts.getRawParameterValue ("digi_src")->load() > 0.5f ? "4 DIGI" : "4 DIGI"));
     const bool st = proc.apvts.getRawParameterValue ("stereo")->load() > 0.5f;
     if (auto* c = byId["width"]) c->setEnabled (st);
     if (auto* c = byId["detune"]) c->setEnabled (st && mode != sd::mPoly);
@@ -942,7 +948,7 @@ void SidEditor::paint (Graphics& g)
     const auto pa = ui::area (0);
     g.setFont (ui::title (46.0f));
     g.setColour (p.colored ? pa.mid : p.bright);
-    g.drawText ("SID", 16, 2, 90, 46, Justification::centredLeft);
+    g.drawText ("SID-X", 8, 2, 75, 46, Justification::centredLeft);
     g.setFont (ui::mono (11.5f));
     g.setColour (p.mid);
     g.drawText (String::fromUTF8 ("ARPEGGIO SYNTH \xc2\xb7 reSIDfp \xc2\xb7 v" SD_VERSION), 86, 10, 260, 14, Justification::centredLeft);
@@ -1050,13 +1056,14 @@ void SidEditor::resized()
     knobRow (a.reduced (14, 0).withTrimmedTop (22), { "gain" }, 0);
     // vasen: välilehdet ja soitinpaneeli
     auto tabRow = r.removeFromTop (34);
-    const int tw = (tabRow.getWidth() - 30) / 6;
-    for (int k = 0; k < 6; ++k) tabs[k].setBounds (tabRow.getX() + k * (tw + 6), tabRow.getY(), tw, 30);
+    const int tw = (tabRow.getWidth() - 36) / 7;
+    for (int k = 0; k < 7; ++k) tabs[k].setBounds (tabRow.getX() + k * (tw + 6), tabRow.getY(), tw, 30);
     r.removeFromTop (4);
     for (auto& pn : panels) pn->setBounds (r);
     digiPanel->setBounds (r);
     beats->setBounds (r);
     patterns->setBounds(r);
+    sidxPanel->setBounds(r);
     nDigi.at (tabs[3].getRight() - 33, tabs[3].getY() + 2);
 }
 
@@ -1074,7 +1081,7 @@ void SidEditor::timerCallback()
     if (current < 3) panels[current]->pollSteps();
     else if (current == 3) digiPanel->poll();
     else if (current == 4) beats->poll();
-    else patterns->poll();
+    else if(current==5) patterns->poll();
 
     // tila: soivat äänet ja pohjassa olevat nuotit
     const int mode = roundToInt (proc.apvts.getRawParameterValue ("mode")->load());

@@ -1,3 +1,4 @@
+#include "HostTest.h"
 #include "PatternTest.h"
 // Offline-renderöinti oikean prosessorin läpi: kaikki esiasetukset + kuunneltavat demot WAViksi
 // ja käyttöliittymän kuvakaappaukset. SD_BUILD_TESTS=ON; ajo: RenderTest [kansio] (Linuxilla xvfb-run)
@@ -18,6 +19,12 @@ const double SR = 48000.0;
 const int BLOCK = 256;
 int failures = 0;
 void check (bool ok, const String& what) { if (! ok) { ++failures; std::printf ("FAIL: %s\n", what.toRawUTF8()); } }
+
+struct TestHost final : AudioPlayHead
+{
+    PositionInfo info;
+    juce::Optional<PositionInfo> getPosition() const override { return info; }
+};
 
 struct Ev { double t; int ch, note; bool on; };
 
@@ -327,6 +334,7 @@ int main (int argc, char** argv)
     }
     leadtest::beatTest();
     testPattern();
+    testHost();
     leadtest::desk();
     leadtest::state();
     const File dir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getCurrentWorkingDirectory().getChildFile ("render");
@@ -658,6 +666,52 @@ int main (int argc, char** argv)
                 testedKeys=true;
             }
         check(testedKeys,"pattern panel");
+        TestHost host;
+        p.setPlayHead(&host);
+        host.info.setBpm(142.);
+        host.info.setIsPlaying(true);
+        host.info.setPpqPosition(9.25);
+        p.setPattern(sd::Pattern::example());
+        setParam(p,"hostsync",1);
+        setParam(p,"hostlpb",4);
+        setParam(p,"sidx",1);
+        setParam(p,"i1_swarm",.48f);
+        setParam(p,"i2_swarm",.21f);
+        setParam(p,"i3_swarm",.74f);
+        setParam(p,"i3_xfm",.63f);
+        setParam(p,"sidxfb",.45f);
+        sd::Reader xReader(p.apvts);
+        sd::Instr leadX;
+        xReader.instr(2,leadX);
+        check(std::abs(leadX.sidx.swarm-.74)<.001 && std::abs(leadX.sidx.cross-.63)<.001
+              && std::abs(xReader.global().sidxFeedback-.45)<.001,"SID-X automation mapping");
+        AudioBuffer<float> tmp(2,256);
+        MidiBuffer midi;
+        auto tick=[&] { p.processBlock(tmp,midi); };
+        tick();
+        check(p.songCursor==69 && p.clockState==4,"host start at second page");
+        host.info.setPpqPosition(2.5);
+        tick();
+        check(p.songCursor==10,"backward loop");
+        for(int tab:{5,6})
+        {
+            ed.selectInstr(tab); ed.pollNow();
+            auto picture=ed.createComponentSnapshot(ed.getLocalBounds(),true,1.f);
+            auto png=dir.getChildFile(tab==5?"ui_host.png":"ui_sidx.png");
+            png.deleteFile();
+            FileOutputStream output(png);
+            check(PNGImageFormat().writeImageToStream(picture,output),"host and oscillator snapshots");
+        }
+        host.info.setIsPlaying(false);
+        tick();
+        check(p.songCursor==-1 && p.clockState==2,"host stop");
+        host.info=AudioPlayHead::PositionInfo{};
+        host.info.setIsPlaying(true);
+        tick();
+        check(p.clockState==5 && p.songCursor==0,"tempo-only fallback");
+        p.setPlayHead(nullptr);
+        tick();
+        check(p.songCursor==-1,"host detached");
         sd::ui::setTheme (orig);
     }
 
