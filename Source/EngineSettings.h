@@ -38,6 +38,10 @@ struct Instr
     bool pwKeep = false;        // pulssi jatkaa nuotista toiseen (Hubbard); muuten jokainen nuotti alkaa alusta (Tel, Galway)
     int arpMode = aHeld, arpSpeed = 0, arpDir = dUp, arpOct = 1;
     int tableSpeed = 1;
+    // Zero preserves the shared clock used by projects up to 0.11.1.
+    int pulseSpeed = 0, filterSpeed = 0;
+    int pulseFrames() const { return pulseSpeed > 0 ? pulseSpeed : tableSpeed; }
+    int filterFrames() const { return filterSpeed > 0 ? filterSpeed : tableSpeed; }
     int oct = 0;
     double fine = 0;            // sentteinä
     double glideMs = 0;

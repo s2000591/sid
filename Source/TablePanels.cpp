@@ -185,6 +185,16 @@ InstrumentDesk::InstrumentDesk (SidProcessor& p, int i) : proc (p), index (i)
     using Link = AudioProcessorValueTreeState::ComboBoxAttachment;
     arpLink = std::make_unique<Link> (proc.apvts, sd::ip (index, "arpspeed"), arpSpeed);
     tableLink = std::make_unique<Link> (proc.apvts, sd::ip (index, "tblspeed"), tableSpeed);
+    for (auto* box : { &pulseSpeed, &filterSpeed })
+    {
+        addAndMakeVisible (*box);
+        box->addItem ("Link", 1);
+        for (int n = 1; n <= 8; ++n)
+            box->addItem (String (n) + (n == 1 ? " frame" : " frames"), n + 1);
+        box->setTooltip ("Link follows TABLE. Select frames per step to run independently.");
+    }
+    pulseLink = std::make_unique<Link> (proc.apvts, sd::ip (index, "pulsespeed"), pulseSpeed);
+    filterLink = std::make_unique<Link> (proc.apvts, sd::ip (index, "filterspeed"), filterSpeed);
     const char* hints[] = { "S |Px8 Tx2", "=420 |+70x16 -70x16", "|0 7 12x2 -5", "=600 |+30x12 -30x12" };
     for (int k = 0; k < 4; ++k)
     {
@@ -260,6 +270,8 @@ void InstrumentDesk::resized()
     close.setBounds (getWidth() - 92, 12, 80, 28);
     arpSpeed.setBounds (181, 12, 114, 28);
     tableSpeed.setBounds (366, 12, 112, 28);
+    pulseSpeed.setBounds (38 + 2 * columnWidth() - 126, 50, 118, 27);
+    filterSpeed.setBounds (38 + 4 * columnWidth() - 126, 50, 118, 27);
     prev.setBounds (getWidth() - 278, 12, 36, 28);
     next.setBounds (getWidth() - 143, 12, 36, 28);
     for (int k = 0; k < 4; ++k)

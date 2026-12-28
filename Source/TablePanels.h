@@ -75,8 +75,8 @@ private:
     int index, page = 0;
     Lane lanes[4];
     juce::TextButton prev { "<" }, next { ">" };
-    juce::ComboBox arpSpeed, tableSpeed;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> arpLink, tableLink;
+    juce::ComboBox arpSpeed, tableSpeed, pulseSpeed, filterSpeed;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> arpLink, tableLink, pulseLink, filterLink;
     void read (int);
     void showPage (int);
     int columnWidth() const { return (getWidth() - 48) / 4; }

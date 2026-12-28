@@ -1,4 +1,4 @@
-# SID-X 0.11.1
+# SID-X 0.12.0
 
 Open **7 SID-X → BITS** and enable SID-X. Raise RAM LEVEL and BIT MIX on the sounding part and try XOR, SPIN, MIRROR or WRAP. See [the command reference](docs/sid-x.md).
 
@@ -48,7 +48,7 @@ The buttons under the table insert these.
 
 ## Filter table
 
-Moves the chip's filter while a note plays (the voice needs FILTER on), at the same speed as the wave table.
+Moves the chip's filter while a note plays (the voice needs FILTER on), by default at the wave table speed.
 It starts from the Cutoff knob. Steps: `L B H` = low/band/high pass (combine them: `LB`), `=n` sets the cutoff (0–2047),
 `+n` / `-n` moves it every tick (`xN` makes a sweep), `Rn` = resonance 0–15, `|` = loop start.
 
@@ -70,7 +70,7 @@ Use ARP or SPLIT. The beat follows host tempo and starts locally.
 Choose **Desk: Lyhty**, hold a key on MIDI channel 1, then open **Instrument Desk** in the
 table section. Click a step to edit its text above. Double-click to move or clear the loop.
 Try `|0 7 12x2 -5` in ARP. Each number transposes the current note by that many semitones.
-ARP speed follows frames or host tempo. TABLE sets the frame speed for the other three lanes.
+ARP speed follows frames or host tempo. TABLE sets wave speed. PULSE and FILTER follow it on Link or use their own 1–8 frames per step.
 Clear ARP to return to the original pitch. [Design and listening notes](docs/instrumenttipoyta.md).
 
 ## Trio bank (0.4.2)

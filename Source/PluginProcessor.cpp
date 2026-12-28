@@ -385,7 +385,7 @@ void SidProcessor::setStateInformation (const void* data, int size)
             currentProgram = st.getProperty ("program", 0);
             // Vanha projekti voi aueta uuden presetin päälle. Puuttuva kytkin on aina pois.
             for (int i = 0; i < 3; ++i)
-                for (auto key : { "vibtri", "pwmirror" })
+                for (auto key : { "vibtri", "pwmirror", "pulsespeed", "filterspeed" })
                 {
                     const auto id = sd::ip (i, key);
                     if (! st.getChildWithProperty ("id", id).isValid())

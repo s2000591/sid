@@ -191,6 +191,12 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     f("xdac","DAC error",0,1,0,0,1,pct);
     f("xsag","Voltage sag",0,1,0,0,1,pct);
     f("xclock","RAM overclock",0,1,0,0,1,pct);
+    for (int i = 0; i < 3; ++i)
+    {
+        const String prefix = "I" + String (i + 1) + " ";
+        in (ip (i, "pulsespeed"), prefix + "Pulse steps (0 = link)", 0, 8, 0);
+        in (ip (i, "filterspeed"), prefix + "Filter steps (0 = link)", 0, 8, 0);
+    }
     return { p.begin(), p.end() };
 }
 
@@ -202,7 +208,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     X(dly_spread) X(gain) X(stereo) X(width) X(detune) X(digi_src) X(digi_mode) X(digi_rate) X(digi_level) X(digi_slot) \
     X(digi_gate) X(digi_boost) X(sidx) X(sidxfb) X(sidxtune) X(hostsync) X(hostlpb) X(xdrift) X(xbleed) X(xdac) X(xsag) X(xclock)
 #define SD_INSTR_PARAMS(X) X(tri) X(saw) X(pul) X(noi) X(ring) X(sync) X(filt) X(a) X(d) X(s) X(r) X(pw) X(pwsweep) X(pwmin) \
-    X(pwmax) X(pwmode) X(arp) X(arpspeed) X(arpdir) X(arpoct) X(tblspeed) X(oct) X(fine) X(glide) X(legato) X(hr) X(hrtest) \
+    X(pwmax) X(pwmode) X(arp) X(arpspeed) X(arpdir) X(arpoct) X(tblspeed) X(pulsespeed) X(filterspeed) X(oct) X(fine) X(glide) X(legato) X(hr) X(hrtest) \
     X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel) X(pwnote) X(scoop) X(vibtri) X(pwmirror) X(swarm) X(xfm) X(xram) X(xmorph) X(xrate) X(xdepth) X(xbend) X(xrot)
 
 struct Reader
@@ -255,6 +261,8 @@ struct Reader
         in.pw = q.pw; in.pwSweep = q.pwsweep; in.pwMin = q.pwmin; in.pwMax = q.pwmax; in.pwMode = q.pwmode.i(); in.pwKeep = q.pwnote.i() == 1; in.scoop = q.scoop;
         in.arpMode = q.arp.i(); in.arpSpeed = q.arpspeed.i(); in.arpDir = q.arpdir.i(); in.arpOct = q.arpoct.i();
         in.tableSpeed = q.tblspeed.i();
+        in.pulseSpeed = q.pulsespeed.i();
+        in.filterSpeed = q.filterspeed.i();
         in.oct = q.oct.i(); in.fine = q.fine; in.glideMs = q.glide;
         in.legato = q.legato.b(); in.hardRestart = q.hr.b(); in.testBit = q.hrtest.b();
         in.vibDepth = q.vibdepth; in.vibRate = q.vibrate; in.vibDelayMs = q.vibdelay;

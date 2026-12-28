@@ -949,7 +949,7 @@ private:
             // pulssi: ensin taulukko (jos on), sen jälkeen nuppien pyyhkäisy siitä mihin taulukko jäi
             if (! v.pDone && in.ptable.count > 0)
             {
-                if (++v.pTick >= std::max (1, in.tableSpeed))
+                if (++v.pTick >= std::max (1, in.pulseFrames()))
                 {
                     v.pTick = 0;
                     v.pPos = std::min (v.pPos, in.ptable.count - 1);   // taulukkoa voi muokata kesken nuotin
@@ -1011,7 +1011,7 @@ private:
                 const auto& in = instr[(size_t) c.ftInstr];
                 const auto& ft = in.ftable;
                 if (ft.count == 0) c.ftInstr = -1;
-                else if (++c.ftTick >= std::max (1, in.tableSpeed))
+                else if (++c.ftTick >= std::max (1, in.filterFrames()))
                 {
                     c.ftTick = 0;
                     if (++c.ftRep >= ft.steps[(size_t) c.ftPos].repeat)

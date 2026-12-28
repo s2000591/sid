@@ -64,7 +64,7 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index), des
     knob ("fenvtime", "F.Time", "How long the filter push takes to return.");
     choice ("vel", "Velocity", "What key velocity does. Off = nothing, like the C64. Sustain = soft notes hold quieter. "
                                "Filter env = hard notes push the filter further (needs F.Env and FILTER).");
-    knob ("tblspeed", "Speed", "Frames per table step (1 = 50 steps a second).");
+    knob ("tblspeed", "Speed", "Frames per wave step and linked tables. Override pulse and filter on DESK.");
 
     // valmiit taulukot yhdellä napilla (korvaavat kentän sisällön)
     struct Ex { const char* name; const char* table; const char* tip; };

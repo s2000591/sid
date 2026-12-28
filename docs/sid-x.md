@@ -1,4 +1,4 @@
-# SID-X 0.11.1 · itsenäinen piirikoe
+# SID-X 0.12.0 · itsenäinen piirikoe
 
 Pohja on 0.7.0:n näppäimistötracker, commit 69ab3914. Piiri käyttää alkuperäistä reSIDfp:tä ja omaa SidXVoice-laskentaa. SID+ ja sen subi sekä FM-oskillaattori eivät kuulu tähän haaraan. Isäntätahdistus on siirretty erikseen. VST3-tunniste Sdx9 on eri kuin alkuperäisen Sid1. Rakennusputken tuottamat tiedostot ovat edelleen Sid.vst3 ja Sid.exe. Säilytä ne SID-X-alikansiossa, jotta vanha asennus ei korvaudu.
 
@@ -78,3 +78,13 @@ Muutos on tarkoitettu ylläpitoa varten. Uusia säätimiä, projektikenttiä tai
 - Paikalliset vertailut täsmäsivät tavuittain 90 yhdistelmällä (44,1/48/96 kHz, 1/31/32/257/1024 näytettä, POLY/ARP/SPLIT ja 1–3 tracker-piiriä) ja kaikilla kuudella Häiriö-otolla. Vertailu koskee samaa kokoonpanoa eri versioissa. Eri lohkokokojen ei oleteta tuottavan keskenään samaa tulosta.
 
 Seuraavaksi kannattaa erottaa trackerin ajanlasku ja äänten varaus toisistaan. Isännän ilmoittamaa enimmäislohkoa suuremman puskurin varakäsittely PluginProcessorissa jäi ennalleen.
+
+## 0.12.0 · Eritahtiset taulukot
+
+DESK-näkymässä TABLE ohjaa aaltomuotoa ja sen mukana kirjoitettuja
+sävelmuutoksia. ARP / SEMITONES on itsenäinen sävelrata.
+PULSE ja FILTER seuraavat oletuksena TABLE-asetusta (Link).
+Kummallekin voi valita oman askelpituuden 1–8 kehystä instrumenttia kohden.
+Kokeile TABLE 2, PULSE 3 ja FILTER 5. Kytke äänen FILTER päälle.
+Suodin on edelleen yhteinen samalla piirillä soiville äänille.
+Vanhan projektin puuttuvat nopeudet palautuvat Link-asentoon.
