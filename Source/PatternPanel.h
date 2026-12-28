@@ -16,7 +16,20 @@ class PatternPanel final : public juce::Component
     int page=0, row=0, col=0, top=0, anchorR=0, anchorC=0;
     int octave=3, step=1, play=-1, filter=0;
     bool fx=false, follow=false, dragging=false;
-    static constexpr int gridY=120, gutter=38, line=19;
+    int lastClock=-1, lastTempo=-1, lastLines=-1;
+    bool synced() const { return proc.apvts.getRawParameterValue("hostsync")->load()>.5f; }
+    int lines() const { return juce::roundToInt(proc.apvts.getRawParameterValue("hostlpb")->load()); }
+    void clockControl(int index,int d)
+    {
+        if(index>1) return;
+        auto* param=proc.apvts.getParameter(index==0 ? "hostsync":"hostlpb");
+        float value=index==0 ? float(!synced()):float(std::clamp(lines()+d,1,32));
+        param->beginChangeGesture();
+        param->setValueNotifyingHost(param->convertTo0to1(value));
+        param->endChangeGesture();
+        repaint();
+    }
+    static constexpr int gridY=150, gutter=38, line=19;
     int lanes() const { return song.chips*3; }
     int cw() const { return (getWidth()-gutter)/lanes(); }
     int visibleRows() const { return std::max(1,(getHeight()-gridY-85)/line); }
@@ -121,7 +134,7 @@ class PatternPanel final : public juce::Component
             {
                 if(i==1) song.count=(song.count+3+d)%4+1;
                 if(i==2) song.length=std::clamp(song.length+d,1,64);
-                if(i==3) song.tempo=song.tempo==0 ? (d>0 ? 120:0) :
+                if(i==3 && !synced()) song.tempo=song.tempo==0 ? (d>0 ? 120:0) :
                     song.tempo+d<40 ? 0 : std::min(240,song.tempo+d);
             }
             if(band==2)
@@ -149,6 +162,9 @@ public:
             undo.clear(); redo.clear(); page=0; moveTo(0,0);
         }
         int next=proc.songCursor.load();
+        int clock=proc.clockState.load(), tempo=proc.clockBpm.load(), lpb=lines();
+        if(clock!=lastClock || tempo!=lastTempo || lpb!=lastLines)
+        { lastClock=clock; lastTempo=tempo; lastLines=lpb; repaint(); }
         if(next==play) return;
         play=next;
         if(follow && play>=0 && play/64<song.count) { page=play/64; moveTo(play%64,col); }
@@ -158,7 +174,8 @@ public:
     {
         grabKeyboardFocus();
         dragging=false;
-        if(e.y<90)
+        if(e.y>=90 && e.y<120) clockControl(e.x*4/getWidth(),e.mods.isRightButtonDown() ? -1:1);
+        else if(e.y<90)
         {
             int band=e.y/30;
             adjust(band,e.x*(band==2 ? 5:7)/getWidth(),e.mods.isRightButtonDown() ? -1:1);
@@ -177,7 +194,11 @@ public:
     void mouseWheelMove(const juce::MouseEvent& e,const juce::MouseWheelDetails& w) override
     {
         int d=w.deltaY>0 ? 1:-1;
-        if(e.y<90)
+        if(e.y>=90 && e.y<120)
+        {
+            if(e.x*4/getWidth()==1) clockControl(1,d);
+        }
+        else if(e.y<90)
         {
             int b=e.y/30, i=e.x*(b==2 ? 5:7)/getWidth();
             if(b || i==5) adjust(b,i,d);
@@ -277,16 +298,19 @@ public:
         };
         bar(0,{"F5 SONG","F6 LOOP","F7 HERE","F8 STOP",follow?"FOLLOW ON":"FOLLOW OFF",Str(song.chips)+" SID","DEMO"},follow?4:5);
         bar(30,{"PAT "+num(page+1),"CHAIN "+Str(song.count),"ROWS "+Str(song.length),
-                song.tempo ? Str(song.tempo)+" BPM":Str("HOST BPM"),"OCT "+Str(octave),"STEP "+Str(step),fx?"FX":"NOTE"},6);
+                synced() ? Str("HOST RATE") : song.tempo ? Str(song.tempo)+" BPM":Str("HOST BPM"),"OCT "+Str(octave),"STEP "+Str(step),fx?"FX":"NOTE"},6);
         auto f=song.lp[filter];
         bar(60,{"FILTER SID "+Str(filter+1),f.mode==0?"LPF OFF":f.mode==1?"MS-20 KORG35":"MS-20 OTA",
                 "CUT "+Str(int(60*std::exp2(f.cutoff*.08)))+" Hz","RES "+Str(f.resonance),"DRIVE "+Str(f.drive)},f.mode ? 1:-1);
+        const char* status[]={"LOCAL","NO HOST","ARMED","MUTED","PPQ LOCK","TEMPO ONLY"};
+        bar(90,{synced()?"HOST SYNC ON":"HOST SYNC OFF","LPB  "+Str(lines()),
+            status[proc.clockState.load()],Str(.1*proc.clockBpm.load(),1)+" HOST BPM"},synced()?0:-1);
         auto cell=[&](int c,int y) { return juce::Rectangle<int>(gutter+c*cw(),y,cw()-2,line); };
         const char* labels[]={"MAIN","BASS","LEAD"};
         for(int c=0;c<lanes();++c)
         {
             g.setColour(c/3==filter ? p.bright:p.mid);
-            g.drawText(Str(c/3+1)+" "+labels[c%3],cell(c,96),juce::Justification::centred);
+            g.drawText(Str(c/3+1)+" "+labels[c%3],cell(c,126),juce::Justification::centred);
         }
         for(int r=top;r<std::min(song.length,top+visibleRows());++r)
         {
@@ -299,7 +323,7 @@ public:
                 auto box=cell(c,y);
                 bool cursor=r==row && c==col;
                 bool selected=r>=firstR() && r<=lastR() && c>=firstC() && c<=lastC();
-                g.setColour(cursor ? p.bright:p.mid.withAlpha(selected?.53f:playing?.38f:r%4==0?.19f:c/3==1?.09f:.035f));
+                g.setColour(cursor ? p.bright:p.mid.withAlpha(selected?.53f:playing?.38f:r%(synced()?lines():4)==0?.19f:c/3==1?.09f:.035f));
                 g.fillRect(box);
                 auto a=song.data[page][r][c];
                 auto note=box.removeFromLeft(cw()*7/10);

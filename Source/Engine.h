@@ -21,6 +21,7 @@
 #include "Table.h"
 #include "Beat.h"
 #include "Pattern.h"
+#include "Plus.h"
 #include "../lib/kirjasto/include/Classics.h"
 #include "Digi.h"
 
@@ -50,6 +51,7 @@ inline const std::array<ArpSpeed, 13>& arpSpeeds()
 
 struct Instr
 {
+    PlusSettings plus;
     int wave = wPulse;          // T/S/P/N-bitit (0x10..0x80)
     bool ring = false, sync = false, filter = false;
     int a = 0, d = 8, s = 10, r = 6;
@@ -78,6 +80,7 @@ struct Instr
 
 struct Global
 {
+    bool plusOn=false;
     int mode = mArp, chips = 1, model = 0, ntsc = 0, quality = 0, combined = 1;
     double cutoff = 0.5, curve = 0.5;          // 0..1
     int reso = 8, vol = 15;
@@ -105,6 +108,7 @@ public:
         for (int i=0;i<kMaxChips;++i)
         {
             auto& c=*chips[i];
+            c.extra={};
             c.lp.prepare (fs, 750u+i);
             c.mix=0;
         }
@@ -145,6 +149,56 @@ public:
         seq.page=std::clamp(page,0,pattern.count-1);
         seq.next=std::clamp(row,0,pattern.length-1);
         assignInstruments();
+    }
+    bool hosted() const { return seq.host; }
+    // Called at the start of each host buffer. PPQ is in quarter notes.
+    // On discontinuity, chase held notes, but never replay old drum hits.
+    void syncHost(double ppq,double tempo,int lines,int samples)
+    {
+        if(!std::isfinite(ppq) || std::abs(ppq)>1.e10 || !std::isfinite(tempo) || tempo<=1 || tempo>999)
+        { stopPattern(); return; }
+        lines=std::clamp(lines,1,32);
+        const double rate=tempo/(60.*fs);
+        const double period=1./(rate*lines);
+        const int cycle=pattern.length*pattern.count;
+        double pos=std::fmod(ppq*lines, double(cycle));
+        if(pos<0) pos+=cycle;
+        if(std::abs(pos-std::round(pos))<1.e-8) pos=std::round(pos);
+        if(pos>=cycle) pos=0;
+        const int at=int(pos);
+        const double frac=pos-at;
+        bool seek=!seq.host || seq.lpb!=lines || seq.cycle!=cycle || seq.rows!=pattern.length
+                  || std::abs(seq.expect-ppq)>rate*2;
+        if(seek)
+        {
+            startPattern(at/pattern.length,at%pattern.length,true);
+            seq.host=true;
+            seq.lpb=lines;
+            seq.cycle=cycle;
+            seq.rows=pattern.length;
+            for(int i=0;i<pattern.chips*3;++i)
+            {
+                if(pattern.data[seq.page][seq.next][i].note) continue;
+                for(int back=at-1;back>=0;--back)
+                {
+                    const int note=pattern.data[back/pattern.length][back%pattern.length][i].note;
+                    if(!note) continue;
+                    if(note<Pattern::off) playCell(i,{note,0});
+                    break;
+                }
+            }
+        }
+        seq.expect=ppq+samples*rate;
+        seq.period=period;
+        // An exact boundary may occur between callbacks. Advance it once.
+        if(seek || seq.page*pattern.length+seq.row!=at || seq.left<=0)
+        {
+            seq.page=at/pattern.length; seq.next=at%pattern.length;
+            seq.left=0;
+            nextRow();
+            if(seek && frac*period>1) seq.hits={};
+        }
+        seq.left=(1-frac)*period;
     }
     int patternPosition() const { return seq.on && !seq.preview ? seq.page*64+seq.row : -1; }
     void previewCell (int lane, int key)
@@ -277,7 +331,7 @@ public:
             for (auto& c : chips)
             {
                 c->sid.reset();
-                c->lp.reset(); c->mix=0;
+                c->lp.reset(); c->mix=0; c->extra={};
                 c->reg.fill (0);
                 c->written.fill (-1);   // piirin rekisterit nollautuivat: kaikki kirjoitetaan uudelleen (muuten voimakkuus jäi nollaan)
                 c->ftInstr = -1; c->fsweep = 0;
@@ -408,6 +462,7 @@ private:
         int ftInstr = -1, ftPos = 0, ftTick = 0, ftRep = 0, ftMode = -1, ftReso = -1;
         double ftCut = 0;
         std::vector<short> buf;
+        std::array<PlusVoice,3> extra {};
         kh::Korg35 lp;
         float mix=0;
         double hz=2000;
@@ -415,7 +470,9 @@ private:
     Pattern pattern;
     struct Transport
     {
-        bool on=false, chain=false, preview=false;
+        bool on=false, chain=false, preview=false, host=false;
+        int lpb=4, cycle=0, rows=0;
+        double expect=0;
         int page=0, row=0, next=0;
         double left=0, period=1;
         std::array<int,9> effects {}, last {}, from {};
@@ -449,7 +506,7 @@ private:
         }
         seq.page%=pattern.count;
         seq.row=seq.next++;
-        seq.period=fs*15.0/(pattern.tempo ? pattern.tempo : bpm);
+        if(!seq.host) seq.period=fs*15.0/(pattern.tempo ? pattern.tempo : bpm);
         seq.left+=seq.period;
         for(int i=0;i<pattern.chips*3;++i) playCell(i,pattern.data[seq.page][seq.row][i]);
     }
@@ -649,6 +706,19 @@ private:
                 gl = (ci & 1) == 0 ? near : far;
                 gr = (ci & 1) == 0 ? far : near;
             }
+            float extra[kSub] {};
+            for(int k=0;k<3;++k)
+            {
+                auto& osc=c.extra[k];
+                if(!glob.plusOn && osc.subGain==0 && osc.fmGain==0) continue;
+                const int vi=3*ci+k;
+                const auto& v=voices[vi];
+                const auto& in=instr[v.instr].plus;
+                const bool hit=(seq.on ? seq.hits[vi] : borrowed[k]).kit>=0;
+                const double pitch=freqRegister(vi)*clockHz()/16777216.0;
+                const double env=v.active && !hit ? c.sid.voiceEnvelope(k)/255.*glob.vol/15. : 0.;
+                osc.add(extra,n,fs,pitch,env,in,glob.plusOn);
+            }
             const auto f=ci<3 ? pattern.lp[ci] : Pattern::LP{};
             const bool wet=f.mode!=0;
             const double hz=60*std::exp2(f.cutoff*.08);
@@ -661,7 +731,7 @@ private:
             }
             for (int i = 0; i < n; ++i)
             {
-                float x = (float) c.buf[(size_t) i] * (1.0f / 32768.0f);
+                float x = (float) c.buf[(size_t) i] * (1.0f / 32768.0f) + extra[i];
                 if(wet || c.mix>0)
                 {
                     c.mix=std::clamp(c.mix+float((wet?200:-200)/fs),0.f,1.f);

@@ -1,5 +1,7 @@
 # Sid
 
+**0.8.0** adds [host transport sync and SID+](docs/host-plus.md). Match LPB on 6 PATTERN to Renoise and enable HOST SYNC. Use 7 SID+ to add a sub or FM layer per instrument.
+
 **0.7.0** adds a [keyboard pattern editor](docs/pattern.md) for up to nine independent voices on three SID chips, with optional per-chip MS-20 low-pass filters. Try Trio Loiste, 6 PATTERN, DEMO and F5.
 
 A free SID (Commodore 64) synth plugin with **arpeggios you play from the keyboard**, the way C64 music did them:

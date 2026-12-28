@@ -314,7 +314,7 @@ inline void applyPreset (juce::AudioProcessorValueTreeState& s, int index)
     const auto& pr = all[(size_t) juce::jlimit (0, (int) all.size() - 1, index)];
     for (auto* p : s.processor.getParameters())
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
-            if (rp->paramID != "gain")
+            if (rp->paramID != "gain" && rp->paramID != "hostsync" && rp->paramID != "hostlpb")
                 rp->setValueNotifyingHost (rp->getDefaultValue());
     for (const auto& [id, val] : pr.values)
         if (auto* rp = s.getParameter (id))

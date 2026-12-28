@@ -58,6 +58,7 @@ public:
     void setPattern (const sd::Pattern&);
     // 1..256 = loop, 257..512 = chain. Negative stops the tracker.
     std::atomic<int> songCommand {0}, songCursor {-1}, songPreview {0};
+    std::atomic<int> clockState {0}, clockBpm {0};
     std::atomic<unsigned> songRevision {0};
 
     sd::Beat getBeat() const;
@@ -88,6 +89,8 @@ private:
     std::array<sd::ArpTable, 3> pendingArp;
     std::array<sd::FilterTable, 3> pendingFilter;
     std::array<sd::PulseTable, 3> pendingPulse;
+    double fallbackBeat=0;
+    bool hostMuted=false;
     sd::Pattern pendingPattern;
     std::atomic<bool> songDirty {true};
     void readPattern();
