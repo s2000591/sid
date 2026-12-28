@@ -7,6 +7,7 @@ SidProcessor::SidProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "SID", sd::createLayout())
 {
+    for (auto& n : borrowedKit) n = -1;
     for (auto& n : shownNote) n = -1;
     for (auto& n : shownHeld) n = -1;
     for (auto& n : shownTable) n = -1;
@@ -29,6 +30,7 @@ void SidProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     fs = sampleRate;
     engine.prepare (sampleRate);
+    beatDirty = true;
     for (int k = 0; k < 2; ++k) { for (int ch = 0; ch < 2; ++ch) post[k][ch].prepare (sampleRate, 0x51d0u + (uint32_t) (k + 2 * ch)); postType[k] = -2; }
     echo.prepare (sampleRate, 2.5);
     dirt[0].prepare (sampleRate);
@@ -39,9 +41,28 @@ void SidProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     textsDirty = true;
 }
 
+sd::Beat SidProcessor::getBeat() const
+{
+    return sd::Beat::decode (apvts.state.getProperty ("tracker").toString().toStdString());
+}
+
+void SidProcessor::setBeat (const sd::Beat& b)
+{
+    apvts.state.setProperty ("tracker", juce::String (b.encode()), nullptr);
+}
+
+void SidProcessor::readBeat()
+{
+    const auto b = getBeat();
+    const juce::SpinLock::ScopedLockType lock (textLock);
+    pendingBeat = b;
+    beatDirty = true;
+}
+
 void SidProcessor::valueTreePropertyChanged (juce::ValueTree& t, const juce::Identifier& id)
 {
     const auto n = id.toString();
+    if (t == apvts.state && n == "tracker") readBeat();
     if (t == apvts.state && n.startsWith ("digi") && n.endsWith ("_data")) rebuildDigi (n.substring (4).getIntValue() - 1);
     if (t == apvts.state && (n.endsWith ("_table") || n.endsWith ("_chord") || n.endsWith ("_ftable") || n.endsWith ("_ptable") || n.endsWith ("_atable"))) reparseTexts();
 }
@@ -176,6 +197,18 @@ void SidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
         }
     }
     engine.setGlobal (rd.global());
+    if (beatDirty)
+    {
+        const juce::SpinLock::ScopedTryLockType lock (textLock);
+        if (lock.isLocked()) { engine.setBeat (pendingBeat); beatDirty = false; }
+    }
+    if (! beatDirty)
+    {
+        const int command = beatCommand.exchange (0);
+        if (command) engine.runBeat (command > 0);
+        const int kit = previewDrum.exchange (-1);
+        if (kit >= 0) engine.auditionHit (kit);
+    }
     for (int i = 0; i < 3; ++i) { rd.instr (i, instr[(size_t) i]); engine.setInstr (i, instr[(size_t) i]); }
 
     double bpm = 120.0;
@@ -258,6 +291,9 @@ void SidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
     // näyttö
     shownVoices = engine.global().mode == sd::mPoly ? engine.activeVoices() : 3;   // 2SID:n toinen piiri soittaa samat nuotit
     for (int i = 0; i < 3; ++i) { shownArp[(size_t) i] = engine.arpTablePos (i); shownTable[(size_t) i] = engine.tablePos (i); shownFilter[(size_t) i] = engine.filterPos (i); shownPulse[(size_t) i] = engine.pulsePos (i); }
+    beatRow = engine.beatPosition();
+    beatRunning = engine.manualRunning();
+    for (int k = 0; k < 3; ++k) borrowedKit[k] = engine.borrowedKit (k);
     shownDigi = engine.digiPlaying();
     for (int v = 0; v < sd::kMaxVoices; ++v) shownNote[(size_t) v] = engine.displayNote (v);
     const int hn = engine.numHeld (0);
@@ -297,7 +333,10 @@ void SidProcessor::setStateInformation (const void* data, int size)
                     if (! st.getChildWithProperty ("id", id).isValid())
                         st.appendChild (juce::ValueTree ("PARAM", { { "id", id }, { "value", 0.0f } }), nullptr);
                 }
+            beatCommand = -1;
+            previewDrum = -1;
             apvts.replaceState (st);
+            readBeat();
             apvts.state.addListener (this);
             reparseTexts();
             for (int k = 0; k < sd::kDigiSlots; ++k) rebuildDigi (k);

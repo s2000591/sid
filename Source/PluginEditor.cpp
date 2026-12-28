@@ -737,6 +737,11 @@ SidEditor::SidEditor (SidProcessor& p) : AudioProcessorEditor (p), proc (p)
     tabs[3].onClick = [this] { selectInstr (3); };
     setArea (tabs[3], 3);
     addAndMakeVisible (tabs[3]);
+    beats = std::make_unique<BeatPanel> (proc);
+    addChildComponent (*beats);
+    tabs[4].setButtonText ("5  TRACKER");
+    tabs[4].onClick = [this] { selectInstr (4); };
+    addAndMakeVisible (tabs[4]);
     for (auto* gr : { &gChip, &gPostA, &gPostB, &gEcho, &gOut, &gPlay, &gDirt, &gStereo }) addAndMakeVisible (*gr);
     gStereo.setText ("2SID STEREO");
     setArea (gStereo, 3);
@@ -887,9 +892,10 @@ void SidEditor::placeWithSteppers (ComboBox& box, Rectangle<int> r)
 
 void SidEditor::selectInstr (int i)
 {
-    current = jlimit (0, 3, i);
+    current = jlimit (0, 4, i);
+    beats->setVisible (current == 4);
     digiPanel->setVisible (current == 3);
-    for (int k = 0; k < 4; ++k)
+    for (int k = 0; k < 5; ++k)
     {
         if (k < 3) panels[k]->setVisible (k == current);
         tabs[k].setToggleState (k == current, dontSendNotification);
@@ -1038,11 +1044,12 @@ void SidEditor::resized()
     knobRow (a.reduced (14, 0).withTrimmedTop (22), { "gain" }, 0);
     // vasen: välilehdet ja soitinpaneeli
     auto tabRow = r.removeFromTop (34);
-    const int tw = (tabRow.getWidth() - 18) / 4;
-    for (int k = 0; k < 4; ++k) tabs[k].setBounds (tabRow.getX() + k * (tw + 6), tabRow.getY(), tw, 30);
+    const int tw = (tabRow.getWidth() - 24) / 5;
+    for (int k = 0; k < 5; ++k) tabs[k].setBounds (tabRow.getX() + k * (tw + 6), tabRow.getY(), tw, 30);
     r.removeFromTop (4);
     for (auto& pn : panels) pn->setBounds (r);
     digiPanel->setBounds (r);
+    beats->setBounds (r);
     nDigi.at (tabs[3].getRight() - 33, tabs[3].getY() + 2);
 }
 
@@ -1058,7 +1065,8 @@ void SidEditor::timerCallback()
     if (texts != lastTexts) { lastTexts = texts; for (auto& pn : panels) pn->refreshTexts(); }
     updateTabNames();
     if (current < 3) panels[current]->pollSteps();
-    else digiPanel->poll();
+    else if (current == 3) digiPanel->poll();
+    else beats->poll();
 
     // tila: soivat äänet ja pohjassa olevat nuotit
     const int mode = roundToInt (proc.apvts.getRawParameterValue ("mode")->load());

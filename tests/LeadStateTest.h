@@ -73,11 +73,14 @@ inline void state()
         check (i.arpSpeed == d.speed && i.arpMode == sd::aOff && i.filter, "desk parameters");
     }
     p.setTextK (1, 4, "|0 7x2");
+    p.setBeat (sd::Beat::example (2));
     juce::MemoryBlock deskState;
     p.getStateInformation (deskState);
     p.setCurrentProgram (0);
     check (p.getTextK (0, 4).isEmpty() && p.getTextK (1, 4).isEmpty(), "clear desk on preset change");
+    p.setBeat ({});
     p.setStateInformation (deskState.getData(), (int) deskState.getSize());
+    check (p.getBeat().encode() == sd::Beat::example (2).encode(), "tracker recall");
     check (p.getTextK (1, 4) == "|0 7x2", "desk state restore");
 
     // Prosessorin oikea MIDI-polku, yksi erillinen testiääni per esiasetus.
@@ -118,10 +121,12 @@ inline void state()
             old.removeChild (old.getChildWithProperty ("id", id), nullptr);
             p.apvts.getParameter (id)->setValueNotifyingHost (1.0f);
         }
+    old.removeProperty ("tracker", nullptr);
     old.removeProperty ("i1_atable", nullptr);
     p.setTextK (0, 4, "|0 7");
     juce::AudioProcessor::copyXmlToBinary (*old.createXml(), data);
     p.setStateInformation (data.getData(), (int) data.getSize());
+    check (! p.getBeat().enabled, "tracker off in legacy state");
     check (p.getTextK (0, 4).isEmpty(), "legacy state has no arp table");
     for (auto& i : reader.ins) check (! i.vibtri.b() && ! i.pwmirror.b(), "legacy state");
 }

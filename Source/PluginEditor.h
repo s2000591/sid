@@ -131,7 +131,8 @@ private:
     std::vector<std::unique_ptr<Stepper>> steppers;
     std::unique_ptr<InstrPanel> panels[3];
     std::unique_ptr<DigiPanel> digiPanel;
-    juce::TextButton tabs[4];
+    std::unique_ptr<BeatPanel> beats;
+    juce::TextButton tabs[5];
     int current = 0;
     juce::GroupComponent gChip, gPostA, gPostB, gEcho, gOut, gPlay, gDirt, gStereo;
     sd::ui::NewBadge nDigi, nStereo, nSplit, nChipOut;

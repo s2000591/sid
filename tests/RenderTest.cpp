@@ -324,6 +324,7 @@ int main (int argc, char** argv)
         leadtest::run();
         return 0;
     }
+    leadtest::beatTest();
     leadtest::desk();
     leadtest::state();
     const File dir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getCurrentWorkingDirectory().getChildFile ("render");
@@ -606,6 +607,15 @@ int main (int argc, char** argv)
         target.deleteFile();
         FileOutputStream stream (target);
         check (PNGImageFormat().writeImageToStream (shot, stream), "desk snapshot");
+        p.setBeat (sd::Beat::example (1));
+        render (p, { { 0.0, 1, 50, true }, { 0.0, 2, 38, true }, { 0.0, 3, 74, true } }, .52);
+        ed.selectInstr (4);
+        ed.pollNow();
+        const auto beatShot = ed.createComponentSnapshot (ed.getLocalBounds(), true, 1.0f);
+        const auto beatFile = dir.getChildFile ("ui_tracker.png");
+        beatFile.deleteFile();
+        FileOutputStream beatStream (beatFile);
+        check (PNGImageFormat().writeImageToStream (beatShot, beatStream), "tracker snapshot");
         sd::ui::setTheme (orig);
     }
 

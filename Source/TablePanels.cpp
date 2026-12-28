@@ -331,3 +331,155 @@ void InstrumentDesk::mouseDown (const MouseEvent& e)
     const auto start = lane.starts[(size_t) row];
     edit.setHighlightedRegion ({ start, start + lane.tokens[row].length() });
 }
+
+namespace
+{
+constexpr const char* drumNames[] = { "KICK", "SNARE", "HAT", "OPEN", "TOM" };
+constexpr const char* fxCodes[] = { "-", "G", "V", "R", "D", "F", "U" };
+}
+
+BeatPanel::BeatPanel (SidProcessor& p) : proc (p)
+{
+    for (auto* b : { &enable, &loop, &guard, &clear, &undo }) addAndMakeVisible (*b);
+    enable.onClick = [this] { auto b = pattern; b.enabled = ! b.enabled; commit (b); };
+    guard.onClick = [this] { auto b = pattern; b.protect = ! b.protect; commit (b); };
+    loop.onClick = [this]
+    {
+        if (! pattern.enabled) { auto b = pattern; b.enabled = true; commit (b); }
+        proc.beatCommand = proc.beatRunning.load() ? -1 : 1;
+    };
+    clear.onClick = [this] { auto b = pattern; b.cells = {}; commit (b); };
+    undo.onClick = [this] { commit (backup); };
+    undo.setEnabled (false);
+    addAndMakeVisible (examples);
+    examples.addItemList ({ "Motor", "Katkos", "Kaarre" }, 1);
+    examples.setTextWhenNothingSelected ("Load beat...");
+    examples.onChange = [this]
+    {
+        const int n = examples.getSelectedItemIndex();
+        if (n >= 0) commit (sd::Beat::example (n));
+        examples.setSelectedId (0, dontSendNotification);
+    };
+    for (auto* s : { &length, &swing })
+    {
+        addAndMakeVisible (*s);
+        s->setSliderStyle (Slider::LinearHorizontal);
+        s->setTextBoxStyle (Slider::TextBoxRight, false, 44, 24);
+    }
+    length.setRange (1, 16, 1);
+    swing.setRange (0, 50, 1);
+    length.onValueChange = [this] { auto b = pattern; b.length = (int) length.getValue(); commit (b); };
+    swing.onValueChange = [this] { auto b = pattern; b.swing = (int) swing.getValue(); commit (b); };
+    for (int k = 0; k < sd::Beat::drums; ++k)
+    {
+        auto& pad = pads[k];
+        addAndMakeVisible (pad);
+        pad.setButtonText (drumNames[k]);
+        pad.onClick = [this,k]
+        {
+            if (! pattern.enabled) { auto b = pattern; b.enabled = true; commit (b); }
+            proc.previewDrum = k;
+        };
+    }
+    poll();
+}
+
+void BeatPanel::commit (sd::Beat b)
+{
+    backup = pattern;
+    undo.setEnabled (true);
+    proc.setBeat (b);
+    poll();
+}
+
+void BeatPanel::poll()
+{
+    pattern = proc.getBeat();
+    const bool usable = proc.apvts.getRawParameterValue ("mode")->load() > .5f;
+    enable.setEnabled (usable);
+    loop.setEnabled (usable);
+    for (auto& b : pads) b.setEnabled (usable);
+    enable.setToggleState (pattern.enabled, dontSendNotification);
+    guard.setToggleState (pattern.protect, dontSendNotification);
+    loop.setButtonText (proc.beatRunning.load() ? "STOP" : "PLAY");
+    enable.setButtonText (pattern.enabled ? "ON" : "OFF");
+    if (! length.isMouseButtonDown()) length.setValue (pattern.length, dontSendNotification);
+    if (! swing.isMouseButtonDown()) swing.setValue (pattern.swing, dontSendNotification);
+    repaint();
+}
+
+void BeatPanel::resized()
+{
+    enable.setBounds (12, 12, 66, 31);
+    loop.setBounds (86, 12, 82, 31);
+    guard.setBounds (176, 12, 126, 31);
+    examples.setBounds (318, 12, 194, 31);
+    undo.setBounds (getWidth()-182, 12, 79, 31);
+    clear.setBounds (getWidth()-94, 12, 82, 31);
+    length.setBounds (83, 58, 206, 29);
+    swing.setBounds (374, 58, 202, 29);
+    for (int i = 0; i < sd::Beat::drums; ++i) pads[i].setBounds (12, y (i)+2, gridX-22, dy-8);
+}
+
+void BeatPanel::mouseDown (const MouseEvent& e)
+{
+    if (e.x < gridX || e.x >= gridX + 16 * dx()) return;
+    const int step = (e.x-gridX) / dx();
+    for (int l = 0; l < sd::Beat::lanes; ++l)
+    {
+        if (e.y < y (l) || e.y >= y (l) + dy - 3) continue;
+        auto b = pattern;
+        auto& cell = b.cells[l][step];
+        const int count = l < sd::Beat::drums ? 4 : int (sd::Beat::effects);
+        cell = (unsigned char) (e.mods.isPopupMenu() ? 0 : (cell + (e.mods.isShiftDown() ? count - 1 : 1)) % count);
+        commit (b);
+        break;
+    }
+}
+
+void BeatPanel::paint (Graphics& g)
+{
+    const auto p = ui::palOf (*this);
+    const int pos = proc.beatRow.load();
+    g.fillAll (p.bg);
+    g.setColour (p.bright);
+    g.setFont (ui::mono (14, true));
+    auto text = [&] (String s, int x, int top, int width) { g.drawText (s, x, top, width, 25, Justification::centredLeft); };
+    text ("STEPS", 14, 60, 68);
+    text ("SWING", 310, 60, 64);
+    text ("1/16   MIDI 10", 606, 60, 174);
+    g.setColour (enable.isEnabled() ? p.mid : Colour (0xffff9060));
+    text (! enable.isEnabled() ? "Choose C64 ARP or SPLIT to use the tracker." :
+          "ON follows held notes. PLAY loops freely. LOCK LEAD reserves voice 3 for the melody.", 14, 96, getWidth()-25);
+    for (int i = 0; i < 16; ++i)
+    {
+        const int x = gridX + i * dx();
+        g.setColour (i == pos ? p.bright : i >= pattern.length ? p.dim : p.mid);
+        g.drawText (String (i+1), x, gridY-29, dx()-3, 25, Justification::centred);
+        for (int l = 0; l < sd::Beat::lanes; ++l)
+        {
+            const int v = pattern.cells[l][i];
+            const bool drum = l < sd::Beat::drums;
+            const auto ink = i >= pattern.length ? p.dim : v ? p.bright : p.mid;
+            auto bg = ui::panelOf (p).interpolatedWith (p.bg, i%4 == 0 ? .0f : .45f);
+            if (v) bg = bg.interpolatedWith (ink, drum ? .12f * v : .26f);
+            g.setColour (i == pos ? p.bright : bg);
+            g.fillRect (x, y (l), dx()-3, dy-4);
+            g.setColour (i == pos ? p.bg : ink);
+            g.drawText (drum ? (v ? String (v) : String (".")) : String (fxCodes[v]),
+                        x, y (l), dx()-3, dy-4, Justification::centred);
+        }
+    }
+    for (int k = 0; k < 3; ++k)
+    {
+        const int kit = proc.borrowedKit[k].load();
+        g.setColour (kit >= 0 ? p.bright : p.mid);
+        text ("FX " + String (k+1) + (kit >= 0 ? " " + String (drumNames[kit]) : String()), 12, y (5+k)+6, 106);
+    }
+    g.setFont (ui::mono (13));
+    g.setColour (p.bright);
+    text ("G glide   V vibrato   R retrigger   D drop   F fade   U slide up", 14, 532, getWidth()-22);
+    g.setColour (p.mid);
+    text ("Click cycles levels 1-3 or effects. Shift reverses. Right-click clears a cell.", 14, 565, getWidth()-22);
+    text ("Play pads on channel 10: 36 kick / 38 snare / 42 hat / 46 open / 45 tom", 14, 595, getWidth()-22);
+}

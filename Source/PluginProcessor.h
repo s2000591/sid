@@ -54,6 +54,12 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
+    sd::Beat getBeat() const;
+    void setBeat (const sd::Beat&);
+    std::atomic<int> beatCommand { 0 }, previewDrum { -1 }, beatRow { -1 };
+    std::atomic<bool> beatRunning { false };
+    std::array<std::atomic<int>, 3> borrowedKit;
+
     // näyttö (äänisäie kirjoittaa)
     std::array<std::atomic<int>, sd::kMaxVoices> shownNote;
     std::atomic<int> shownVoices { 3 };
@@ -76,6 +82,9 @@ private:
     std::array<sd::ArpTable, 3> pendingArp;
     std::array<sd::FilterTable, 3> pendingFilter;
     std::array<sd::PulseTable, 3> pendingPulse;
+    sd::Beat pendingBeat;
+    std::atomic<bool> beatDirty { true };
+    void readBeat();
     std::atomic<bool> textsDirty { true };
     std::array<juce::String, 15> errors;   // 3 instruments, 5 text fields each
     kh::Suodin post[2][2];   // [suodin][kanava]

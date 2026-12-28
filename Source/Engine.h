@@ -19,6 +19,7 @@
 #include <vector>
 #include "residfp/residfp.h"
 #include "Table.h"
+#include "Beat.h"
 #include "Digi.h"
 
 namespace sd
@@ -96,6 +97,7 @@ public:
 
     void prepare (double sampleRate)
     {
+        resetBeat();
         fs = sampleRate;
         configureChips (true);
         for (auto& v : voices) v = Voice();
@@ -118,6 +120,26 @@ public:
         if (reconf) configureChips (false);
         if (modeChanged) allNotesOff (true);
     }
+    void setBeat (const Beat& b)
+    {
+        if (b.enabled != beat.enabled) resetBeat();
+        if (b.protect && ! beat.protect) borrowed[2] = {};
+        beat = b;
+    }
+    void runBeat (bool on)
+    {
+        if (! on)
+        {
+            resetBeat();
+            waitRelease = held[0].n || held[1].n || held[2].n;
+        }
+        else if (beatOn()) { manualBeat = true; waitRelease = false; }
+    }
+    void auditionHit (int kit, int level = 3) { borrow (kit, level); }
+    bool manualRunning() const { return manualBeat; }
+    int beatPosition() const { return beatStep; }
+    int borrowedKit (int i) const { return borrowed[std::clamp (i, 0, 2)].kit; }
+
     void setInstr (int i, const Instr& in) { instr[(size_t) std::clamp (i, 0, 2)] = in; }
     const Global& global() const { return glob; }
 
@@ -129,6 +151,18 @@ public:
         note = std::clamp (note, 0, 127);
         auto& own = owner[(size_t) ch][(size_t) note];
         pedalled[(size_t) ch][(size_t) note] = false;
+        if (beatOn() && channel == 10)
+        {
+            const int kit = note == 36 ? Beat::kick : note == 38 ? Beat::snare : note == 42 ? Beat::closed :
+                            note == 46 ? Beat::open : note == 45 ? Beat::tom : -1;
+            if (kit >= 0)
+            {
+                if (own > 0 && own <= 3) dropNote (own - 1, note);
+                own = 0;
+                if (vel > 0) borrow (kit, vel > .78f ? 3 : vel > .42f ? 2 : 1);
+                return;
+            }
+        }
         if (toDigi (channel, note)) { own = kDigiOwner; digiNote (channel, note); return; }
         const int part = partFor (channel, note);
         if (own > 0 && own != part + 1 && own != kDigiOwner && glob.mode != mPoly) dropNote (own - 1, note);
@@ -187,6 +221,7 @@ public:
     void modWheel (double v) { mod = std::clamp (v, 0.0, 1.0); }
     void allNotesOff (bool hard = false)
     {
+        resetBeat();
         clearKeys();
         digiPlay.on = false;
         for (auto& v : voices)
@@ -211,7 +246,7 @@ public:
     // outL, outR: n näytettä (monona samat). bpm arpeggion tempotahdistukseen.
     void process (float* outL, float* outR, int n, double bpmIn)
     {
-        bpm = bpmIn > 1.0 ? bpmIn : 120.0;
+        bpm = std::isfinite (bpmIn) && bpmIn > 1.0 && bpmIn < 10000 ? bpmIn : 120.0;
         const double frameRate = frameHz();
         const double framePeriod = fs / frameRate;
         const int nv = activeVoices();
@@ -219,6 +254,13 @@ public:
         while (pos < n)
         {
             int len = std::min (kSub, n - pos);
+            if (beatOn())
+            {
+                beatTick();
+                if (remaining > 0) len = std::min (len, int (std::ceil (remaining)));
+                for (auto& hit : borrowed)
+                    if (hit.kit >= 0) len = std::min (len, hit.length - hit.age);
+            }
             for (int i = 0; i < nv; ++i) if (voices[(size_t) i].pendingGate > 0) len = std::min (len, voices[(size_t) i].pendingGate);
             // kehykset: jokaisella äänellä on oma kello, joka alkaa nuotista. Taulukon ensimmäinen askel on siis aina yhtä pitkä.
             for (int i = 0; i < nv; ++i)
@@ -239,6 +281,7 @@ public:
             digiTick (len);
             writeAll();
             render (outL + pos, outR + pos, len);
+            if (beatOn()) beatAdvance (len);
             for (int i = 0; i < nv; ++i)
             {
                 auto& v = voices[(size_t) i];
@@ -309,6 +352,97 @@ private:
         double ftCut = 0;
         std::vector<short> buf;
     };
+    Beat beat;
+    std::array<Borrow, 3> borrowed {};
+    std::array<int, 3> fx {}, previousPitch {}, startPitch {};
+
+    bool manualBeat = false, waitRelease = false;
+    int beatStep = -1, beatAge = 0, idleSamples = 0;
+    double remaining = 0, stepSamples = 1;
+
+    bool beatOn() const { return beat.enabled && glob.mode != mPoly; }
+    void resetBeat()
+    {
+        borrowed = {}; fx = {}; previousPitch = {}; startPitch = {};
+        manualBeat = waitRelease = false;
+        beatStep = -1; remaining = 0; idleSamples = 0; beatAge = 0;
+    }
+    void borrow (int kit, int level)
+    {
+        if (! beatOn() || kit < 0 || kit >= Beat::drums || level < 1) return;
+        const int preferred = kit == Beat::kick || kit == Beat::tom ? 1 : 0;
+        const int limit = beat.protect ? 2 : 3;
+        int target = -1;
+        if (kit == Beat::closed || kit == Beat::open)
+            for (int k = 0; k < limit; ++k)
+                if (borrowed[k].kit == Beat::open || borrowed[k].kit == Beat::closed) target = k;
+        // First use a silent voice, then borrow a sounding part. Never displace a simultaneous hit.
+        for (int pass = 0; pass < 3 && target < 0; ++pass)
+            for (int i = 0; i < limit; ++i)
+            {
+                const int k = i == 0 ? preferred : i == 1 ? 1 - preferred : 2;
+                if (pass == 0 && (voices[k].gate || voices[k].pendingGate)) continue;
+                if (borrowed[k].kit >= 0 && (pass < 2 || borrowed[k].age == 0)) continue;
+                target = k; break;
+            }
+        if (target >= 0) borrowed[target].start (kit, std::clamp (level, 1, 3), fs);
+    }
+    void beatTick()
+    {
+        if (! beatOn()) return;
+        if (waitRelease)
+        {
+            if (held[0].n || held[1].n || held[2].n) return;
+            waitRelease = false;
+        }
+        if (manualBeat || held[0].n || held[1].n || held[2].n) idleSamples = 0;
+        else if (beatStep < 0 || idleSamples >= fs * 15.0 / bpm)
+        {
+            beatStep = -1; fx = {}; remaining = 0;
+            return;
+        }
+        else if (remaining <= 0) { fx = {}; return; }
+        if (remaining > 0) return;
+        beatStep = (beatStep + 1) % std::clamp (beat.length, 1, 16);
+        const double swing = (beat.length % 2 && beatStep == beat.length - 1) ? 0 : std::clamp (beat.swing, 0, 50) * .01;
+        stepSamples = std::max (1.0, fs * 15.0 / bpm * (1 + (beatStep % 2 ? -swing : swing)));
+        remaining += stepSamples;
+        beatAge = 0;
+        for (int k = 0; k < 3; ++k)
+        {
+            fx[k] = beat.cells[Beat::drums+k][beatStep];
+            startPitch[k] = previousPitch[k];
+        }
+        for (int k : { Beat::kick, Beat::snare, Beat::tom, Beat::closed, Beat::open })
+            if (beat.cells[k][beatStep]) borrow (k, beat.cells[k][beatStep]);
+    }
+    void beatAdvance (int n)
+    {
+        if (beatStep >= 0)
+        {
+            if (remaining > 0) { remaining -= n; beatAge += n; }
+            if (! manualBeat && ! held[0].n && ! held[1].n && ! held[2].n) idleSamples += n;
+        }
+        for (auto& hit : borrowed)
+            if (hit.kit >= 0 && (hit.age += n) >= hit.length) hit = {};
+    }
+    double progress() const { return std::min (1.0, beatAge / stepSamples); }
+    void writeHit (Chip& c, int k)
+    {
+        const auto& hit = borrowed[k];
+        int wave, pw;
+        const int reg = 7 * k;
+        const int freq = std::clamp (int (std::lround (hit.voice (fs, wave, pw) * 16777216.0 / clockHz())), 1, 65535);
+        const bool start = hit.age < fs * .0009, end = hit.length - hit.age < fs * .002;
+        if (hit.age == 0) c.sid.restartRate (k);
+        wr (c, reg, freq); wr (c, reg + 1, freq >> 8);
+        wr (c, reg + 2, pw); wr (c, reg + 3, pw >> 8);
+        wr (c, reg + 4, wave | (start || end ? 0 : 1));
+        const int decay = hit.kit == Beat::closed ? 2 : hit.kit == Beat::open ? 6 : 5;
+        wr (c, reg + 5, decay + hit.level - 2);
+        wr (c, reg + 6, 0);
+    }
+
     struct NoteList
     {
         std::array<int, kMaxHeld> v {};
@@ -483,6 +617,7 @@ private:
         auto& h = held[(size_t) part];
         if (! h.contains (note)) return;
         h.remove (note);
+        if (! held[0].n && ! held[1].n && ! held[2].n) waitRelease = false;
         updatePart (part, false);
     }
     const Voice* shownVoice (int i) const
@@ -817,8 +952,11 @@ private:
                 auto& v = voices[(size_t) vi];
                 v.instr = glob.mode == mPoly ? 0 : v.idx;
                 const auto& in = instr[(size_t) v.instr];
-                if (in.filter) route |= 1 << k;
+                // Keep all musical clocks running while replacing only the physical registers.
+                const bool onLoan = borrowed[k].kit >= 0;
+                if (in.filter && ! onLoan) route |= 1 << k;
                 writeVoice (c, v, in);
+                if (onLoan) writeHit (c, k);
             }
             const double baseCut = c.ftInstr >= 0 ? c.ftCut : glob.cutoff * 2047.0;
             const int cut = std::clamp ((int) std::lround (baseCut + c.fsweep), 0, 2047);
@@ -891,6 +1029,14 @@ private:
         note += v.sweepOff;
         if (glob.stereo && glob.mode != mPoly) note += (v.chip == 0 ? -0.005 : 0.005) * glob.detune;
         v.lastNote = (int) std::lround (baseNote) + ((in.table.count && in.table.steps[(size_t) v.tPos].absolute) ? 0 : offset);
+        const int effect = fx[v.idx];
+        const double t = progress();
+        if (beatOn() && v.chip == 0) previousPitch[v.idx] = (int) std::lround (note);
+        if (effect == Beat::portamento && startPitch[v.idx] > 0)
+            note += std::clamp (startPitch[v.idx] - note, -12.0, 12.0) * (1 - t);
+        if (effect == Beat::vibrato) note += .48 * std::sin (t * 6.28318530718);
+        if (effect == Beat::drop) note -= 12 * t * t;
+        if (effect == Beat::rise) note += 7 * t;
         const double hz = 440.0 * std::pow (2.0, (note - 69.0) / 12.0);
         const int centre = (int) std::lround (hz * 16777216.0 / clockHz());
         const int f = std::clamp (centre + (int) std::lround (centre * regMod), 0, 65535);
@@ -904,12 +1050,17 @@ private:
         wr (c, base + 3, pw >> 8);
         if (v.pendingGate == 0 || ! in.hardRestart)
         {
-            const int sus = in.velDest == vSustain ? (int) std::lround (in.s * (0.2 + 0.8 * v.vel)) : in.s;
+            int sus = in.velDest == vSustain ? (int) std::lround (in.s * (0.2 + 0.8 * v.vel)) : in.s;
+            if (effect == Beat::fade) sus = int (std::round (sus * (1 - t)));
             wr (c, base + 5, (std::clamp (in.a, 0, 15) << 4) | std::clamp (in.d, 0, 15));
             wr (c, base + 6, (std::clamp (sus, 0, 15) << 4) | std::clamp (in.r, 0, 15));
         }
         const bool test = in.hardRestart && in.testBit && v.pendingGate > 0;
-        wr (c, base + 4, (wave & 0xfe) | (v.gate ? 1 : 0) | (test ? 0x08 : 0));
+        const bool retrig = effect == Beat::retrigger && std::fmod (t * 3, 1.0) < .09;
+        const bool fadeEnd = effect == Beat::fade && t > .96;
+        const bool cut = retrig || fadeEnd;
+        if (cut) { wr (c, base + 5, 0); wr (c, base + 6, 0); }
+        wr (c, base + 4, (wave & 0xfe) | (v.gate && ! cut ? 1 : 0) | (test ? 0x08 : 0));
     }
 
     double fs = 48000, bpm = 120;

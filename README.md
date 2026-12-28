@@ -50,6 +50,15 @@ Examples: sweep down `L=1900 -90x6 -25x20 |=380`, wah `LB=400 |+40x18 -40x18`, z
 Half of the classic composers analysed (Tel, Hülsbeck, Follin, Rowlands, Ouwehand, Laxity) move the cutoff almost
 constantly: see `docs/sid-analyysi.md`.
 
+## Tracker (0.6.0)
+
+Choose Trio: Loiste, open **5 TRACKER**, load Katkos and hold a chord.
+The five drum lanes borrow SID voices while the musical tables keep running.
+LOCK LEAD protects the third part. PLAY runs the beat independently of keys.
+Three FX lanes control glide, vibrato, retrigger, pitch drops, fades and upward slides.
+Use ARP or SPLIT. The beat follows host tempo and starts locally.
+[Voice allocation, MIDI notes and demo scores](docs/rytmi.md).
+
 ## Instrument Desk (0.5.0)
 
 Choose **Desk: Lyhty**, hold a key on MIDI channel 1, then open **Instrument Desk** in the

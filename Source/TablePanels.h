@@ -82,3 +82,24 @@ private:
     int columnWidth() const { return (getWidth() - 48) / 4; }
     int rowHeight() const { return juce::jmax (1, (getHeight() - top - 40) / rows); }
 };
+
+class BeatPanel final : public juce::Component
+{
+public:
+    explicit BeatPanel (SidProcessor&);
+    void poll();
+    void resized() override;
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+private:
+    SidProcessor& proc;
+    sd::Beat pattern, backup;
+    juce::TextButton enable { "ON" }, loop { "PLAY" }, guard { "LOCK LEAD" }, clear { "CLEAR" }, undo { "UNDO" };
+    juce::ComboBox examples;
+    juce::Slider length, swing;
+    juce::TextButton pads[sd::Beat::drums];
+    static constexpr int gridX = 120, gridY = 162, dy = 42;
+    int dx() const { return juce::jmax (1, (getWidth() - gridX - 10) / 16); }
+    int y (int lane) const { return gridY + dy * lane + (lane >= sd::Beat::drums ? 15 : 0); }
+    void commit (sd::Beat);
+};
