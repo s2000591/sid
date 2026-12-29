@@ -2,7 +2,7 @@
 
 Open **7 SID-X → BITS** and enable SID-X. Raise RAM LEVEL and BIT MIX on the sounding part and try XOR, SPIN, MIRROR or WRAP. See [the command reference](docs/sid-x.md).
 
-Independent experimental branch based on 0.7.0. See [SID-X design and host sync](docs/sid-x.md). Install this build in its own SID-X subdirectory. Do not overwrite an existing Sid.vst3 or Sid.exe.
+Independent experimental branch based on 0.7.0. See [SID-X design and host sync](docs/sid-x.md).
 
 **0.7.0** adds a [keyboard pattern editor](docs/pattern.md) for up to nine independent voices on three SID chips, with optional per-chip MS-20 low-pass filters. Try Trio Loiste, 6 PATTERN, DEMO and F5.
 
@@ -119,10 +119,32 @@ second. The samples run through the emulated chip, so they also shake the volume
 Two filters from the Attic Workshop library (Moog, MS-20, SEM, 303-style and more) in series, a ping-pong echo and an output limiter.
 All of it can be switched off for the plain chip.
 
+## Windows x64 installation and updates
+
+Use the **SID-X-Windows** Actions artifact from `kehitys/sid-x-kellot`. Only main can
+publish releases. For a release, match the tag `sid-x-v<version>` and the exact asset
+`SID-X-v<version>-Windows.zip`. Updaters must select the product explicitly, since
+both products share a repository. Never fall back to the latest Sid build.
+
+1. Close the host and standalone app. Back up your projects and current binaries.
+2. Keep the original **Sid** (`Sid1`) installed. Leave its `Sid.vst3` and `Sid.exe` alone.
+   If upgrading an earlier **Sid X** (`Sdx9`) also called `Sid.vst3`, move only that
+   old experimental bundle outside all scan paths. Check the audio class in
+   `Contents/Resources/moduleinfo.json` if unsure. SID-X uses
+   `ABCDEF019182FAEB53326B3553647839`. Avoid two copies of that class.
+3. Copy the entire `SID-X.vst3` folder into `%CommonProgramFiles%\VST3`.
+   Put `SID-X.exe` in your application folder. Rescan and open a project copy.
+   Check its patch and automation before saving. Hosts that remember a file path
+   may need manual relinking. Keep the backup for rollback.
+4. To retain old standalone settings, before first launch copy
+   `%APPDATA%\Sid X\Sid X.settings` to `%APPDATA%\SID-X\SID-X.settings`
+   if the source exists and the destination does not. Create the folder if needed.
+
 ## Building
 
 ```
-git clone --recursive https://github.com/s2000591/sid
+git clone --recursive --branch kehitys/sid-x-kellot https://github.com/s2000591/sid
+cd sid
 cmake -B build -A x64
 cmake --build build --config Release
 ```

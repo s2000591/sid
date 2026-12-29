@@ -25,42 +25,66 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item -Recurse "build/Sid_artefacts/Release/VST3/Sid.vst3" dist/
-          Copy-Item "build/Sid_artefacts/Release/Standalone/Sid.exe" dist/
-          Copy-Item LICENSE dist/LICENSE.txt
-          Copy-Item README.md dist/
+          $release = 'build/Sid_artefacts/Release'
+          $bundle = "$release/VST3/SID-X.vst3"
+          $exe = "$release/Standalone/SID-X.exe"
+          if (!(Test-Path $exe -PathType Leaf)) { throw 'Missing SID-X.exe' }
+          if (!(Test-Path "$bundle/Contents/x86_64-win/SID-X.vst3" -PathType Leaf)) {
+            throw 'Missing SID-X x64 VST3 binary'
+          }
+
+          # JUCE 8, VST2 replacement off, S2k5/Sdx9. Reject a renamed original Sid.
+          $info = Get-Content "$bundle/Contents/Resources/moduleinfo.json" -Raw | ConvertFrom-Json
+          $audio = @($info.Classes | Where-Object Category -eq 'Audio Module Class')
+          if ($audio.Count -ne 1 -or $audio[0].Name -cne 'SID-X' -or
+              $audio[0].CID -ne 'ABCDEF019182FAEB53326B3553647839') {
+            throw 'Unexpected SID-X VST3 name or class ID'
+          }
+
+          # Stage only this product, even if dist/ also contains a classic Sid build.
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          New-Item -ItemType Directory -Path dist/SID-X | Out-Null
+          Copy-Item -Recurse $bundle dist/SID-X/
+          Copy-Item $exe dist/SID-X/
+          Copy-Item LICENSE dist/SID-X/LICENSE.txt
+          Copy-Item README.md dist/SID-X/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Sid-Windows
-          path: dist/
+          name: SID-X-Windows
+          path: dist/SID-X/
+          if-no-files-found: error
 
-      # Julkaisu: kun CMakeListsin versiolle (esim. 0.2.0) ei vielä ole tagia v0.2.0,
-      # mainin build tekee GitHub-julkaisun zip-tiedostolla ja luo tagin. Uusi julkaisu = nosta versiota.
+      # Only main publishes. Classic Sid owns v* tags.
       - name: Check version
         id: ver
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
           $v = (Select-String -Path CMakeLists.txt -Pattern 'project\(Sid VERSION ([0-9.]+)\)').Matches[0].Groups[1].Value
-          $exists = git ls-remote --tags origin "refs/tags/v$v"
+          if (!$v) { throw 'Missing Sid project version' }
+          $tag = "sid-x-v$v"
+          $exists = git ls-remote --tags --refs origin "refs/tags/$tag"
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot check SID-X release tag' }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "zip=SID-X-v$v-Windows.zip" >> $env:GITHUB_OUTPUT
           "version=$v" >> $env:GITHUB_OUTPUT
           "new=$([string]::IsNullOrEmpty($exists).ToString().ToLower())" >> $env:GITHUB_OUTPUT
 
       - name: Zip for release
         if: steps.ver.outputs.new == 'true'
         shell: pwsh
-        run: Compress-Archive -Path dist/* -DestinationPath "Sid-v${{ steps.ver.outputs.version }}-Windows.zip"
+        run: Compress-Archive -Path dist/SID-X/* -DestinationPath "${{ steps.ver.outputs.zip }}"
 
       - name: Release
         if: steps.ver.outputs.new == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.ver.outputs.version }}
+          tag_name: ${{ steps.ver.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: Sid v${{ steps.ver.outputs.version }}
-          files: Sid-v${{ steps.ver.outputs.version }}-Windows.zip
+          name: SID-X v${{ steps.ver.outputs.version }}
+          files: ${{ steps.ver.outputs.zip }}
+          fail_on_unmatched_files: true
           prerelease: ${{ startsWith(steps.ver.outputs.version, '0.') }}
           generate_release_notes: true
 
@@ -88,6 +112,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.ref != 'refs/heads/kehitys/sid-mouru'
         with:
-          name: Sid-demos
+          name: SID-X-demos
           path: render/
           retention-days: 14

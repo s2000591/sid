@@ -29,9 +29,11 @@ else()
     target_compile_options(residfp PRIVATE -w -O2)
 endif()
 
+# Keep Sid as the target and S2k5/Sdx9 as the VST3 identity across renames.
+set(SD_PRODUCT_NAME "SID-X")
 juce_add_plugin(Sid
     COMPANY_NAME "Attic Workshop"
-    PRODUCT_NAME "Sid"
+    PRODUCT_NAME "${SD_PRODUCT_NAME}"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT FALSE
@@ -40,7 +42,7 @@ juce_add_plugin(Sid
     COPY_PLUGIN_AFTER_BUILD FALSE
     PLUGIN_MANUFACTURER_CODE S2k5
     PLUGIN_CODE Sdx9
-    PLUGIN_NAME "Sid X"
+    PLUGIN_NAME "${SD_PRODUCT_NAME}"
     BUNDLE_ID "fi.atticworkshop.sidx"
     VST3_CATEGORIES Instrument Synth
     FORMATS VST3 Standalone)
@@ -64,6 +66,7 @@ set(SD_SOURCES
 target_sources(Sid PRIVATE ${SD_SOURCES})
 target_include_directories(Sid PRIVATE Source lib/kirjasto/include)
 target_compile_definitions(Sid PUBLIC
+    SD_PRODUCT_NAME="${SD_PRODUCT_NAME}"
     SD_VERSION="${PROJECT_VERSION}"
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
@@ -94,6 +97,7 @@ if(SD_BUILD_TESTS)
     target_sources(RenderTest PRIVATE tests/RenderTest.cpp ${SD_SOURCES})
     target_include_directories(RenderTest PRIVATE Source lib/kirjasto/include)
     target_compile_definitions(RenderTest PRIVATE
+        SD_PRODUCT_NAME="${SD_PRODUCT_NAME}"
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 SD_NO_PLUGIN_ENTRY=1 SD_VERSION="${PROJECT_VERSION}")
     target_link_libraries(RenderTest PRIVATE residfp SidFonts juce::juce_audio_utils juce::juce_dsp
         juce::juce_recommended_config_flags)

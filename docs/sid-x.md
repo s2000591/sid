@@ -1,6 +1,14 @@
 # SID-X 0.12.0 · itsenäinen piirikoe
 
-Pohja on 0.7.0:n näppäimistötracker, commit 69ab3914. Piiri käyttää alkuperäistä reSIDfp:tä ja omaa SidXVoice-laskentaa. SID+ ja sen subi sekä FM-oskillaattori eivät kuulu tähän haaraan. Isäntätahdistus on siirretty erikseen. VST3-tunniste Sdx9 on eri kuin alkuperäisen Sid1. Rakennusputken tuottamat tiedostot ovat edelleen Sid.vst3 ja Sid.exe. Säilytä ne SID-X-alikansiossa, jotta vanha asennus ei korvaudu.
+Pohja on 0.7.0:n näppäimistötracker, commit 69ab3914. Piiri käyttää alkuperäistä reSIDfp:tä ja omaa SidXVoice-laskentaa. SID+ ja sen subi sekä FM-oskillaattori eivät kuulu tähän haaraan. Isäntätahdistus on siirretty erikseen. VST3-tunniste Sdx9 on eri kuin alkuperäisen Sid1.
+
+## Asennus ja päivitys Windowsissa
+
+Hae haaran `kehitys/sid-x-kellot` Actions-paketti `SID-X-Windows`. Vain main-haara julkaisee versionumerolla nimetyn ZIPin. Päivitystyökalun pitää valita juuri SID-X:n tagi ja tiedosto, esimerkiksi `sid-x-v0.12.0` ja `SID-X-v0.12.0-Windows.zip`. Pelkkä repon uusin julkaisu voi kuulua toiselle soittimelle.
+
+Sulje DAW ja erillisohjelma. Varmuuskopioi vanhat projektit ja asennukset. Säilytä alkuperäisen Sidin `Sid.vst3` ja `Sid.exe`. Jos vanha kokeiluversio **Sid X** on asennettu nimellä `Sid.vst3`, tunnista se ensin paketin `Contents/Resources/moduleinfo.json`-tiedoston Audio Module Class -tunnisteesta `ABCDEF019182FAEB53326B3553647839`. Siirrä vain tämä kokeiluversio pois kaikista skannattavista kansioista. Samaa tunnistetta ei kannata jättää kahteen paikkaan.
+
+Kopioi koko `SID-X.vst3`-kansio VST3-hakemistoon ja `SID-X.exe` ohjelmakansioon. [README](../README.md#windows-x64-installation-and-updates) sisältää myös erillisohjelman asetusten siirto-ohjeen. Skannaa pluginit uudelleen ja avaa kopiot vanhoista Sid- ja Sid X -projekteista. Tarkista sointi ja automaatio ennen tallennusta. Jos DAW tallensi polun, osoita sille uusi SID-X-paketti.
 
 ## Soitto
 
