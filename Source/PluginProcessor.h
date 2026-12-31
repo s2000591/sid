@@ -54,12 +54,25 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
+    sd::Pattern getPattern() const;
+    void setPattern (const sd::Pattern&);
+    // 1..256 = loop, 257..512 = chain. Negative stops the tracker.
+    std::atomic<int> songCommand {0}, songCursor {-1}, songPreview {0};
+    std::atomic<int> clockState {0}, clockBpm {0};
+    std::atomic<unsigned> songRevision {0};
+
+    sd::Beat getBeat() const;
+    void setBeat (const sd::Beat&);
+    std::atomic<int> beatCommand { 0 }, previewDrum { -1 }, beatRow { -1 };
+    std::atomic<bool> beatRunning { false };
+    std::array<std::atomic<int>, 3> borrowedKit;
+
     // näyttö (äänisäie kirjoittaa)
     std::array<std::atomic<int>, sd::kMaxVoices> shownNote;
     std::atomic<int> shownVoices { 3 };
     std::array<std::atomic<int>, 16> shownHeld;
     std::atomic<int> shownHeldN { 0 };
-    std::array<std::atomic<int>, 3> shownTable, shownFilter, shownPulse;   // taulukoiden soiva askel, -1 = ei soi
+    std::array<std::atomic<int>, 3> shownTable, shownFilter, shownPulse, shownArp;   // taulukoiden soiva askel, -1 = ei soi
     std::atomic<int> shownDigi { -1 };
 
 private:
@@ -73,10 +86,19 @@ private:
     juce::SpinLock textLock;
     std::array<sd::Table, 3> pendingTable;
     std::array<sd::Chord, 3> pendingChord;
+    std::array<sd::ArpTable, 3> pendingArp;
     std::array<sd::FilterTable, 3> pendingFilter;
     std::array<sd::PulseTable, 3> pendingPulse;
+    double fallbackBeat=0;
+    bool hostMuted=false;
+    sd::Pattern pendingPattern;
+    std::atomic<bool> songDirty {true};
+    void readPattern();
+    sd::Beat pendingBeat;
+    std::atomic<bool> beatDirty { true };
+    void readBeat();
     std::atomic<bool> textsDirty { true };
-    std::array<juce::String, 12> errors;   // soitin × (aalto, sointu, suodin, pulssi)
+    std::array<juce::String, 15> errors;   // 3 instruments, 5 text fields each
     kh::Suodin post[2][2];   // [suodin][kanava]
     int postType[2] { -2, -2 };
     kfx::Perusviive echo;

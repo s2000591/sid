@@ -1,5 +1,9 @@
 # Sid
 
+**0.8.0** adds [host transport sync and SID+](docs/host-plus.md). Match LPB on 6 PATTERN to Renoise and enable HOST SYNC. Use 7 SID+ to add a sub or FM layer per instrument.
+
+**0.7.0** adds a [keyboard pattern editor](docs/pattern.md) for up to nine independent voices on three SID chips, with optional per-chip MS-20 low-pass filters. Try Trio Loiste, 6 PATTERN, DEMO and F5.
+
 A free SID (Commodore 64) synth plugin with **arpeggios you play from the keyboard**, the way C64 music did them:
 hold a chord and the voice cycles through the notes at the 50 Hz screen rate. Only the pitch changes, so there's
 no new attack on every step. That's the sound most SID plugins miss.
@@ -50,9 +54,32 @@ Examples: sweep down `L=1900 -90x6 -25x20 |=380`, wah `LB=400 |+40x18 -40x18`, z
 Half of the classic composers analysed (Tel, Hülsbeck, Follin, Rowlands, Ouwehand, Laxity) move the cutoff almost
 constantly: see `docs/sid-analyysi.md`.
 
+## Tracker (0.6.0)
+
+Choose Trio: Loiste, open **5 TRACKER**, load Katkos and hold a chord.
+The five drum lanes borrow SID voices while the musical tables keep running.
+LOCK LEAD protects the third part. PLAY runs the beat independently of keys.
+Three FX lanes control glide, vibrato, retrigger, pitch drops, fades and upward slides.
+Use ARP or SPLIT. The beat follows host tempo and starts locally.
+[Voice allocation, MIDI notes and demo scores](docs/rytmi.md).
+
+## Instrument Desk (0.5.0)
+
+Choose **Desk: Lyhty**, hold a key on MIDI channel 1, then open **Instrument Desk** in the
+table section. Click a step to edit its text above. Double-click to move or clear the loop.
+Try `|0 7 12x2 -5` in ARP. Each number transposes the current note by that many semitones.
+ARP speed follows frames or host tempo. TABLE sets the frame speed for the other three lanes.
+Clear ARP to return to the original pitch. [Design and listening notes](docs/instrumenttipoyta.md).
+
+## Trio bank (0.4.2)
+
+Try *Trio: Loiste*, *Kide*, *Kajo 2SID* and *Kipina 6581*. Hold chords on MIDI channel 1,
+play bass on channel 2 and melody on channel 3. Kajo follows the order in which you press
+the keys. See [settings and demo scores](docs/triot.md).
+
 ## Pulse table and PWM leads
 
-**Try the last seven presets on MIDI channel 1.** Hold one key for a few seconds. *PWM: Mouru* opens fast
+**Try the seven presets starting with PWM: Mouru on MIDI channel 1.** Hold one key for a few seconds. *PWM: Mouru* opens fast
 and bends into pitch. *Ilves* adds a moving 6581 filter, *Yosumu* takes a slower sweep, and *Kaksoset*
 uses two 8580s. *Vaski*, *Huilu* and *Routa* cover saw, triangle and pulse bass. These use C64 ARP with
 the instrument's arpeggiator off. Echo and added dirt are off too.

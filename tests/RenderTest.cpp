@@ -1,3 +1,5 @@
+#include "HostTest.h"
+#include "PatternTest.h"
 // Offline-renderöinti oikean prosessorin läpi: kaikki esiasetukset + kuunneltavat demot WAViksi
 // ja käyttöliittymän kuvakaappaukset. SD_BUILD_TESTS=ON; ajo: RenderTest [kansio] (Linuxilla xvfb-run)
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -17,6 +19,12 @@ const double SR = 48000.0;
 const int BLOCK = 256;
 int failures = 0;
 void check (bool ok, const String& what) { if (! ok) { ++failures; std::printf ("FAIL: %s\n", what.toRawUTF8()); } }
+
+struct TestHost final : AudioPlayHead
+{
+    PositionInfo info;
+    juce::Optional<PositionInfo> getPosition() const override { return info; }
+};
 
 struct Ev { double t; int ch, note; bool on; };
 
@@ -324,6 +332,11 @@ int main (int argc, char** argv)
         leadtest::run();
         return 0;
     }
+    leadtest::beatTest();
+    testPattern();
+    testHost();
+    leadtest::desk();
+    leadtest::state();
     const File dir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getCurrentWorkingDirectory().getChildFile ("render");
     dir.createDirectory();
 
@@ -582,6 +595,119 @@ int main (int argc, char** argv)
             FileOutputStream fo (f);
             PNGImageFormat().writeImageToStream (img, fo);
         }
+        p.setCurrentProgram (presetIndex ("Desk: Lyhty"));
+        render (p, { { 0.0, 1, 50, true } }, 0.40);
+        check (p.shownArp[0].load() == 2, "Lyhty step after 400 ms at 120 BPM");
+        ed.selectInstr (0);
+        ed.pollNow();
+        bool foundDesk = false;
+        for (auto* panel : ed.getChildren())
+            if (panel->isVisible() && dynamic_cast<InstrPanel*> (panel))
+                for (auto* child : panel->getChildren())
+                    if (auto* desk = dynamic_cast<InstrumentDesk*> (child))
+                    {
+                        desk->setVisible (true);
+                        desk->refresh();
+                        desk->poll();
+                        foundDesk = desk->getWidth() > 750 && desk->getHeight() > 500;
+                    }
+        check (foundDesk, "instrument desk layout");
+        const auto shot = ed.createComponentSnapshot (ed.getLocalBounds(), true, 1.0f);
+        const auto target = dir.getChildFile ("ui_c64_desk.png");
+        target.deleteFile();
+        FileOutputStream stream (target);
+        check (PNGImageFormat().writeImageToStream (shot, stream), "desk snapshot");
+        p.setBeat (sd::Beat::example (1));
+        render (p, { { 0.0, 1, 50, true }, { 0.0, 2, 38, true }, { 0.0, 3, 74, true } }, .52);
+        ed.selectInstr (4);
+        ed.pollNow();
+        const auto beatShot = ed.createComponentSnapshot (ed.getLocalBounds(), true, 1.0f);
+        const auto beatFile = dir.getChildFile ("ui_tracker.png");
+        beatFile.deleteFile();
+        FileOutputStream beatStream (beatFile);
+        check (PNGImageFormat().writeImageToStream (beatShot, beatStream), "tracker snapshot");
+        p.setPattern(sd::Pattern::example());
+        ed.selectInstr(5);
+        ed.pollNow();
+        const auto patternShot=ed.createComponentSnapshot(ed.getLocalBounds(),true,1.0f);
+        const auto file=dir.getChildFile("ui_pattern.png");
+        file.deleteFile();
+        FileOutputStream patternStream(file);
+        check(PNGImageFormat().writeImageToStream(patternShot,patternStream),"pattern snapshot");
+        bool testedKeys=false;
+        for(auto* child:ed.getChildren())
+            if(auto* panel=dynamic_cast<PatternPanel*>(child))
+            {
+                auto key=[&](int code,int mod=0)
+                {
+                    check(panel->keyPressed(KeyPress(code,ModifierKeys(mod),0)), "pattern key handled");
+                };
+                key('Z'); key('Q');
+                key(KeyPress::homeKey);
+                key(KeyPress::downKey,ModifierKeys::shiftModifier);
+                key('C',ModifierKeys::ctrlModifier);
+                key(KeyPress::rightKey);
+                key('V',ModifierKeys::ctrlModifier);
+                auto state=p.getPattern();
+                check(state.data[0][1][1].note==48 && state.data[0][2][1].note==60,"two row clipboard");
+                key('Z',ModifierKeys::ctrlModifier);
+                check(p.getPattern().data[0][1][1].note==0,"undo paste");
+                key('Y',ModifierKeys::ctrlModifier);
+                check(p.getPattern().encode()==state.encode(),"redo paste");
+                key(KeyPress::F7Key);
+                check(p.songCommand.load()==2,"play from cursor");
+                key(KeyPress::F8Key);
+                check(p.songCommand.load()==-1,"stop pattern");
+                MemoryBlock saved;
+                p.getStateInformation(saved);
+                p.setPattern({});
+                p.setStateInformation(saved.getData(),int(saved.getSize()));
+                check(p.getPattern().encode()==state.encode(),"pattern state round trip");
+                testedKeys=true;
+            }
+        check(testedKeys,"pattern panel");
+        TestHost host;
+        p.setPlayHead(&host);
+        host.info.setBpm(142.);
+        host.info.setIsPlaying(true);
+        host.info.setPpqPosition(9.25);
+        p.setPattern(sd::Pattern::example());
+        setParam(p,"hostsync",1);
+        setParam(p,"hostlpb",4);
+        setParam(p,"plus",1);
+        setParam(p,"i2_sub",.78f);
+        setParam(p,"i2_subshape",1);
+        setParam(p,"i3_fm",.57f);
+        setParam(p,"i3_fmindex",.72f);
+        setParam(p,"i3_fmratio",4);
+        setParam(p,"i1_fm",.22f);
+        AudioBuffer<float> tmp(2,256);
+        MidiBuffer midi;
+        auto tick=[&] { p.processBlock(tmp,midi); };
+        tick();
+        check(p.songCursor==69 && p.clockState==4,"host start at second page");
+        host.info.setPpqPosition(2.5);
+        tick();
+        check(p.songCursor==10,"backward loop");
+        for(int tab:{5,6})
+        {
+            ed.selectInstr(tab); ed.pollNow();
+            auto picture=ed.createComponentSnapshot(ed.getLocalBounds(),true,1.f);
+            auto png=dir.getChildFile(tab==5?"ui_host.png":"ui_plus.png");
+            png.deleteFile();
+            FileOutputStream output(png);
+            check(PNGImageFormat().writeImageToStream(picture,output),"host and oscillator snapshots");
+        }
+        host.info.setIsPlaying(false);
+        tick();
+        check(p.songCursor==-1 && p.clockState==2,"host stop");
+        host.info=AudioPlayHead::PositionInfo{};
+        host.info.setIsPlaying(true);
+        tick();
+        check(p.clockState==5 && p.songCursor==0,"tempo-only fallback");
+        p.setPlayHead(nullptr);
+        tick();
+        check(p.songCursor==-1,"host detached");
         sd::ui::setTheme (orig);
     }
 

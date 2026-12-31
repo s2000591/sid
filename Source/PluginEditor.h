@@ -6,6 +6,8 @@
 #include "ui/Tooltip.h"
 #include "ui/Area.h"
 #include "TablePanels.h"
+#include "PatternPanel.h"
+#include "PlusPanel.h"
 
 // Ulkoasu Vinegarista (Pumin teemamoottori ja vektorinupit). Komponentin "area" valitsee väriteemoissa korostusvärin.
 class SidLook : public juce::LookAndFeel_V4
@@ -73,6 +75,8 @@ private:
     juce::Label chordLabel, tableHelp, tableError, chordError, ftableLabel, ftableHelp, ftableError;
     std::vector<std::unique_ptr<juce::TextButton>> examples, fexamples;
     StepStrip waveSteps, filterSteps, pulseSteps;
+    juce::TextButton openDesk { "INSTRUMENT DESK" };
+    InstrumentDesk desk;
     juce::String shownWave { "?" }, shownFilter { "?" }, shownPulse { "?" };
     juce::Label ptableLabel, ptableHelp, ptableError;
     juce::TextEditor ptableEdit;
@@ -109,6 +113,22 @@ public:
     void applyTheme();
     void selectInstr (int i);
     void pollNow() { timerCallback(); }
+    bool keyPressed(const juce::KeyPress& k) override
+    {
+        if(k.getKeyCode()==juce::KeyPress::F2Key)
+        {
+            selectInstr(5);
+            patterns->grabKeyboardFocus();
+            return true;
+        }
+        if(k.getKeyCode()==juce::KeyPress::F8Key)
+        {
+            proc.songPreview=0;
+            proc.songCommand=-1;
+            return true;
+        }
+        return false;
+    }
 
 private:
     void timerCallback() override;
@@ -129,7 +149,10 @@ private:
     std::vector<std::unique_ptr<Stepper>> steppers;
     std::unique_ptr<InstrPanel> panels[3];
     std::unique_ptr<DigiPanel> digiPanel;
-    juce::TextButton tabs[4];
+    std::unique_ptr<BeatPanel> beats;
+    std::unique_ptr<PatternPanel> patterns;
+    std::unique_ptr<PlusPanel> plusPanel;
+    juce::TextButton tabs[7];
     int current = 0;
     juce::GroupComponent gChip, gPostA, gPostB, gEcho, gOut, gPlay, gDirt, gStereo;
     sd::ui::NewBadge nDigi, nStereo, nSplit, nChipOut;

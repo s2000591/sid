@@ -64,6 +64,7 @@ public:
 
     /// Sid: restart the envelope rate counter of voice v (0-2)
     void restartRate(int v);
+    int voiceEnvelope(int v) const;
 
     /**
      * Set combined waveforms strength.

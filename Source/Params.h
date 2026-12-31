@@ -158,6 +158,18 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         b (ip (i, "vibtri"), n + "Register vibrato", false);
         b (ip (i, "pwmirror"), n + "Mirror pulse on second SID", false);
     }
+    b ("hostsync","Pattern host sync",false);
+    in ("hostlpb","Pattern lines per beat",1,32,4);
+    b ("plus","SID+ enabled",false);
+    for(int i=0;i<3;++i)
+    {
+        const String n="I"+String(i+1)+" ";
+        f(ip(i,"sub"),n+"Sub",0,1,0,0,1,pct);
+        c(ip(i,"subshape"),n+"Sub shape",{"Sine","Triangle"},0);
+        f(ip(i,"fm"),n+"FM mix",0,1,0,0,1,pct);
+        f(ip(i,"fmindex"),n+"FM depth",0,1,.35f,0,1,pct);
+        c(ip(i,"fmratio"),n+"FM ratio",{"0.5","1","2","3","3.5","5","7.01"},2);
+    }
     return { p.begin(), p.end() };
 }
 
@@ -167,10 +179,10 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     X(vol) X(curve) X(split) X(bend) X(fa_type) X(fa_cut) X(fa_res) X(fa_drive) X(fa_char) X(fb_type) X(fb_cut) X(fb_res) \
     X(fb_drive) X(fb_char) X(dirt_grit) X(dirt_hum) X(dirt_noise) X(dirt_tone) X(dirt_crush) X(dly_time) X(dly_fb) X(dly_mix) \
     X(dly_spread) X(gain) X(stereo) X(width) X(detune) X(digi_src) X(digi_mode) X(digi_rate) X(digi_level) X(digi_slot) \
-    X(digi_gate) X(digi_boost)
+    X(digi_gate) X(digi_boost) X(plus) X(hostsync) X(hostlpb)
 #define SD_INSTR_PARAMS(X) X(tri) X(saw) X(pul) X(noi) X(ring) X(sync) X(filt) X(a) X(d) X(s) X(r) X(pw) X(pwsweep) X(pwmin) \
     X(pwmax) X(pwmode) X(arp) X(arpspeed) X(arpdir) X(arpoct) X(tblspeed) X(oct) X(fine) X(glide) X(legato) X(hr) X(hrtest) \
-    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel) X(pwnote) X(scoop) X(vibtri) X(pwmirror)
+    X(vibdepth) X(vibrate) X(vibdelay) X(sweep) X(fenv) X(fenvtime) X(vel) X(pwnote) X(scoop) X(vibtri) X(pwmirror) X(sub) X(subshape) X(fm) X(fmindex) X(fmratio)
 
 struct Reader
 {
@@ -200,7 +212,7 @@ struct Reader
 
     Global global() const
     {
-        Global o;
+        Global o; o.plusOn=g.plus.b();
         o.mode = g.mode.i(); o.chips = g.chips.i(); o.model = g.model.i(); o.ntsc = g.video.i();
         o.quality = g.quality.i(); o.combined = g.combined.i();
         o.cutoff = g.cutoff; o.reso = g.reso.i(); o.lp = g.flp.b(); o.bp = g.fbp.b(); o.hp = g.fhp.b();
@@ -222,6 +234,7 @@ struct Reader
         in.oct = q.oct.i(); in.fine = q.fine; in.glideMs = q.glide;
         in.legato = q.legato.b(); in.hardRestart = q.hr.b(); in.testBit = q.hrtest.b();
         in.vibDepth = q.vibdepth; in.vibRate = q.vibrate; in.vibDelayMs = q.vibdelay;
+        in.plus={q.sub,q.fm,q.fmindex,q.subshape.i(),q.fmratio.i()};
         in.registerVib = q.vibtri.b(); in.mirrorPulse = q.pwmirror.b();
         in.sweep = q.sweep; in.fEnv = q.fenv; in.fEnvMs = q.fenvtime; in.velDest = q.vel.i();
     }

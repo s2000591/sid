@@ -208,7 +208,7 @@ static void placeChoice (InstrPanel::Choice& c, Rectangle<int> r)
 }
 
 // ===============================================================================================================
-InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
+InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index), desk (p, index)
 {
     for (auto* gr : { &gWave, &gEnv, &gPulse, &gPitch, &gArp, &gVib, &gTable }) addAndMakeVisible (*gr);
     gWave.setText ("WAVEFORM"); gEnv.setText ("ENVELOPE (ADSR 0-15)"); gPulse.setText ("PULSE WIDTH");
@@ -252,7 +252,7 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
                             "Takes the Glide time, or a quarter of a second when Glide is 0.");
 
     choice ("arp", "Mode", "Held notes = every held key is arpeggiated (play a chord). Chord = one key plays the chord below "
-                           "(write intervals like 0 4 7 or tracker style J47). Off = plain mono / poly. "
+                           "(write intervals like 0 4 7 or tracker style J47). Off = play a single base pitch per voice. The Desk ARP lane can still transpose it. "
                            "The arpeggio only changes pitch: no new attack, exactly like on the C64.");
     choice ("arpspeed", "Speed", "Frames = steps at the C64's 50 Hz screen rate (1 frame = the classic fast arp). "
                                  "Note values follow the host tempo.");
@@ -404,6 +404,10 @@ InstrPanel::InstrPanel (SidProcessor& p, int index) : proc (p), idx (index)
 
     for (auto* c : std::initializer_list<Component*> { &chordEdit, &tableEdit }) c->getProperties().set ("area", 4);
     ftableEdit.getProperties().set ("area", 1);
+    addAndMakeVisible (openDesk);
+    addChildComponent (desk);
+    openDesk.onClick = [this] { desk.refresh(); desk.setVisible (true); desk.toFront (false); };
+    desk.close.onClick = [this] { desk.setVisible (false); refreshTexts(); refreshEnablement(); };
     refreshTexts();
 }
 
@@ -443,6 +447,7 @@ InstrPanel::Choice& InstrPanel::choice (const char* name, const String& label, c
 
 void InstrPanel::refreshTexts()
 {
+    desk.refresh();
     const auto t = proc.getText (idx, true), c = proc.getText (idx, false), ftx = proc.getTextK (idx, 2);
     if (! ftableEdit.hasKeyboardFocus (true) && ftableEdit.getText() != ftx) ftableEdit.setText (ftx, false);
     if (t != shownWave) { shownWave = t; waveSteps.setWave (t); }
@@ -471,6 +476,7 @@ void InstrPanel::refreshTexts()
 
 void InstrPanel::pollSteps()
 {
+    desk.poll();
     waveSteps.setPlaying (proc.shownTable[(size_t) idx].load());
     filterSteps.setPlaying (proc.shownFilter[(size_t) idx].load());
     pulseSteps.setPlaying (proc.shownPulse[(size_t) idx].load());
@@ -481,7 +487,8 @@ void InstrPanel::refreshEnablement()
     const int arp = roundToInt (proc.apvts.getRawParameterValue (sd::ip (idx, "arp"))->load());
     chordEdit.setEnabled (arp == sd::aChord);
     chordEdit.setAlpha (arp == sd::aChord ? 1.0f : 0.45f);
-    for (const char* n : { "arpspeed", "arpdir", "arpoct" }) if (auto* c = byName[n]) c->setEnabled (arp != sd::aOff);
+    byName["arpspeed"]->setEnabled (arp != sd::aOff || proc.getTextK (idx, 4).isNotEmpty());
+    for (const char* n : { "arpdir", "arpoct" }) if (auto* c = byName[n]) c->setEnabled (arp != sd::aOff);
     const int pwm = roundToInt (proc.apvts.getRawParameterValue (sd::ip (idx, "pwmode"))->load());
     for (const char* n : { "pwsweep", "pwmin", "pwmax" }) if (auto* c = byName[n]) c->setEnabled (pwm != sd::pwOff);
 }
@@ -585,6 +592,8 @@ void InstrPanel::resized()
 
     // rivi 4: taulukko
     gTable.setBounds (r);
+    openDesk.setBounds (r.getRight() - 208, r.getY(), 192, 22);
+    desk.setBounds (getLocalBounds());
     {
         auto in = r.reduced (16, 0).withTrimmedTop (24).withTrimmedBottom (8);
         auto right = in.removeFromRight (kKnob + 4);
@@ -728,6 +737,21 @@ SidEditor::SidEditor (SidProcessor& p) : AudioProcessorEditor (p), proc (p)
     tabs[3].onClick = [this] { selectInstr (3); };
     setArea (tabs[3], 3);
     addAndMakeVisible (tabs[3]);
+    beats = std::make_unique<BeatPanel> (proc);
+    addChildComponent (*beats);
+    tabs[4].setButtonText ("5  TRACKER");
+    tabs[4].onClick = [this] { selectInstr (4); };
+    addAndMakeVisible (tabs[4]);
+    patterns = std::make_unique<PatternPanel>(proc);
+    addChildComponent(*patterns);
+    tabs[5].setButtonText("6  PATTERN");
+    tabs[5].onClick=[this] { selectInstr(5); patterns->grabKeyboardFocus(); };
+    addAndMakeVisible(tabs[5]);
+    plusPanel=std::make_unique<PlusPanel>(proc);
+    addChildComponent(*plusPanel);
+    tabs[6].setButtonText("7  SID+");
+    tabs[6].onClick=[this] { selectInstr(6); };
+    addAndMakeVisible(tabs[6]);
     for (auto* gr : { &gChip, &gPostA, &gPostB, &gEcho, &gOut, &gPlay, &gDirt, &gStereo }) addAndMakeVisible (*gr);
     gStereo.setText ("2SID STEREO");
     setArea (gStereo, 3);
@@ -878,9 +902,12 @@ void SidEditor::placeWithSteppers (ComboBox& box, Rectangle<int> r)
 
 void SidEditor::selectInstr (int i)
 {
-    current = jlimit (0, 3, i);
+    current = jlimit (0, 6, i);
+    plusPanel->setVisible(current==6);
+    patterns->setVisible(current == 5);
+    beats->setVisible (current == 4);
     digiPanel->setVisible (current == 3);
-    for (int k = 0; k < 4; ++k)
+    for (int k = 0; k < 7; ++k)
     {
         if (k < 3) panels[k]->setVisible (k == current);
         tabs[k].setToggleState (k == current, dontSendNotification);
@@ -891,14 +918,14 @@ void SidEditor::selectInstr (int i)
 void SidEditor::updateTabNames()
 {
     const int mode = roundToInt (proc.apvts.getRawParameterValue ("mode")->load());
-    static const char* arpNames[] = { "1 \xc2\xb7 MAIN / ARP", "2 \xc2\xb7 BASS (ch 2)", "3 \xc2\xb7 LEAD (ch 3)" };
-    static const char* splitNames[] = { "1 \xc2\xb7 UPPER / ARP", "2 \xc2\xb7 LOWER / BASS", "3 \xc2\xb7 LEAD (ch 3)" };
+    static const char* arpNames[] = { "1 MAIN / ARP", "2 BASS", "3 LEAD" };
+    static const char* splitNames[] = { "1 \xc2\xb7 UPPER / ARP", "2 \xc2\xb7 LOWER / BASS", "3 LEAD" };
     static const char* polyNames[] = { "1 \xc2\xb7 POLY", "2 \xc2\xb7 (unused in POLY)", "3 \xc2\xb7 (unused in POLY)" };
     for (int k = 0; k < 3; ++k)
         tabs[k].setButtonText (String::fromUTF8 (mode == sd::mPoly ? polyNames[k] : mode == sd::mSplit ? splitNames[k] : arpNames[k]));
     if (auto* c = byId["chips"]) c->setEnabled (mode == sd::mPoly);
     if (auto* c = byId["split"]) c->setEnabled (mode == sd::mSplit);
-    tabs[3].setButtonText (String::fromUTF8 (proc.apvts.getRawParameterValue ("digi_src")->load() > 0.5f ? "4 \xc2\xb7 DIGI (ch 4)" : "4 \xc2\xb7 DIGI (off)"));
+    tabs[3].setButtonText (String::fromUTF8 (proc.apvts.getRawParameterValue ("digi_src")->load() > 0.5f ? "4 DIGI" : "4 DIGI"));
     const bool st = proc.apvts.getRawParameterValue ("stereo")->load() > 0.5f;
     if (auto* c = byId["width"]) c->setEnabled (st);
     if (auto* c = byId["detune"]) c->setEnabled (st && mode != sd::mPoly);
@@ -1029,11 +1056,14 @@ void SidEditor::resized()
     knobRow (a.reduced (14, 0).withTrimmedTop (22), { "gain" }, 0);
     // vasen: välilehdet ja soitinpaneeli
     auto tabRow = r.removeFromTop (34);
-    const int tw = (tabRow.getWidth() - 18) / 4;
-    for (int k = 0; k < 4; ++k) tabs[k].setBounds (tabRow.getX() + k * (tw + 6), tabRow.getY(), tw, 30);
+    const int tw = (tabRow.getWidth() - 36) / 7;
+    for (int k = 0; k < 7; ++k) tabs[k].setBounds (tabRow.getX() + k * (tw + 6), tabRow.getY(), tw, 30);
     r.removeFromTop (4);
     for (auto& pn : panels) pn->setBounds (r);
     digiPanel->setBounds (r);
+    beats->setBounds (r);
+    patterns->setBounds(r);
+    plusPanel->setBounds(r);
     nDigi.at (tabs[3].getRight() - 33, tabs[3].getY() + 2);
 }
 
@@ -1045,22 +1075,24 @@ void SidEditor::timerCallback()
         presetBox.setSelectedItemIndex (lastProgram, dontSendNotification);
     }
     std::array<String, 6> texts;
-    for (int i = 0; i < 3; ++i) { texts[(size_t) i * 2] = proc.getText (i, true) + proc.textError (i, true) + proc.getTextK (i, 2) + proc.textErrorK (i, 2); texts[(size_t) i * 2 + 1] = proc.getText (i, false) + proc.textError (i, false); }
+    for (int i = 0; i < 3; ++i) { texts[(size_t) i * 2] = proc.getText (i, true) + proc.textError (i, true) + proc.getTextK (i, 2) + proc.textErrorK (i, 2); texts[(size_t) i * 2 + 1] = proc.getText (i, false) + proc.textError (i, false) + "\n" + proc.getTextK (i, 3) + "\n" + proc.getTextK (i, 4); }
     if (texts != lastTexts) { lastTexts = texts; for (auto& pn : panels) pn->refreshTexts(); }
     updateTabNames();
     if (current < 3) panels[current]->pollSteps();
-    else digiPanel->poll();
+    else if (current == 3) digiPanel->poll();
+    else if (current == 4) beats->poll();
+    else if(current==5) patterns->poll();
 
     // tila: soivat äänet ja pohjassa olevat nuotit
     const int mode = roundToInt (proc.apvts.getRawParameterValue ("mode")->load());
-    String s = mode == sd::mPoly ? "VOICES " : "V1/V2/V3 ";
+    String s = proc.songCursor.load() >= 0 ? "PATTERN " : mode == sd::mPoly ? "VOICES " : "V1/V2/V3 ";
     const int nv = proc.shownVoices.load();
     for (int v = 0; v < nv; ++v)
     {
         const int n = proc.shownNote[(size_t) v].load();
         s << (v > 0 ? " " : "") << (n >= 0 ? sd::noteName (n).paddedRight (' ', 3) : String ("---"));
     }
-    if (mode != sd::mPoly)
+    if (mode != sd::mPoly && proc.songCursor.load() < 0)
     {
         s << String::fromUTF8 ("   \xc2\xb7   HELD ");
         const int hn = proc.shownHeldN.load();

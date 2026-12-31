@@ -4,7 +4,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <vector>
 #include <utility>
-#include "LeadBank.h"
+#include "DeskBank.h"
 
 namespace sd
 {
@@ -16,6 +16,7 @@ struct Preset
     const char* chord[3];
     const char* ftable[3] = { "", "", "" };   // suodintaulukot (valinnainen)
     const char* ptable[3] = { "", "", "" };   // pulssitaulukot (valinnainen)
+    const char* atable[3] = { "", "", "" };
 };
 
 // i1_… = soitin 1 (ARP-tilassa pääkanava ja arpeggio), i2_… = soitin 2 (basso), i3_… = soitin 3 (lead)
@@ -253,6 +254,55 @@ inline const std::vector<Preset>& presets()
                 { "dirt_grit", 0 }, { "dirt_hum", 0 }, { "dirt_noise", 0 }, { "dirt_tone", 20000 } },
               { patch.wave, "", "" }, { "", "", "" }, { patch.filter, "", "" }, { patch.pulse, "", "" } });
         }
+        // Keep existing program indices. Each trio uses the same settings as the offline player.
+        const auto firstTrio = v.size();
+        for (const auto& t : trioBank())
+        {
+            const auto& g = t.global;
+            Preset pr { t.name, { { "mode", 1 }, { "model", (float) g.model }, { "cutoff", (float) g.cutoff },
+                { "reso", (float) g.reso }, { "stereo", (float) g.stereo }, { "detune", (float) g.detune },
+                { "width", (float) g.width }, { "dirt_grit", 0 }, { "dirt_hum", 0 }, { "dirt_noise", 0 },
+                { "dirt_tone", 20000 } }, { "", "", t.leadWave }, { "", "", "" },
+                { "", "", t.leadFilter }, { "", "", t.leadPulse } };
+            const auto& arp = t.parts[0];
+            const auto& bass = t.parts[1];
+            const auto& lead = t.parts[2];
+            pr.values.insert (pr.values.end(), {
+                { "i1_pul", float(arp.wave == wPulse) }, { "i1_tri", float(arp.wave == wTri) },
+                { "i1_saw", float(arp.wave == wSaw) }, { "i1_arpspeed", float(arp.arpSpeed) },
+                { "i1_arpdir", float(arp.arpDir) }, { "i1_arpoct", float(arp.arpOct) },
+                { "i1_pw", float(arp.pw) }, { "i1_pwmin", float(arp.pwMin) }, { "i1_pwmax", float(arp.pwMax) },
+                { "i1_pwmode", float(arp.pwMode) }, { "i1_pwsweep", float(arp.pwSweep) }, { "i1_pwnote", 1 },
+                { "i1_a", float(arp.a) }, { "i1_d", float(arp.d) }, { "i1_s", float(arp.s) }, { "i1_r", float(arp.r) },
+                { "i2_legato", 0 }, { "i2_pw", float(bass.pw) }, { "i2_filt", float(bass.filter) },
+                { "i2_d", float(bass.d) }, { "i2_s", float(bass.s) }, { "i2_r", float(bass.r) },
+                { "i3_pul", float(lead.wave == wPulse) }, { "i3_tri", float(lead.wave == wTri) },
+                { "i3_saw", float(lead.wave == wSaw) }, { "i3_filt", float(lead.filter) },
+                { "i3_a", float(lead.a) }, { "i3_d", float(lead.d) }, { "i3_s", float(lead.s) }, { "i3_r", float(lead.r) },
+                { "i3_pw", float(lead.pw) }, { "i3_pwmin", float(lead.pwMin) }, { "i3_pwmax", float(lead.pwMax) },
+                { "i3_pwmode", float(lead.pwMode) }, { "i3_pwsweep", float(lead.pwSweep) },
+                { "i3_scoop", float(lead.scoop) }, { "i3_glide", float(lead.glideMs) },
+                { "i3_vibdepth", float(lead.vibDepth) }, { "i3_vibrate", float(lead.vibRate) },
+                { "i3_vibdelay", float(lead.vibDelayMs) }, { "i3_vibtri", float(lead.registerVib) },
+                { "i3_pwmirror", float(lead.mirrorPulse) } });
+            v.push_back (std::move (pr));
+        }
+        for (const auto& d : deskBank)
+        {
+            auto pr = v[firstTrio + (size_t) d.trio];
+            pr.name = d.name;
+            pr.table[0] = d.wave; pr.ptable[0] = d.pulse;
+            pr.atable[0] = d.arp; pr.ftable[0] = d.filter;
+            for (auto& pair : pr.values)
+            {
+                if (std::string (pair.first) == "i1_arpspeed") pair.second = (float) d.speed;
+                if (std::string (pair.first) == "i1_s") pair.second = 8;
+                if (std::string (pair.first) == "i1_pwnote") pair.second = 0;
+                if (std::string (pair.first) == "i2_filt") pair.second = 0;
+            }
+            pr.values.insert (pr.values.end(), { { "i1_arp", 0 }, { "i1_filt", 1 } });
+            v.push_back (std::move (pr));
+        }
         return v;
     }();
     return p;
@@ -264,7 +314,7 @@ inline void applyPreset (juce::AudioProcessorValueTreeState& s, int index)
     const auto& pr = all[(size_t) juce::jlimit (0, (int) all.size() - 1, index)];
     for (auto* p : s.processor.getParameters())
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
-            if (rp->paramID != "gain")
+            if (rp->paramID != "gain" && rp->paramID != "hostsync" && rp->paramID != "hostlpb")
                 rp->setValueNotifyingHost (rp->getDefaultValue());
     for (const auto& [id, val] : pr.values)
         if (auto* rp = s.getParameter (id))
@@ -274,6 +324,7 @@ inline void applyPreset (juce::AudioProcessorValueTreeState& s, int index)
         s.state.setProperty ("i" + juce::String (i + 1) + "_table", juce::String (pr.table[i]), nullptr);
         s.state.setProperty ("i" + juce::String (i + 1) + "_chord", juce::String (pr.chord[i][0] ? pr.chord[i] : "0 4 7"), nullptr);
         s.state.setProperty ("i" + juce::String (i + 1) + "_ftable", juce::String (pr.ftable[i]), nullptr);
+        s.state.setProperty ("i" + juce::String (i + 1) + "_atable", juce::String (pr.atable[i]), nullptr);
         s.state.setProperty ("i" + juce::String (i + 1) + "_ptable", juce::String (pr.ptable[i]), nullptr);
     }
 }

@@ -93,8 +93,132 @@ inline void vibrato (bool ntsc, bool triangle)
     e.noteOff (1, 69);
 }
 
+inline void desk()
+{
+    std::string error;
+    for (const char* bad : { "0 |", "7x", "2x0", "-49", "0 +7 | 4 | 5", "++7", "12x256", "0+5" })
+    {
+        const auto invalid = sd::parseArpTable (bad, error);
+        check (! error.empty() && invalid.count == 0, "arp syntax");
+    }
+    std::string full;
+    for (int i = 0; i < 64; ++i) full += "0 ";
+    check (sd::parseArpTable (full, error).count == 64, "full arp table");
+    check (sd::parseArpTable (full + "0", error).count == 0 && ! error.empty(), "arp overflow");
+    sd::Engine e;
+    e.prepare (48000);
+    sd::Instr in;
+    in.arpMode = sd::aOff; in.arpSpeed = 8; in.hardRestart = false;
+    in.atable = sd::parseArpTable ("0 |+12x2 -5", error);
+    check (error.empty() && in.atable.loop == 1, "arp loop");
+    e.setInstr (0, in);
+    e.noteOn (1, 60, .85f);
+    auto render = [&] (int samples)
+    {
+        float l[240], r[240];
+        for (int pos = 0; pos < samples; pos += 240)
+            e.process (l, r, std::min (240, samples - pos), 120);
+    };
+    render (240);
+    const int base = e.freqRegister (0);
+    check (base > 0 && e.arpTablePos (0) == 0, "arp start");
+    for (int pos : { 1, 1, 2, 1, 1, 2 })
+    {
+        render (6000);
+        check (e.arpTablePos (0) == pos && e.voiceGate (0), "arp cursor and continuous gate");
+        check (std::abs (e.freqRegister (0) - base * std::exp2 ((pos == 1 ? 12 : -5) / 12.0)) < 2, "arp frequency");
+    }
+    in.atable = sd::parseArpTable ("7", error);
+    e.setInstr (0, in); render (240);
+    check (e.arpTablePos (0) == 0 && e.lastNote (0) == 67, "live shortening");
+    in.table = sd::parseTable ("P=60");
+    e.setInstr (0, in); render (240);
+    check (e.freqRegister (0) == base, "absolute pitch wins");
+    in.atable = {}; in.table = {};
+    e.setInstr (0, in); render (240);
+    check (e.arpTablePos (0) == -1 && e.freqRegister (0) == base, "empty arp bypass");
+}
+
+inline void beatTest()
+{
+    using B = sd::Beat;
+    auto b = B::example (1);
+    check (B::decode (b.encode()).encode() == b.encode() && ! B::decode ("bad").enabled, "beat state");
+    b.cells = {};
+    auto engine = std::make_unique<sd::Engine>();
+    auto& e = *engine;
+    e.prepare (48000);
+    e.setBeat (b);
+    sd::Instr arp;
+    arp.arpSpeed = 0;
+    e.setInstr (0, arp);
+    auto play = [&] (int n)
+    {
+        float l[128], r[128];
+        double power = 0;
+        while (n > 0)
+        {
+            int m = std::min (128,n);
+            e.process (l,r,m,120);
+            for (int j = 0; j < m; ++j) power += l[j]*l[j];
+            n -= m;
+        }
+        check (std::isfinite (power), "beat finite");
+        return power;
+    };
+    e.noteOn (1, 60, .8f); e.noteOn (1, 67, .8f);
+    e.noteOn (2, 45, .8f); e.noteOn (3, 72, .8f);
+    play (480);
+    const int bass = e.freqRegister (1), lead = e.freqRegister (2);
+    e.noteOn (10, 36, 1); e.noteOn (10, 38, 1); e.noteOn (10, 45, 1);
+    play (480);
+    check (e.borrowedKit (1) == B::kick && e.borrowedKit (0) == B::snare &&
+           e.borrowedKit (2) < 0 && e.freqRegister (2) == lead, "lead protected");
+    play (2400);
+    check (e.lastNote (0) == 67 && e.borrowedKit (0) == B::snare, "arp advances under snare");
+    play (1200);
+    check (e.borrowedKit (1) == -1 && e.freqRegister (1) == bass && e.voiceGate (1), "bass returns");
+    e.noteOn (10, 36, 1);
+    play (480); e.noteOff (2,45); play (4000);
+    check (! e.voiceGate (1) && e.borrowedKit (1) < 0, "key released during loan");
+    e.allNotesOff (true);
+    b.protect = false;
+    e.setBeat (b);
+    for (int k : {36,38,45}) e.noteOn (10,k,1);
+    check (e.borrowedKit (2) == B::tom, "third voice available");
+    e.allNotesOff (true);
+    for (int k : {36,38,42,46,45})
+    {
+        e.noteOn (10,k,1);
+        check (play (6000) > .001, "drum energy");
+        e.noteOff (10,k);
+    }
+    b.length = 2; b.swing = 25;
+    b.cells[7][0] = B::drop;
+    e.setBeat (b);
+    e.noteOn (3,72,1);
+    play (7400);
+    check (e.beatPosition() == 0 && e.freqRegister (2) < lead*.6, "pitch drop and swing");
+    play (200);
+    check (e.beatPosition() == 1 && e.freqRegister (2) == lead, "effect reset");
+    play (4500);
+    check (e.beatPosition() == 0, "swing pair preserves tempo");
+    e.runBeat (true); play (64); e.runBeat (false); play (100);
+    check (e.beatPosition() == -1, "stop while key held");
+    e.noteOff (3,72); e.noteOn (3,72,1); play (128);
+    check (e.beatPosition() == 0, "fresh key restarts");
+    e.allNotesOff (true);
+    play (100);
+    check (e.beatPosition() == -1 && e.borrowedKit (0) == -1, "beat panic");
+    b.enabled = false; e.setBeat (b);
+    e.noteOn (10,36,1); play (256);
+    check (e.borrowedKit (1) < 0 && e.voiceGate (0), "legacy channel ten");
+}
+
 inline void run()
 {
+    beatTest();
+    desk();
     for (const auto& p : sd::leadBank()) measure (p);
     for (bool ntsc : { false, true })
         for (bool triangle : { false, true }) vibrato (ntsc, triangle);

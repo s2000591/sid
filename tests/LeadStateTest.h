@@ -40,6 +40,49 @@ inline void state()
             && reader.global().stereo == patch.global.stereo, "parameter mapping");
     }
 
+    const int trioStart = first + (int) bank.size();
+    check (p.getNumPrograms() >= trioStart + (int) sd::trioBank().size(), "missing trios");
+    for (size_t k = 0; k < sd::trioBank().size(); ++k)
+    {
+        const auto& t = sd::trioBank()[k];
+        p.setCurrentProgram (trioStart + (int) k);
+        check (p.getProgramName (trioStart + (int) k) == t.name, "trio name");
+        check (reader.global().stereo == t.global.stereo && reader.global().model == t.global.model, "trio chip");
+        for (int j = 0; j < 3; ++j)
+        {
+            sd::Instr actual;
+            reader.instr (j, actual);
+            const auto& part = t.parts[j];
+            check (actual.wave == part.wave && actual.filter == part.filter && actual.arpMode == part.arpMode
+                && actual.arpSpeed == part.arpSpeed && actual.arpDir == part.arpDir && actual.arpOct == part.arpOct
+                && actual.mirrorPulse == part.mirrorPulse && actual.legato == part.legato, "trio voice");
+        }
+        check (p.apvts.state["i3_table"].toString() == t.leadWave
+            && p.apvts.state["i3_ftable"].toString() == t.leadFilter
+            && p.apvts.state["i3_ptable"].toString() == t.leadPulse, "trio tables");
+    }
+
+    const int deskStart = trioStart + (int) sd::trioBank().size();
+    for (size_t n = 0; n < sd::deskBank.size(); ++n)
+    {
+        p.setCurrentProgram (deskStart + (int) n);
+        const auto& d = sd::deskBank[n];
+        check (p.getTextK (0, 4) == d.arp && p.textErrorK (0, 4).isEmpty(), "desk program");
+        sd::Instr i;
+        reader.instr (0, i);
+        check (i.arpSpeed == d.speed && i.arpMode == sd::aOff && i.filter, "desk parameters");
+    }
+    p.setTextK (1, 4, "|0 7x2");
+    p.setBeat (sd::Beat::example (2));
+    juce::MemoryBlock deskState;
+    p.getStateInformation (deskState);
+    p.setCurrentProgram (0);
+    check (p.getTextK (0, 4).isEmpty() && p.getTextK (1, 4).isEmpty(), "clear desk on preset change");
+    p.setBeat ({});
+    p.setStateInformation (deskState.getData(), (int) deskState.getSize());
+    check (p.getBeat().encode() == sd::Beat::example (2).encode(), "tracker recall");
+    check (p.getTextK (1, 4) == "|0 7x2", "desk state restore");
+
     // Prosessorin oikea MIDI-polku, yksi erillinen testiääni per esiasetus.
     for (size_t k = 0; k < bank.size(); ++k)
     {
@@ -78,8 +121,13 @@ inline void state()
             old.removeChild (old.getChildWithProperty ("id", id), nullptr);
             p.apvts.getParameter (id)->setValueNotifyingHost (1.0f);
         }
+    old.removeProperty ("tracker", nullptr);
+    old.removeProperty ("i1_atable", nullptr);
+    p.setTextK (0, 4, "|0 7");
     juce::AudioProcessor::copyXmlToBinary (*old.createXml(), data);
     p.setStateInformation (data.getData(), (int) data.getSize());
+    check (! p.getBeat().enabled, "tracker off in legacy state");
+    check (p.getTextK (0, 4).isEmpty(), "legacy state has no arp table");
     for (auto& i : reader.ins) check (! i.vibtri.b() && ! i.pwmirror.b(), "legacy state");
 }
 } // namespace leadtest
