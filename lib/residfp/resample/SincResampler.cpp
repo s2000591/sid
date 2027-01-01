@@ -37,6 +37,12 @@
 
 #include "siddefs-fp.h"
 
+// Sid: SSE2 on x64:ssä aina käytössä. Kääntäjät eivät vektoroi tätä itse, koska SSE2:sta puuttuu 32 bitin kertolasku.
+#if defined(__SSE2__) || defined(_M_X64) || defined(_M_AMD64)
+#  include <emmintrin.h>
+#  define SID_CONVOLVE_SSE2 1
+#endif
+
 #ifdef __cpp_lib_math_constants
 #  include <numbers>
 #endif
@@ -136,7 +142,28 @@ int32_t convolve(const int32_t* a, const int16_t* b, int bLength)
 #  endif
 #endif
     int32_t out = 0;
-#ifndef __clang__
+#if SID_CONVOLVE_SSE2
+    // Kokonaislukuja, joten tulos on täsmälleen sama: 32 x 32 -> 64 bitin kertolaskujen alimmat 32 bittiä
+    // ovat samat etumerkistä riippumatta, ja summa katkaistaan lopuksi 32 bittiin kuten ennenkin.
+    __m128i acc = _mm_setzero_si128();
+    const auto add = [&acc](__m128i x, __m128i y)
+    {
+        acc = _mm_add_epi64(acc, _mm_mul_epu32(x, y));
+        acc = _mm_add_epi64(acc, _mm_mul_epu32(_mm_srli_epi64(x, 32), _mm_srli_epi64(y, 32)));
+    };
+    int i = 0;
+    for (; i + 8 <= bLength; i += 8)
+    {
+        const __m128i c = _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + i));
+        add(_mm_loadu_si128(reinterpret_cast<const __m128i*>(a + i)), _mm_srai_epi32(_mm_unpacklo_epi16(c, c), 16));
+        add(_mm_loadu_si128(reinterpret_cast<const __m128i*>(a + i + 4)), _mm_srai_epi32(_mm_unpackhi_epi16(c, c), 16));
+    }
+    acc = _mm_add_epi64(acc, _mm_unpackhi_epi64(acc, acc));
+    uint32_t sum = static_cast<uint32_t>(_mm_cvtsi128_si32(acc));
+    for (; i < bLength; i++)
+        sum += static_cast<uint32_t>(a[i]) * static_cast<uint32_t>(static_cast<int32_t>(b[i]));
+    out = static_cast<int32_t>(sum);
+#elif !defined(__clang__)
     out = std::inner_product(a, a+bLength, b, out);
 #else
     // Apparently clang is unable to fully optimize the above

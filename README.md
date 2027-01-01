@@ -1,5 +1,7 @@
 # Sid
 
+**0.9.0** adds the **Kuikka LP** filter at the end of the FILTER A and B type lists and makes the plugin lighter: the chip resampler takes about half the time it did. The sound is unchanged: 236 of 238 test renders are bit-identical, and VCS3 differs by less than −129 dB. If you have drawn DAW automation for the filter **type**, check it, because the list is one longer. Not yet tried in a DAW.
+
 **0.8.0** adds [host transport sync and SID+](docs/host-plus.md). Match LPB on 6 PATTERN to Renoise and enable HOST SYNC. Use 7 SID+ to add a sub or FM layer per instrument.
 
 **0.7.0** adds a [keyboard pattern editor](docs/pattern.md) for up to nine independent voices on three SID chips, with optional per-chip MS-20 low-pass filters. Try Trio Loiste, 6 PATTERN, DEMO and F5.
